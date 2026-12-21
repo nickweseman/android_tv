@@ -2522,13 +2522,13 @@
   {
     "id": "g01",
     "type": "GONZO",
-    "category": "Epic Gonzos",
+    "category": "Common Gonzos",
     "prompt": "Which Gonzo is this?",
     "choices": [
       "Gonzo",
       "Gunzo",
       "Lazy Gonzo",
-      "67 Gonzo"
+      "Oznog"
     ],
     "correctIndex": 0,
     "imageKey": "gonzo_basic"
@@ -2634,13 +2634,13 @@
   {
     "id": "g09",
     "type": "GONZO",
-    "category": "Epic Gonzos",
+    "category": "Gonzo Lore",
     "prompt": "What type of Gonzos are Gunzo, Balls Gonzo, Butt Gonzo, Lazy Gonzo, Gaming Gonzo, MrBeast Gonzo, and 67 Gonzo?",
     "choices": [
       "Common",
       "Rare",
       "Epic",
-      "Starter"
+      "Legendary"
     ],
     "correctIndex": 2,
     "imageKey": ""
@@ -2648,13 +2648,433 @@
   {
     "id": "g10",
     "type": "GONZO",
-    "category": "Epic Gonzos",
-    "prompt": "Which basic character are all of the Epic Gonzos built off of?",
+    "category": "Gonzo Lore",
+    "prompt": "Which basic character are all of the other Gonzos built off of?",
     "choices": [
       "Gonzo",
       "Gunzo",
       "67 Gonzo",
-      "Lazy Gonzo"
+      "Oznog"
+    ],
+    "correctIndex": 0,
+    "imageKey": ""
+  },
+  {
+    "id": "g11",
+    "type": "GONZO",
+    "category": "Angel Gonzos",
+    "prompt": "Which Gonzo is this?",
+    "choices": [
+      "Super Gonzo",
+      "Omega Gonzo",
+      "Muscular Gonzo",
+      "God Gonzo"
+    ],
+    "correctIndex": 0,
+    "imageKey": "gonzo_super"
+  },
+  {
+    "id": "g12",
+    "type": "GONZO",
+    "category": "Angel Gonzos",
+    "prompt": "Which Gonzo is this?",
+    "choices": [
+      "Super Gonzo",
+      "Crimson Gonzo",
+      "Omega Gonzo",
+      "OG Gonzo"
+    ],
+    "correctIndex": 2,
+    "imageKey": "gonzo_omega"
+  },
+  {
+    "id": "g13",
+    "type": "GONZO",
+    "category": "Mythic Gonzos",
+    "prompt": "Which Gonzo is this?",
+    "choices": [
+      "Evil Gonzo",
+      "Crimson Gonzo",
+      "Omega Gonzo",
+      "Rocky Gonzo"
+    ],
+    "correctIndex": 1,
+    "imageKey": "gonzo_crimson"
+  },
+  {
+    "id": "g14",
+    "type": "GONZO",
+    "category": "Mythic Gonzos",
+    "prompt": "Which Gonzo is this?",
+    "choices": [
+      "Rocky Gonzo",
+      "Origami Gonzo",
+      "Gaming Gonzo",
+      "Minecraft Gonzo"
+    ],
+    "correctIndex": 3,
+    "imageKey": "gonzo_minecraft"
+  },
+  {
+    "id": "g15",
+    "type": "GONZO",
+    "category": "Mythic Gonzos",
+    "prompt": "Which Gonzo is this?",
+    "choices": [
+      "Pensal Gonzo",
+      "Origami Gonzo",
+      "Snacking Gonzo",
+      "N.O. Gonzo"
+    ],
+    "correctIndex": 0,
+    "imageKey": "gonzo_pensal"
+  },
+  {
+    "id": "g16",
+    "type": "GONZO",
+    "category": "Legendary Gonzos",
+    "prompt": "Which Gonzo is this?",
+    "choices": [
+      "Pensal Gonzo",
+      "Origami Gonzo",
+      "OG",
+      "Gonzo"
+    ],
+    "correctIndex": 1,
+    "imageKey": "gonzo_origami"
+  },
+  {
+    "id": "g17",
+    "type": "GONZO",
+    "category": "Legendary Gonzos",
+    "prompt": "Which Gonzo is this?",
+    "choices": [
+      "Muscular Gonzo",
+      "Rocky Gonzo",
+      "Gorilla Gonzo",
+      "Evil Gonzo"
+    ],
+    "correctIndex": 2,
+    "imageKey": "gonzo_gorilla"
+  },
+  {
+    "id": "g18",
+    "type": "GONZO",
+    "category": "Legendary Gonzos",
+    "prompt": "Which Gonzo is this?",
+    "choices": [
+      "Evil Gonzo",
+      "Lazy Gonzo",
+      "Oznog",
+      "N.O. Gonzo"
+    ],
+    "correctIndex": 3,
+    "imageKey": "gonzo_no"
+  },
+  {
+    "id": "g19",
+    "type": "GONZO",
+    "category": "Rare Gonzos",
+    "prompt": "Which Gonzo is this?",
+    "choices": [
+      "Muscular Gonzo",
+      "Gorilla Gonzo",
+      "Super Gonzo",
+      "Rocky Gonzo"
+    ],
+    "correctIndex": 0,
+    "imageKey": "gonzo_muscular"
+  },
+  {
+    "id": "g20",
+    "type": "GONZO",
+    "category": "Rare Gonzos",
+    "prompt": "Which Gonzo is this?",
+    "choices": [
+      "Snacking Gonzo",
+      "Chef Gonzo",
+      "Pizza Gonzo",
+      "OG"
+    ],
+    "correctIndex": 1,
+    "imageKey": "gonzo_chef"
+  },
+  {
+    "id": "g21",
+    "type": "GONZO",
+    "category": "Rare Gonzos",
+    "prompt": "Which Gonzo is this?",
+    "choices": [
+      "Chef Gonzo",
+      "Lazy Gonzo",
+      "Snacking Gonzo",
+      "Baby Gonzo"
+    ],
+    "correctIndex": 2,
+    "imageKey": "gonzo_snacking"
+  },
+  {
+    "id": "g22",
+    "type": "GONZO",
+    "category": "Rare Gonzos",
+    "prompt": "Which Gonzo is this?",
+    "choices": [
+      "OG Gonzo",
+      "Gonzo",
+      "Origami Gonzo",
+      "OG"
+    ],
+    "correctIndex": 3,
+    "imageKey": "gonzo_og"
+  },
+  {
+    "id": "g23",
+    "type": "GONZO",
+    "category": "Rare Gonzos",
+    "prompt": "Which Gonzo is this?",
+    "choices": [
+      "OG Gonzo",
+      "67 Gonzo",
+      "MrBeast Gonzo",
+      "OG"
+    ],
+    "correctIndex": 0,
+    "imageKey": "gonzo_og_gonzo"
+  },
+  {
+    "id": "g24",
+    "type": "GONZO",
+    "category": "Common Gonzos",
+    "prompt": "Which Gonzo is this?",
+    "choices": [
+      "Snacking Gonzo",
+      "Baby Gonzo",
+      "Gonzo",
+      "Oznog"
+    ],
+    "correctIndex": 1,
+    "imageKey": "gonzo_baby"
+  },
+  {
+    "id": "g25",
+    "type": "GONZO",
+    "category": "Common Gonzos",
+    "prompt": "Which Gonzo is this?",
+    "choices": [
+      "Minecraft Gonzo",
+      "Gorilla Gonzo",
+      "Rocky Gonzo",
+      "Evil Gonzo"
+    ],
+    "correctIndex": 2,
+    "imageKey": "gonzo_rocky"
+  },
+  {
+    "id": "g26",
+    "type": "GONZO",
+    "category": "Common Gonzos",
+    "prompt": "Which Gonzo is this?",
+    "choices": [
+      "Crimson Gonzo",
+      "N.O. Gonzo",
+      "Oznog",
+      "Evil Gonzo"
+    ],
+    "correctIndex": 3,
+    "imageKey": "gonzo_evil"
+  },
+  {
+    "id": "g27",
+    "type": "GONZO",
+    "category": "Common Gonzos",
+    "prompt": "Which Gonzo is this?",
+    "choices": [
+      "Oznog",
+      "Gonzo",
+      "Evil Gonzo",
+      "Baby Gonzo"
+    ],
+    "correctIndex": 0,
+    "imageKey": "gonzo_oznog"
+  },
+  {
+    "id": "g28",
+    "type": "GONZO",
+    "category": "Gonzo Lore",
+    "prompt": "How many official Gonzos are there in total across all 7 rarity tiers?",
+    "choices": [
+      "18",
+      "22",
+      "26",
+      "30"
+    ],
+    "correctIndex": 2,
+    "imageKey": ""
+  },
+  {
+    "id": "g29",
+    "type": "GONZO",
+    "category": "Gonzo Lore",
+    "prompt": "What type of Gonzo is Crimson Gonzo?",
+    "choices": [
+      "Legendary",
+      "Mythic",
+      "Epic",
+      "Angel"
+    ],
+    "correctIndex": 1,
+    "imageKey": ""
+  },
+  {
+    "id": "g30",
+    "type": "GONZO",
+    "category": "Gonzo Lore",
+    "prompt": "Which Gonzo is the ONLY character in the rarest tier — God Gonzos?",
+    "choices": [
+      "Omega Gonzo",
+      "Super Gonzo",
+      "God Gonzo",
+      "OG Gonzo"
+    ],
+    "correctIndex": 2,
+    "imageKey": ""
+  },
+  {
+    "id": "g31",
+    "type": "GONZO",
+    "category": "Gonzo Lore",
+    "prompt": "Which Gonzo rarity tier is the MOST RARE of all?",
+    "choices": [
+      "Angel Gonzos",
+      "Mythic Gonzos",
+      "Legendary Gonzos",
+      "God Gonzos"
+    ],
+    "correctIndex": 3,
+    "imageKey": ""
+  },
+  {
+    "id": "g32",
+    "type": "GONZO",
+    "category": "Gonzo Lore",
+    "prompt": "Which Gonzo rarity tier is the second rarest — right below God Gonzos?",
+    "choices": [
+      "Angel Gonzos",
+      "Mythic Gonzos",
+      "Epic Gonzos",
+      "Legendary Gonzos"
+    ],
+    "correctIndex": 0,
+    "imageKey": ""
+  },
+  {
+    "id": "g33",
+    "type": "GONZO",
+    "category": "Gonzo Lore",
+    "prompt": "What type of Gonzo is Super Gonzo?",
+    "choices": [
+      "Legendary",
+      "Mythic",
+      "Angel",
+      "Epic"
+    ],
+    "correctIndex": 2,
+    "imageKey": ""
+  },
+  {
+    "id": "g34",
+    "type": "GONZO",
+    "category": "Gonzo Lore",
+    "prompt": "What type of Gonzo is Omega Gonzo?",
+    "choices": [
+      "Angel",
+      "God",
+      "Mythic",
+      "Rare"
+    ],
+    "correctIndex": 0,
+    "imageKey": ""
+  },
+  {
+    "id": "g35",
+    "type": "GONZO",
+    "category": "Gonzo Lore",
+    "prompt": "What type of Gonzo is Minecraft Gonzo?",
+    "choices": [
+      "Epic",
+      "Legendary",
+      "Mythic",
+      "Rare"
+    ],
+    "correctIndex": 2,
+    "imageKey": ""
+  },
+  {
+    "id": "g36",
+    "type": "GONZO",
+    "category": "Gonzo Lore",
+    "prompt": "What type of Gonzo is Pensal Gonzo?",
+    "choices": [
+      "Common",
+      "Rare",
+      "Legendary",
+      "Mythic"
+    ],
+    "correctIndex": 3,
+    "imageKey": ""
+  },
+  {
+    "id": "g37",
+    "type": "GONZO",
+    "category": "Gonzo Lore",
+    "prompt": "What type of Gonzo is Origami Gonzo?",
+    "choices": [
+      "Rare",
+      "Epic",
+      "Legendary",
+      "Mythic"
+    ],
+    "correctIndex": 2,
+    "imageKey": ""
+  },
+  {
+    "id": "g38",
+    "type": "GONZO",
+    "category": "Gonzo Lore",
+    "prompt": "What type of Gonzo is Gorilla Gonzo?",
+    "choices": [
+      "Legendary",
+      "Epic",
+      "Rare",
+      "Common"
+    ],
+    "correctIndex": 0,
+    "imageKey": ""
+  },
+  {
+    "id": "g39",
+    "type": "GONZO",
+    "category": "Gonzo Lore",
+    "prompt": "What type of Gonzo is Chef Gonzo?",
+    "choices": [
+      "Common",
+      "Rare",
+      "Epic",
+      "Legendary"
+    ],
+    "correctIndex": 1,
+    "imageKey": ""
+  },
+  {
+    "id": "g40",
+    "type": "GONZO",
+    "category": "Gonzo Lore",
+    "prompt": "What type of Gonzo is Oznog?",
+    "choices": [
+      "Common",
+      "Rare",
+      "Epic",
+      "Mythic"
     ],
     "correctIndex": 0,
     "imageKey": ""

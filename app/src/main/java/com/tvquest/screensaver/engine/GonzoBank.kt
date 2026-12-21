@@ -3,26 +3,52 @@ package com.tvquest.screensaver.engine
 object GonzoBank {
 
     val IMAGE_KEYS: List<String> = listOf(
-        "gonzo_basic",
+        // Angel Gonzos
+        "gonzo_super",
+        "gonzo_omega",
+        // Mythic Gonzos
+        "gonzo_crimson",
+        "gonzo_minecraft",
+        "gonzo_pensal",
+        // Legendary Gonzos
+        "gonzo_origami",
+        "gonzo_gorilla",
+        "gonzo_no",
+        // Epic Gonzos
         "gonzo_gunzo",
         "gonzo_balls",
         "gonzo_butt",
         "gonzo_lazy",
         "gonzo_gaming",
         "gonzo_mrbeast",
-        "gonzo_67"
+        "gonzo_67",
+        // Rare Gonzos
+        "gonzo_muscular",
+        "gonzo_chef",
+        "gonzo_snacking",
+        "gonzo_og",
+        "gonzo_og_gonzo",
+        // Common Gonzos
+        "gonzo_basic",
+        "gonzo_baby",
+        "gonzo_rocky",
+        "gonzo_evil",
+        "gonzo_oznog"
     )
 
     val questions: List<MultipleChoiceQuestion> = listOf(
+        // ---------------------------------------------------------------------
+        // Original 8 Picture Rounds (g01 - g08)
+        // ---------------------------------------------------------------------
         MultipleChoiceQuestion(
             id = "g01",
             type = ChallengeType.GONZO,
-            category = "Epic Gonzos",
+            category = "Common Gonzos",
             prompt = "Which Gonzo is this?",
-            choices = listOf("Gonzo", "Gunzo", "Lazy Gonzo", "67 Gonzo"),
+            choices = listOf("Gonzo", "Gunzo", "Lazy Gonzo", "Oznog"),
             correctIndex = 0,
             hint = "This is the pure original shape that every other Gonzo is built off of!",
-            funFact = "That's the original Gonzo — the classic legend!",
+            funFact = "That's the original Gonzo — the classic Common legend!",
             imageKey = "gonzo_basic"
         ),
         MultipleChoiceQuestion(
@@ -102,25 +128,370 @@ object GonzoBank {
             funFact = "Six-seveeeen! 67 Gonzo has maximum Epic style!",
             imageKey = "gonzo_67"
         ),
+
+        // ---------------------------------------------------------------------
+        // Original Lore Questions (g09 - g10)
+        // ---------------------------------------------------------------------
         MultipleChoiceQuestion(
             id = "g09",
             type = ChallengeType.GONZO,
-            category = "Epic Gonzos",
+            category = "Gonzo Lore",
             prompt = "What type of Gonzos are Gunzo, Balls Gonzo, Butt Gonzo, Lazy Gonzo, Gaming Gonzo, MrBeast Gonzo, and 67 Gonzo?",
-            choices = listOf("Common", "Rare", "Epic", "Starter"),
+            choices = listOf("Common", "Rare", "Epic", "Legendary"),
             correctIndex = 2,
-            hint = "They are super special — higher than Common and Rare!",
-            funFact = "All of these legendary characters are EPIC Gonzos!"
+            hint = "They sit right above Rare and just below Legendary!",
+            funFact = "All seven of those awesome characters are EPIC Gonzos!"
         ),
         MultipleChoiceQuestion(
             id = "g10",
             type = ChallengeType.GONZO,
-            category = "Epic Gonzos",
-            prompt = "Which basic character are all of the Epic Gonzos built off of?",
-            choices = listOf("Gonzo", "Gunzo", "67 Gonzo", "Lazy Gonzo"),
+            category = "Gonzo Lore",
+            prompt = "Which basic character are all of the other Gonzos built off of?",
+            choices = listOf("Gonzo", "Gunzo", "67 Gonzo", "Oznog"),
             correctIndex = 0,
             hint = "It's the classic original inverted-L character with no accessories!",
-            funFact = "Every single Epic Gonzo starts from the classic original Gonzo!"
+            funFact = "Every single Gonzo starts from the classic original Gonzo!"
+        ),
+
+        // ---------------------------------------------------------------------
+        // Angel Gonzos Picture Rounds (g11 - g12)
+        // ---------------------------------------------------------------------
+        MultipleChoiceQuestion(
+            id = "g11",
+            type = ChallengeType.GONZO,
+            category = "Angel Gonzos",
+            prompt = "Which Gonzo is this?",
+            choices = listOf("Super Gonzo", "Omega Gonzo", "Muscular Gonzo", "God Gonzo"),
+            correctIndex = 0,
+            hint = "Glowing halo, angel wings, and a flowing red superhero cape!",
+            funFact = "Up, up, and away! Super Gonzo is one of the super-rare Angel Gonzos!",
+            imageKey = "gonzo_super"
+        ),
+        MultipleChoiceQuestion(
+            id = "g12",
+            type = ChallengeType.GONZO,
+            category = "Angel Gonzos",
+            prompt = "Which Gonzo is this?",
+            choices = listOf("Super Gonzo", "Crimson Gonzo", "Omega Gonzo", "OG Gonzo"),
+            correctIndex = 2,
+            hint = "Golden trim, giant golden angel wings, halo, and swirling cosmic rings!",
+            funFact = "Radiant power! Omega Gonzo shines at the Angel Gonzo tier!",
+            imageKey = "gonzo_omega"
+        ),
+
+        // ---------------------------------------------------------------------
+        // Mythic Gonzos Picture Rounds (g13 - g15)
+        // ---------------------------------------------------------------------
+        MultipleChoiceQuestion(
+            id = "g13",
+            type = ChallengeType.GONZO,
+            category = "Mythic Gonzos",
+            prompt = "Which Gonzo is this?",
+            choices = listOf("Evil Gonzo", "Crimson Gonzo", "Omega Gonzo", "Rocky Gonzo"),
+            correctIndex = 1,
+            hint = "Glowing deep ruby-red with swirling crimson flames all around!",
+            funFact = "Blazing Mythic power! Crimson Gonzo is fiery red!",
+            imageKey = "gonzo_crimson"
+        ),
+        MultipleChoiceQuestion(
+            id = "g14",
+            type = ChallengeType.GONZO,
+            category = "Mythic Gonzos",
+            prompt = "Which Gonzo is this?",
+            choices = listOf("Rocky Gonzo", "Origami Gonzo", "Gaming Gonzo", "Minecraft Gonzo"),
+            correctIndex = 3,
+            hint = "Grass block top, diamond ore pillar, and a pixelated diamond pickaxe!",
+            funFact = "Time to mine diamonds! Minecraft Gonzo is a Mythic Gonzo!",
+            imageKey = "gonzo_minecraft"
+        ),
+        MultipleChoiceQuestion(
+            id = "g15",
+            type = ChallengeType.GONZO,
+            category = "Mythic Gonzos",
+            prompt = "Which Gonzo is this?",
+            choices = listOf("Pensal Gonzo", "Origami Gonzo", "Snacking Gonzo", "N.O. Gonzo"),
+            correctIndex = 0,
+            hint = "Yellow wooden body, pink eraser bottom, and a freshly sharpened tip!",
+            funFact = "Sharpest Gonzo in the Mythic tier — Pensal Gonzo!",
+            imageKey = "gonzo_pensal"
+        ),
+
+        // ---------------------------------------------------------------------
+        // Legendary Gonzos Picture Rounds (g16 - g18)
+        // ---------------------------------------------------------------------
+        MultipleChoiceQuestion(
+            id = "g16",
+            type = ChallengeType.GONZO,
+            category = "Legendary Gonzos",
+            prompt = "Which Gonzo is this?",
+            choices = listOf("Pensal Gonzo", "Origami Gonzo", "OG", "Gonzo"),
+            correctIndex = 1,
+            hint = "Folded out of crisp paper with two tiny folded paper cranes!",
+            funFact = "Every crease is Legendary! Origami Gonzo is folded to perfection!",
+            imageKey = "gonzo_origami"
+        ),
+        MultipleChoiceQuestion(
+            id = "g17",
+            type = ChallengeType.GONZO,
+            category = "Legendary Gonzos",
+            prompt = "Which Gonzo is this?",
+            choices = listOf("Muscular Gonzo", "Rocky Gonzo", "Gorilla Gonzo", "Evil Gonzo"),
+            correctIndex = 2,
+            hint = "Fuzzy dark fur, thumping its chest, with a peeled banana floating by!",
+            funFact = "King of the jungle! Gorilla Gonzo is a Legendary Gonzo!",
+            imageKey = "gonzo_gorilla"
+        ),
+        MultipleChoiceQuestion(
+            id = "g18",
+            type = ChallengeType.GONZO,
+            category = "Legendary Gonzos",
+            prompt = "Which Gonzo is this?",
+            choices = listOf("Evil Gonzo", "Lazy Gonzo", "Oznog", "N.O. Gonzo"),
+            correctIndex = 3,
+            hint = "Crossed arms, grumpy pout, and a giant red NO circle-slash behind it!",
+            funFact = "Nope, nope, nope! N.O. Gonzo is a Legendary Gonzo!",
+            imageKey = "gonzo_no"
+        ),
+
+        // ---------------------------------------------------------------------
+        // Rare Gonzos Picture Rounds (g19 - g23)
+        // ---------------------------------------------------------------------
+        MultipleChoiceQuestion(
+            id = "g19",
+            type = ChallengeType.GONZO,
+            category = "Rare Gonzos",
+            prompt = "Which Gonzo is this?",
+            choices = listOf("Muscular Gonzo", "Gorilla Gonzo", "Super Gonzo", "Rocky Gonzo"),
+            correctIndex = 0,
+            hint = "Red sweatband, giant flexing biceps, and a heavy barbell!",
+            funFact = "Do you even lift? Muscular Gonzo is a Rare Gonzo!",
+            imageKey = "gonzo_muscular"
+        ),
+        MultipleChoiceQuestion(
+            id = "g20",
+            type = ChallengeType.GONZO,
+            category = "Rare Gonzos",
+            prompt = "Which Gonzo is this?",
+            choices = listOf("Snacking Gonzo", "Chef Gonzo", "Pizza Gonzo", "OG"),
+            correctIndex = 1,
+            hint = "Tall chef hat, red neckerchief, wooden spoon, and tossing sizzling veggies!",
+            funFact = "Bon appetit! Chef Gonzo is a Rare Gonzo master of the kitchen!",
+            imageKey = "gonzo_chef"
+        ),
+        MultipleChoiceQuestion(
+            id = "g21",
+            type = ChallengeType.GONZO,
+            category = "Rare Gonzos",
+            prompt = "Which Gonzo is this?",
+            choices = listOf("Chef Gonzo", "Lazy Gonzo", "Snacking Gonzo", "Baby Gonzo"),
+            correctIndex = 2,
+            hint = "Bag of chips, striped popcorn bucket, and munching a giant cookie!",
+            funFact = "Crunch, crunch! Snacking Gonzo is always ready for movie night!",
+            imageKey = "gonzo_snacking"
+        ),
+        MultipleChoiceQuestion(
+            id = "g22",
+            type = ChallengeType.GONZO,
+            category = "Rare Gonzos",
+            prompt = "Which Gonzo is this?",
+            choices = listOf("OG Gonzo", "Gonzo", "Origami Gonzo", "OG"),
+            correctIndex = 3,
+            hint = "Vintage 1930s retro cartoon style with classic pie-cut eyes and white gloves!",
+            funFact = "Old-school classic! OG is a Rare Gonzo from the golden age of cartoons!",
+            imageKey = "gonzo_og"
+        ),
+        MultipleChoiceQuestion(
+            id = "g23",
+            type = ChallengeType.GONZO,
+            category = "Rare Gonzos",
+            prompt = "Which Gonzo is this?",
+            choices = listOf("OG Gonzo", "67 Gonzo", "MrBeast Gonzo", "OG"),
+            correctIndex = 0,
+            hint = "Backwards red cap, cool shades, gold chain, and a retro boombox!",
+            funFact = "Turn up the beats! OG Gonzo brings Rare throwback style!",
+            imageKey = "gonzo_og_gonzo"
+        ),
+
+        // ---------------------------------------------------------------------
+        // Common Gonzos Picture Rounds (g24 - g27)
+        // ---------------------------------------------------------------------
+        MultipleChoiceQuestion(
+            id = "g24",
+            type = ChallengeType.GONZO,
+            category = "Common Gonzos",
+            prompt = "Which Gonzo is this?",
+            choices = listOf("Snacking Gonzo", "Baby Gonzo", "Gonzo", "Oznog"),
+            correctIndex = 1,
+            hint = "Cute diaper with a blue pin, blue pacifier, and a colorful baby rattle!",
+            funFact = "Goo-goo ga-ga! Baby Gonzo is the tiniest Common Gonzo!",
+            imageKey = "gonzo_baby"
+        ),
+        MultipleChoiceQuestion(
+            id = "g25",
+            type = ChallengeType.GONZO,
+            category = "Common Gonzos",
+            prompt = "Which Gonzo is this?",
+            choices = listOf("Minecraft Gonzo", "Gorilla Gonzo", "Rocky Gonzo", "Evil Gonzo"),
+            correctIndex = 2,
+            hint = "Made of cracked grey boulders with little tufts of green moss on top!",
+            funFact = "Solid as a stone! Rocky Gonzo is a tough Common Gonzo!",
+            imageKey = "gonzo_rocky"
+        ),
+        MultipleChoiceQuestion(
+            id = "g26",
+            type = ChallengeType.GONZO,
+            category = "Common Gonzos",
+            prompt = "Which Gonzo is this?",
+            choices = listOf("Crimson Gonzo", "N.O. Gonzo", "Oznog", "Evil Gonzo"),
+            correctIndex = 3,
+            hint = "Dark purple with red devil horns, pointy tail, and a mischievous grin!",
+            funFact = "Mwahaha! Evil Gonzo is up to Common mischief!",
+            imageKey = "gonzo_evil"
+        ),
+        MultipleChoiceQuestion(
+            id = "g27",
+            type = ChallengeType.GONZO,
+            category = "Common Gonzos",
+            prompt = "Which Gonzo is this?",
+            choices = listOf("Oznog", "Gonzo", "Evil Gonzo", "Baby Gonzo"),
+            correctIndex = 0,
+            hint = "Look closely — it's facing BACKWARDS! Spell 'Gonzo' backwards!",
+            funFact = "G-O-N-Z-O backwards is O-Z-N-O-G! Oznog is the opposite-day Common Gonzo!",
+            imageKey = "gonzo_oznog"
+        ),
+
+        // ---------------------------------------------------------------------
+        // Rarity Order, Total Count & Type Lore Questions (g28 - g40)
+        // ---------------------------------------------------------------------
+        MultipleChoiceQuestion(
+            id = "g28",
+            type = ChallengeType.GONZO,
+            category = "Gonzo Lore",
+            prompt = "How many official Gonzos are there in total across all 7 rarity tiers?",
+            choices = listOf("18", "22", "26", "30"),
+            correctIndex = 2,
+            hint = "Count them all: 1 God + 2 Angel + 3 Mythic + 3 Legendary + 7 Epic + 5 Rare + 5 Common!",
+            funFact = "There are 26 official Gonzos in total — from Common Gonzo all the way up to God Gonzo!"
+        ),
+        MultipleChoiceQuestion(
+            id = "g29",
+            type = ChallengeType.GONZO,
+            category = "Gonzo Lore",
+            prompt = "What type of Gonzo is Crimson Gonzo?",
+            choices = listOf("Legendary", "Mythic", "Epic", "Angel"),
+            correctIndex = 1,
+            hint = "Crimson Gonzo is in the same tier as Minecraft Gonzo and Pensal Gonzo!",
+            funFact = "Crimson Gonzo is a MYTHIC Gonzo — right below Angel Gonzos!"
+        ),
+        MultipleChoiceQuestion(
+            id = "g30",
+            type = ChallengeType.GONZO,
+            category = "Gonzo Lore",
+            prompt = "Which Gonzo is the ONLY character in the rarest tier — God Gonzos?",
+            choices = listOf("Omega Gonzo", "Super Gonzo", "God Gonzo", "OG Gonzo"),
+            correctIndex = 2,
+            hint = "Its name matches the very highest rarity tier!",
+            funFact = "God Gonzo stands alone at the very top as the one and only God Gonzo!"
+        ),
+        MultipleChoiceQuestion(
+            id = "g31",
+            type = ChallengeType.GONZO,
+            category = "Gonzo Lore",
+            prompt = "Which Gonzo rarity tier is the MOST RARE of all?",
+            choices = listOf("Angel Gonzos", "Mythic Gonzos", "Legendary Gonzos", "God Gonzos"),
+            correctIndex = 3,
+            hint = "There is only ONE Gonzo in this ultimate top tier!",
+            funFact = "From rarest to most common: God → Angel → Mythic → Legendary → Epic → Rare → Common!"
+        ),
+        MultipleChoiceQuestion(
+            id = "g32",
+            type = ChallengeType.GONZO,
+            category = "Gonzo Lore",
+            prompt = "Which Gonzo rarity tier is the second rarest — right below God Gonzos?",
+            choices = listOf("Angel Gonzos", "Mythic Gonzos", "Epic Gonzos", "Legendary Gonzos"),
+            correctIndex = 0,
+            hint = "Super Gonzo and Omega Gonzo belong to this heavenly tier!",
+            funFact = "Angel Gonzos (Super Gonzo & Omega Gonzo) are #2 rarest — right beneath God Gonzo!"
+        ),
+        MultipleChoiceQuestion(
+            id = "g33",
+            type = ChallengeType.GONZO,
+            category = "Gonzo Lore",
+            prompt = "What type of Gonzo is Super Gonzo?",
+            choices = listOf("Legendary", "Mythic", "Angel", "Epic"),
+            correctIndex = 2,
+            hint = "Super Gonzo has a glowing halo and wings, just like Omega Gonzo!",
+            funFact = "Super Gonzo is an ANGEL Gonzo!"
+        ),
+        MultipleChoiceQuestion(
+            id = "g34",
+            type = ChallengeType.GONZO,
+            category = "Gonzo Lore",
+            prompt = "What type of Gonzo is Omega Gonzo?",
+            choices = listOf("Angel", "God", "Mythic", "Rare"),
+            correctIndex = 0,
+            hint = "Omega Gonzo shares its tier with Super Gonzo!",
+            funFact = "Omega Gonzo is one of the two super-rare ANGEL Gonzos!"
+        ),
+        MultipleChoiceQuestion(
+            id = "g35",
+            type = ChallengeType.GONZO,
+            category = "Gonzo Lore",
+            prompt = "What type of Gonzo is Minecraft Gonzo?",
+            choices = listOf("Epic", "Legendary", "Mythic", "Rare"),
+            correctIndex = 2,
+            hint = "Minecraft Gonzo teams up with Crimson Gonzo and Pensal Gonzo!",
+            funFact = "Minecraft Gonzo is a MYTHIC Gonzo!"
+        ),
+        MultipleChoiceQuestion(
+            id = "g36",
+            type = ChallengeType.GONZO,
+            category = "Gonzo Lore",
+            prompt = "What type of Gonzo is Pensal Gonzo?",
+            choices = listOf("Common", "Rare", "Legendary", "Mythic"),
+            correctIndex = 3,
+            hint = "Pensal Gonzo is in the same super-high tier as Crimson Gonzo and Minecraft Gonzo!",
+            funFact = "Pensal Gonzo is a MYTHIC Gonzo!"
+        ),
+        MultipleChoiceQuestion(
+            id = "g37",
+            type = ChallengeType.GONZO,
+            category = "Gonzo Lore",
+            prompt = "What type of Gonzo is Origami Gonzo?",
+            choices = listOf("Rare", "Epic", "Legendary", "Mythic"),
+            correctIndex = 2,
+            hint = "Origami Gonzo is in the same tier as Gorilla Gonzo and N.O. Gonzo!",
+            funFact = "Origami Gonzo is a LEGENDARY Gonzo!"
+        ),
+        MultipleChoiceQuestion(
+            id = "g38",
+            type = ChallengeType.GONZO,
+            category = "Gonzo Lore",
+            prompt = "What type of Gonzo is Gorilla Gonzo?",
+            choices = listOf("Legendary", "Epic", "Rare", "Common"),
+            correctIndex = 0,
+            hint = "Gorilla Gonzo is one tier higher than Epic — alongside Origami Gonzo and N.O. Gonzo!",
+            funFact = "Gorilla Gonzo is a LEGENDARY Gonzo!"
+        ),
+        MultipleChoiceQuestion(
+            id = "g39",
+            type = ChallengeType.GONZO,
+            category = "Gonzo Lore",
+            prompt = "What type of Gonzo is Chef Gonzo?",
+            choices = listOf("Common", "Rare", "Epic", "Legendary"),
+            correctIndex = 1,
+            hint = "Chef Gonzo is in the same tier as Muscular Gonzo, Snacking Gonzo, OG, and OG Gonzo!",
+            funFact = "Chef Gonzo is a RARE Gonzo!"
+        ),
+        MultipleChoiceQuestion(
+            id = "g40",
+            type = ChallengeType.GONZO,
+            category = "Gonzo Lore",
+            prompt = "What type of Gonzo is Oznog?",
+            choices = listOf("Common", "Rare", "Epic", "Mythic"),
+            correctIndex = 0,
+            hint = "Oznog is in the starter tier with Gonzo, Baby Gonzo, Rocky Gonzo, and Evil Gonzo!",
+            funFact = "Oznog is a COMMON Gonzo — and its name is 'Gonzo' spelled backwards!"
         )
     )
 }

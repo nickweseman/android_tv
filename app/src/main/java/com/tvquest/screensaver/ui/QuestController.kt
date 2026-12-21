@@ -252,7 +252,18 @@ class QuestController(
     }
 
     private fun resolveGonzoDrawable(imageKey: String): Int? = when (imageKey) {
-        "gonzo_basic" -> R.drawable.gonzo_basic
+        // Angel Gonzos
+        "gonzo_super" -> R.drawable.gonzo_super
+        "gonzo_omega" -> R.drawable.gonzo_omega
+        // Mythic Gonzos
+        "gonzo_crimson" -> R.drawable.gonzo_crimson
+        "gonzo_minecraft" -> R.drawable.gonzo_minecraft
+        "gonzo_pensal" -> R.drawable.gonzo_pensal
+        // Legendary Gonzos
+        "gonzo_origami" -> R.drawable.gonzo_origami
+        "gonzo_gorilla" -> R.drawable.gonzo_gorilla
+        "gonzo_no" -> R.drawable.gonzo_no
+        // Epic Gonzos
         "gonzo_gunzo" -> R.drawable.gonzo_gunzo
         "gonzo_balls" -> R.drawable.gonzo_balls
         "gonzo_butt" -> R.drawable.gonzo_butt
@@ -260,6 +271,20 @@ class QuestController(
         "gonzo_gaming" -> R.drawable.gonzo_gaming
         "gonzo_mrbeast" -> R.drawable.gonzo_mrbeast
         "gonzo_67" -> R.drawable.gonzo_67
+        // Rare Gonzos
+        "gonzo_muscular" -> R.drawable.gonzo_muscular
+        "gonzo_chef" -> R.drawable.gonzo_chef
+        "gonzo_snacking" -> R.drawable.gonzo_snacking
+        "gonzo_og" -> R.drawable.gonzo_og
+        "gonzo_og_gonzo" -> R.drawable.gonzo_og_gonzo
+        // Common Gonzos
+        "gonzo_basic" -> R.drawable.gonzo_basic
+        "gonzo_baby" -> R.drawable.gonzo_baby
+        "gonzo_rocky" -> R.drawable.gonzo_rocky
+        "gonzo_evil" -> R.drawable.gonzo_evil
+        "gonzo_oznog" -> R.drawable.gonzo_oznog
+        // Fixed Pizza Gonzo (including existing custom KV image key)
+        "gonzo_pizza", "gen_mxxvxh2g0a76dc" -> R.drawable.gonzo_pizza
         else -> null
     }
 

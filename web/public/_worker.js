@@ -52,7 +52,14 @@ function mergeConfig(raw) {
 
   const builtInImageKeys = new Set([
     "",
-    "gonzo_basic",
+    "gonzo_super",
+    "gonzo_omega",
+    "gonzo_crimson",
+    "gonzo_minecraft",
+    "gonzo_pensal",
+    "gonzo_origami",
+    "gonzo_gorilla",
+    "gonzo_no",
     "gonzo_gunzo",
     "gonzo_balls",
     "gonzo_butt",
@@ -60,6 +67,17 @@ function mergeConfig(raw) {
     "gonzo_gaming",
     "gonzo_mrbeast",
     "gonzo_67",
+    "gonzo_muscular",
+    "gonzo_chef",
+    "gonzo_snacking",
+    "gonzo_og",
+    "gonzo_og_gonzo",
+    "gonzo_basic",
+    "gonzo_baby",
+    "gonzo_rocky",
+    "gonzo_evil",
+    "gonzo_oznog",
+    "gonzo_pizza",
   ]);
   const isValidImageKey = (k) => builtInImageKeys.has(k) || /^gen_[a-z0-9]{6,32}$/.test(k);
   const normalizeType = (t) => {
@@ -178,7 +196,15 @@ function isGeneratedImageKey(key) {
   return typeof key === "string" && /^gen_[a-z0-9]{6,32}$/.test(key);
 }
 
-async function serveGeneratedGonzoImage(env, imageKey) {
+async function serveGeneratedGonzoImage(env, imageKey, origin = "") {
+  if (imageKey === "gen_mxxvxh2g0a76dc" && env.ASSETS && origin) {
+    const fixedRes = await env.ASSETS.fetch(new Request(`${origin}/gonzo/gonzo_pizza.png`));
+    if (fixedRes.ok) {
+      const headers = new Headers(fixedRes.headers);
+      headers.set("Cache-Control", "no-cache");
+      return new Response(fixedRes.body, { status: 200, headers });
+    }
+  }
   if (!isGeneratedImageKey(imageKey) || !env.TV_QUEST_CONFIG) {
     return jsonResponse({ error: "Not found" }, 404);
   }
@@ -327,7 +353,7 @@ export default {
       }
       const imageParam = url.searchParams.get("image");
       if (imageParam) {
-        return serveGeneratedGonzoImage(env, imageParam.trim());
+        return serveGeneratedGonzoImage(env, imageParam.trim(), url.origin);
       }
       const cfg = await loadConfig(env);
       return jsonResponse(cfg, 200);
@@ -342,7 +368,7 @@ export default {
         return jsonResponse({ error: "Method not allowed" }, 405);
       }
       const imageKey = url.pathname.slice("/api/gonzo-image/".length).trim();
-      return serveGeneratedGonzoImage(env, imageKey);
+      return serveGeneratedGonzoImage(env, imageKey, url.origin);
     }
 
     // Parent Admin API (protected by Cloudflare Access on whole host)
