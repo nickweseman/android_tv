@@ -8,12 +8,12 @@ Interactive Android TV screensaver ("TV Quest") for Nvidia Shield TV (Android 11
 - **Phase 1 (Core Game Engine & Content Bank):** Complete (commit `476902c`). Gradle 8.7 / AGP 8.5.2 / Kotlin 1.9.24 Android project scaffolded (`minSdk = 26`, `compileSdk = 34`, `targetSdk = 34`), initial engine & unit test suite.
 - **Phase 2 (Android TV UI & Interactive `DreamService`):** Complete (commit `56803b0`). 10-foot dark living-room UI, interactive `TvQuestDreamService`, `QuestPreviewActivity`, and Companion TV Launcher/Settings (`MainActivity` with `Build <sha>` footer).
 - **Phase 3 (Shield TV Sideload & Real-Device Verification):** Complete — verified live on Nvidia Shield TV (Android 11 / API 30); fixed 540dp TV vertical clipping on long 3-line riddles (`r03`).
-- **Phase 4 (Parent Admin Web App, 4-of-5 Quiz, 180-Question Bank & Remote Config Sync):** Complete — expanded built-in bank to 180 curated age 7–10 items (90 riddles + 90 trivia), added persistent seen-question history (`QuestionHistoryTracker`), upgraded Riddle/Trivia unlock to 4-of-5 correct (`QuizSessionEngine`, configurable), built and deployed Cloudflare Pages Parent Admin (`web/`) on the custom domain with KV (`TV_QUEST_CONFIG`), Cloudflare Access (`Nick only` PIN on `/` + `AI bypass` + SHA-256 bearer auth on `/api/tv-config`), and Shield TV async remote config sync (`RemoteConfigStore`).
-- **Tests:** 24/24 passing (`./gradlew.bat testDebugUnitTest assembleDebug`).
+- **Phase 4 (Parent Admin Web App, 4-of-5 Quiz, 180-Question Bank, Remote Sync, Dual-Auth MCP & AI Generator Worker):** Complete — expanded built-in bank to 180 curated age 7–10 items (90 riddles + 90 trivia), added persistent seen-question history (`QuestionHistoryTracker`), upgraded Riddle/Trivia unlock to 4-of-5 correct (`QuizSessionEngine`, configurable), built and deployed Cloudflare Pages Parent Admin (`web/`) on the custom domain with KV (`TV_QUEST_CONFIG`), Cloudflare Access (`Nick only` PIN on `/` + `/oauth/authorize`, `AI bypass` on `/api/tv-config`, `/mcp`, and OAuth machine endpoints), dual-auth `/mcp` (PBKDF2-SHA256 static bearer token + OAuth 2.1 with PKCE S256, DCR, least-privilege scopes `tvquest:read`/`tvquest:write`, `aud` binding, and rotating refresh tokens), Shield TV async remote config sync (`RemoteConfigStore`), and scheduled Cloudflare Workers AI generator (`tv-quest-question-generator`, weekly cron `0 9 * * 0`) so fresh age 7–10 questions never run out.
+- **Tests:** 24/24 Android JUnit tests passing (`./gradlew.bat testDebugUnitTest assembleDebug`) + 4/4 MCP/OAuth 2.1 Node tests passing (`node --test web/test/mcp.test.mjs`).
 
 ## Where work picks up next
 
-All 4 planned phases in `SPEC.md` are complete. Ready for final live check of the Parent Admin page on the custom domain and the updated 4-of-5 Shield TV build; any future tweaks or additional mini-games can be added incrementally.
+All 4 planned phases plus the dual-auth MCP endpoint and scheduled Workers AI question generator are complete and deployed. Ready for live verification in Edge/iPad and Gemini/Claude MCP clients (untested in Gemini until confirmed).
 
 ## Layout
 
@@ -42,7 +42,13 @@ All 4 planned phases in `SPEC.md` are complete. Ready for final live check of th
   - `SimonSaysEngine.kt` — Pure-Kotlin 3-round D-pad Simon Says state machine (configurable round lengths; current-round retry on mistake).
   - `UnlockStreakTracker.kt` — Pure-Kotlin daily unlock & streak tracker with `UnlockStorage` abstraction and streak-preserving `relockToday`.
 - `app/src/test/java/com/tvquest/screensaver/engine/` — JUnit test suite (`ContentBankTest`, `DailyChallengeSelectorTest`, `QuestConfigTest`, `QuizSessionAndHistoryTest`, `SimonSaysEngineTest`, `UnlockStreakTrackerTest`).
-- `web/` — Cloudflare Pages Parent Admin web app (`web/build.mjs`, `web/public/index.html`, `web/public/_worker.js`, `web/public/catalog.json`).
+- `web/` — Cloudflare Pages Parent Admin web app + dual-auth MCP server (`web/build.mjs`, `web/mint-mcp-token.mjs`, `web/public/index.html`, `web/public/_worker.js`, `web/public/mcp.js`, `web/public/catalog.json`, `web/test/mcp.test.mjs`).
+- `workers/question-generator/` — Scheduled Cloudflare Worker (`tv-quest-question-generator`, weekly cron `0 9 * * 0`) using Workers AI (`@cf/meta/llama-3.1-8b-instruct`) to append deduplicated age 7–10 riddles & trivia into `TV_QUEST_CONFIG` KV.
+
+## MCP Auth & Instant OAuth Revocation
+
+- **Mint/rotate static bearer token:** Run `node web/mint-mcp-token.mjs` (copies raw token to Windows clipboard without printing it and outputs `MCP_BEARER_HASH=pbkdf2$...` for Cloudflare Pages secrets).
+- **Instant OAuth revocation (without affecting static bearer token):** Rotate `MCP_JWT_SECRET` in Cloudflare Pages secrets for `android-parent` and/or delete `oauth:*` keys from KV namespace `TV_QUEST_CONFIG`. All OAuth access and refresh tokens are invalidated immediately while the static bearer token continues working unchanged.
 
 ## Rules (do not regress)
 

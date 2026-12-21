@@ -64,5 +64,6 @@ const sha = getBuildSha();
 const indexHtml = fs.readFileSync(path.join(publicDir, "index.html"), "utf8").replace("__BUILD_SHA__", sha);
 fs.writeFileSync(path.join(distDir, "index.html"), indexHtml, "utf8");
 fs.copyFileSync(path.join(publicDir, "_worker.js"), path.join(distDir, "_worker.js"));
+fs.copyFileSync(path.join(publicDir, "mcp.js"), path.join(distDir, "mcp.js"));
 
 console.log(`Built web/dist (${items.length} catalog items, Build ${sha})`);

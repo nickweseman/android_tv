@@ -1,3 +1,5 @@
+import { maybeHandleMcpOrOAuth } from "./mcp.js";
+
 const CONFIG_KEY = "config_v1";
 
 const DEFAULT_CONFIG = {
@@ -141,9 +143,32 @@ async function loadConfig(env) {
   return mergeConfig(raw || DEFAULT_CONFIG);
 }
 
+async function saveConfig(env, body) {
+  const merged = mergeConfig(body);
+  merged.updatedAt = new Date().toISOString();
+  if (env.TV_QUEST_CONFIG) {
+    await env.TV_QUEST_CONFIG.put(CONFIG_KEY, JSON.stringify(merged));
+  }
+  return merged;
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+
+    // Dual-auth MCP (/mcp) & OAuth 2.1 endpoints
+    const mcpResponse = await maybeHandleMcpOrOAuth(request, env, {
+      loadConfig: () => loadConfig(env),
+      saveConfig: (next) => saveConfig(env, next),
+      loadCatalog: async () => {
+        if (!env.ASSETS) return [];
+        const res = await env.ASSETS.fetch(new Request(`${url.origin}/catalog.json`));
+        return res.ok ? await res.json() : [];
+      },
+    });
+    if (mcpResponse) {
+      return mcpResponse;
+    }
 
     // Device sync endpoint (protected by TV_SYNC_TOKEN_HASH bearer check)
     if (url.pathname === "/api/tv-config") {
@@ -177,11 +202,7 @@ export default {
         } catch {
           return jsonResponse({ error: "Invalid JSON body" }, 400);
         }
-        const merged = mergeConfig(body);
-        merged.updatedAt = new Date().toISOString();
-        if (env.TV_QUEST_CONFIG) {
-          await env.TV_QUEST_CONFIG.put(CONFIG_KEY, JSON.stringify(merged));
-        }
+        const merged = await saveConfig(env, body);
         return jsonResponse(merged, 200);
       }
       return jsonResponse({ error: "Method not allowed" }, 405);

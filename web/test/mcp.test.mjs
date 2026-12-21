@@ -1,0 +1,287 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import crypto from "node:crypto";
+import worker from "../public/_worker.js";
+
+const ORIGIN = "https://example.test";
+const JWT_SECRET = "test_jwt_secret_0123456789abcdef0123456789abcdef";
+const STATIC_BEARER = "tvq_test_static_bearer_token_1234567890";
+
+function makePbkdf2Hash(token) {
+  const salt = crypto.randomBytes(16);
+  const derived = crypto.pbkdf2Sync(token, salt, 100000, 32, "sha256");
+  return `pbkdf2$${salt.toString("hex")}$${derived.toString("hex")}`;
+}
+
+function makeMockKv() {
+  const map = new Map();
+  return {
+    async get(key, type) {
+      if (!map.has(key)) return null;
+      const val = map.get(key);
+      return type === "json" ? JSON.parse(val) : val;
+    },
+    async put(key, value) {
+      map.set(key, String(value));
+    },
+    async delete(key) {
+      map.delete(key);
+    },
+    _map: map,
+  };
+}
+
+function makeEnv() {
+  return {
+    TV_QUEST_CONFIG: makeMockKv(),
+    MCP_BEARER_HASH: makePbkdf2Hash(STATIC_BEARER),
+    MCP_JWT_SECRET: JWT_SECRET,
+    ASSETS: {
+      async fetch(req) {
+        if (new URL(req.url).pathname === "/catalog.json") {
+          return new Response(
+            JSON.stringify([
+              { id: "r01", type: "RIDDLE", category: "Classic", prompt: "What has hands?", choices: ["Clock", "Rock", "Sock", "Lock"], correctIndex: 0 },
+            ]),
+            { status: 200, headers: { "Content-Type": "application/json" } }
+          );
+        }
+        return new Response("Not found", { status: 404 });
+      },
+    },
+  };
+}
+
+function b64url(buf) {
+  return Buffer.from(buf).toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
+
+function makeJwt(payload, secret = JWT_SECRET) {
+  const h = b64url(JSON.stringify({ alg: "HS256", typ: "JWT" }));
+  const p = b64url(JSON.stringify(payload));
+  const sig = crypto.createHmac("sha256", secret).update(`${h}.${p}`).digest();
+  return `${h}.${p}.${b64url(sig)}`;
+}
+
+async function callMcp(env, token, body) {
+  const headers = { "Content-Type": "application/json" };
+  if (token) headers.Authorization = `Bearer ${token}`;
+  return worker.fetch(new Request(`${ORIGIN}/mcp`, { method: "POST", headers, body: JSON.stringify(body) }), env);
+}
+
+test("unauthenticated /mcp returns 401 with resource_metadata", async () => {
+  const env = makeEnv();
+  const res = await callMcp(env, null, { jsonrpc: "2.0", id: 1, method: "initialize" });
+  assert.equal(res.status, 401);
+  assert.equal(
+    res.headers.get("WWW-Authenticate"),
+    `Bearer resource_metadata="${ORIGIN}/.well-known/oauth-protected-resource"`
+  );
+});
+
+test("static bearer token authenticates /mcp for read and write tools", async () => {
+  const env = makeEnv();
+
+  const bad = await callMcp(env, "wrong_token", { jsonrpc: "2.0", id: 1, method: "initialize" });
+  assert.equal(bad.status, 401);
+
+  const initRes = await callMcp(env, STATIC_BEARER, { jsonrpc: "2.0", id: 1, method: "initialize" });
+  assert.equal(initRes.status, 200);
+  const initJson = await initRes.json();
+  assert.equal(initJson.result.serverInfo.name, "tv-quest-parent-mcp");
+
+  const listRes = await callMcp(env, STATIC_BEARER, { jsonrpc: "2.0", id: 2, method: "tools/list" });
+  const listJson = await listRes.json();
+  assert.ok(listJson.result.tools.some((t) => t.name === "set_override"));
+
+  const ovRes = await callMcp(env, STATIC_BEARER, {
+    jsonrpc: "2.0",
+    id: 3,
+    method: "tools/call",
+    params: { name: "set_override", arguments: { mode: "unlock_today", date: "2026-12-21" } },
+  });
+  assert.equal(ovRes.status, 200);
+  const ovData = JSON.parse((await ovRes.json()).result.content[0].text);
+  assert.equal(ovData.override.mode, "unlock_today");
+});
+
+test("OAuth 2.1 discovery, DCR, PKCE S256, scope enforcement, and refresh rotation with reuse revocation", async () => {
+  const env = makeEnv();
+
+  // 1. Discovery
+  const pr = await (await worker.fetch(new Request(`${ORIGIN}/.well-known/oauth-protected-resource`), env)).json();
+  assert.equal(pr.resource, `${ORIGIN}/mcp`);
+  assert.deepEqual(pr.authorization_servers, [ORIGIN]);
+
+  const asMeta = await (await worker.fetch(new Request(`${ORIGIN}/.well-known/oauth-authorization-server`), env)).json();
+  assert.equal(asMeta.issuer, ORIGIN);
+  assert.deepEqual(asMeta.code_challenge_methods_supported, ["S256"]);
+
+  // 2. Dynamic Client Registration
+  const regRes = await worker.fetch(
+    new Request(`${ORIGIN}/oauth/register`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        client_name: "Test Client",
+        redirect_uris: ["https://client.example/cb"],
+        token_endpoint_auth_method: "none",
+      }),
+    }),
+    env
+  );
+  assert.equal(regRes.status, 201);
+  const client = await regRes.json();
+  assert.ok(client.client_id.startsWith("tvq_dcr_"));
+
+  // 3. Reject plain / missing PKCE
+  const noPkce = await worker.fetch(
+    new Request(
+      `${ORIGIN}/oauth/authorize?response_type=code&client_id=${client.client_id}&redirect_uri=https://client.example/cb&code_challenge=abc&code_challenge_method=plain`
+    ),
+    env
+  );
+  assert.equal(noPkce.status, 400);
+
+  // 4. Authorize GET (read-only consent) + POST with CSRF
+  const verifier = "verifier_0123456789abcdefghijklmnopqrstuvwxyz0123456789";
+  const challenge = b64url(crypto.createHash("sha256").update(verifier).digest());
+
+  const authGet = await worker.fetch(
+    new Request(
+      `${ORIGIN}/oauth/authorize?response_type=code&client_id=${client.client_id}&redirect_uri=https://client.example/cb&state=st1&code_challenge=${challenge}&code_challenge_method=S256&scope=tvquest:read`
+    ),
+    env
+  );
+  assert.equal(authGet.status, 200);
+  const cookie = authGet.headers.get("Set-Cookie");
+  const csrfMatch = cookie.match(/tvq_oauth_csrf=([^;]+)/);
+  assert.ok(csrfMatch);
+  const csrf = csrfMatch[1];
+
+  const form = new URLSearchParams({
+    csrf,
+    client_id: client.client_id,
+    redirect_uri: "https://client.example/cb",
+    state: "st1",
+    code_challenge: challenge,
+    code_challenge_method: "S256",
+    decision: "approve",
+    // Notice: scope_write NOT checked -> read-only token!
+  });
+  const authPost = await worker.fetch(
+    new Request(`${ORIGIN}/oauth/authorize`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/x-www-form-urlencoded",
+        Cookie: `tvq_oauth_csrf=${csrf}`,
+      },
+      body: form.toString(),
+    }),
+    env
+  );
+  assert.equal(authPost.status, 302);
+  const redirUrl = new URL(authPost.headers.get("Location"));
+  const code = redirUrl.searchParams.get("code");
+  assert.ok(code);
+  assert.equal(redirUrl.searchParams.get("state"), "st1");
+
+  // 5. Exchange code for token
+  const tokRes = await worker.fetch(
+    new Request(`${ORIGIN}/oauth/token`, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        grant_type: "authorization_code",
+        code,
+        client_id: client.client_id,
+        redirect_uri: "https://client.example/cb",
+        code_verifier: verifier,
+      }).toString(),
+    }),
+    env
+  );
+  assert.equal(tokRes.status, 200);
+  const tokens = await tokRes.json();
+  assert.equal(tokens.scope, "tvquest:read");
+
+  // 6. Read tool succeeds, write tool is REJECTED (403)
+  const readCall = await callMcp(env, tokens.access_token, {
+    jsonrpc: "2.0",
+    id: 10,
+    method: "tools/call",
+    params: { name: "get_config", arguments: {} },
+  });
+  assert.equal(readCall.status, 200);
+
+  const writeCall = await callMcp(env, tokens.access_token, {
+    jsonrpc: "2.0",
+    id: 11,
+    method: "tools/call",
+    params: { name: "set_override", arguments: { mode: "unlock_today" } },
+  });
+  assert.equal(writeCall.status, 403);
+
+  // 7. Refresh token rotation
+  const ref1 = await worker.fetch(
+    new Request(`${ORIGIN}/oauth/token`, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        grant_type: "refresh_token",
+        refresh_token: tokens.refresh_token,
+      }).toString(),
+    }),
+    env
+  );
+  assert.equal(ref1.status, 200);
+  const rotated = await ref1.json();
+  assert.notEqual(rotated.refresh_token, tokens.refresh_token);
+
+  // 8. Reusing the OLD refresh token revokes the ENTIRE family (including newly issued access token!)
+  const reuse = await worker.fetch(
+    new Request(`${ORIGIN}/oauth/token`, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        grant_type: "refresh_token",
+        refresh_token: tokens.refresh_token,
+      }).toString(),
+    }),
+    env
+  );
+  assert.equal(reuse.status, 400);
+
+  const afterRevoke = await callMcp(env, rotated.access_token, {
+    jsonrpc: "2.0",
+    id: 12,
+    method: "tools/call",
+    params: { name: "get_config", arguments: {} },
+  });
+  assert.equal(afterRevoke.status, 401);
+});
+
+test("expired and wrong-audience JWTs are rejected on /mcp", async () => {
+  const env = makeEnv();
+  const now = Math.floor(Date.now() / 1000);
+
+  const expiredJwt = makeJwt({
+    iss: ORIGIN,
+    sub: "parent",
+    aud: `${ORIGIN}/mcp`,
+    scope: "tvquest:read",
+    iat: now - 7200,
+    exp: now - 10,
+  });
+  assert.equal((await callMcp(env, expiredJwt, { jsonrpc: "2.0", id: 1, method: "initialize" })).status, 401);
+
+  const wrongAudJwt = makeJwt({
+    iss: ORIGIN,
+    sub: "parent",
+    aud: "https://other-service.test/mcp",
+    scope: "tvquest:read",
+    iat: now - 10,
+    exp: now + 3600,
+  });
+  assert.equal((await callMcp(env, wrongAudJwt, { jsonrpc: "2.0", id: 2, method: "initialize" })).status, 401);
+});
