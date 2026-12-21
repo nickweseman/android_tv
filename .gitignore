@@ -1,0 +1,32 @@
+# Gradle / Android build outputs
+.gradle/
+build/
+app/build/
+*/build/
+*.apk
+*.aab
+*.ap_
+*.dex
+*.class
+local.properties
+
+# Signing / secrets
+*.keystore
+*.jks
+.env*
+data/allowed_hosts.txt
+
+# IDE / OS
+.idea/
+*.iml
+.DS_Store
+Thumbs.db
+captures/
+.cxx/
+.externalNativeBuild/
+
+# Node / misc
+node_modules/
+
+# Local agent config
+.claude/
