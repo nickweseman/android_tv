@@ -29,6 +29,7 @@ Interactive Android TV screensaver ("TV Quest") for Nvidia Shield TV (Android 11
   - Updated Cloudflare Pages Parent Admin (`web/`) and MCP server (`web/public/mcp.js`) with a **`🌟 + New Gonzo Question`** creator, live Gonzo character picture picker grouped by rarity tier + **"✨ Generate for me"** via Cloudflare Workers AI (`@cf/black-forest-labs/flux-1-schnell` with `steps: 4`, saved to `TV_QUEST_CONFIG` KV as `gonzo_img:<key>`, with exact HTTP/JSON error reporting), `🌟 Gonzo Special` bank tab with thumbnails, and `GONZO` override/MCP tool support.
   - Attached the **Workers AI (`AI`)** binding to `android-parent` Cloudflare Pages (Production & Preview) and wired Shield TV `RemoteConfigStore` to prefetch & cache AI-generated `gen_*` Gonzo images via `GET /api/tv-config?image=<key>` (`cacheDir/gonzo_images/`, offline-safe after sync).
   - Fixed Simon Says chime consistency in `SoundEffects.kt`: pre-synthesized 48 kHz PCM buffers (native Android TV HDMI sample rate), instant track preemption on rapid D-pad presses (eliminating serial queue lag), and 4 distinct non-octave tones (`UP` E5, `RIGHT` C5, `DOWN` G4, `LEFT` D4).
+  - Split seen/total question counters in `MainActivity.kt` (`📚 X/180 Questions Seen · 🌟 Y/41 Gonzo Seen`) and Parent Admin `bankStats` so standard Riddles & Trivia and Gonzo Special questions are tracked separately.
   - Saved Shield TV LAN IP in gitignored `local.properties` (`shield.ip`) and sideloaded the latest debug APK onto Shield TV.
 - **Tests:** 26/26 Android JUnit tests passing + 5/5 MCP/OAuth/AI-Gonzo Node tests passing.
 

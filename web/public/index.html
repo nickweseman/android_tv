@@ -682,10 +682,16 @@
       const disabledSet = new Set(config.disabledQuestionIds || []);
       const items = allCombinedQuestions();
 
-      const activeBuiltIn = catalog.filter((q) => !disabledSet.has(q.id)).length;
-      const activeCustom = (config.customQuestions || []).filter((q) => q.enabled !== false).length;
+      const standardBuiltIn = catalog.filter((q) => q.type !== "GONZO");
+      const gonzoBuiltIn = catalog.filter((q) => q.type === "GONZO");
+      const standardCustom = (config.customQuestions || []).filter((q) => q.type !== "GONZO");
+      const gonzoCustom = (config.customQuestions || []).filter((q) => q.type === "GONZO");
+      const activeStd = standardBuiltIn.filter((q) => !disabledSet.has(q.id)).length + standardCustom.filter((q) => q.enabled !== false).length;
+      const totalStd = standardBuiltIn.length + standardCustom.length;
+      const activeGonzo = gonzoBuiltIn.filter((q) => !disabledSet.has(q.id)).length + gonzoCustom.filter((q) => q.enabled !== false).length;
+      const totalGonzo = gonzoBuiltIn.length + gonzoCustom.length;
       document.getElementById("bankStats").textContent =
-        `${activeBuiltIn}/${catalog.length} built-in active · ${activeCustom} custom active`;
+        `${activeStd}/${totalStd} Riddles & Trivia · 🌟 ${activeGonzo}/${totalGonzo} Gonzo`;
 
       const filtered = items.filter((q) => {
         if (activeFilter === "RIDDLE" && q.type !== "RIDDLE") return false;

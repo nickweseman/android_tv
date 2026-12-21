@@ -18,6 +18,7 @@ import com.tvquest.screensaver.data.SharedPrefsUnlockStorage
 import com.tvquest.screensaver.engine.ChallengeType
 import com.tvquest.screensaver.engine.ContentBank
 import com.tvquest.screensaver.engine.DailyChallengeSelector
+import com.tvquest.screensaver.engine.GonzoBank
 import com.tvquest.screensaver.engine.UnlockStreakTracker
 import com.tvquest.screensaver.ui.StarfieldConfettiView
 import com.tvquest.screensaver.ui.UiHelpers
@@ -35,6 +36,7 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var statusBadge: TextView
     private lateinit var streakSummary: TextView
+    private lateinit var progressSummary: TextView
     private lateinit var todayQuestLine: TextView
     private lateinit var syncStatusLine: TextView
     private lateinit var soundButton: Button
@@ -174,6 +176,19 @@ class MainActivity : AppCompatActivity() {
             }
         }
         statusCard.addView(streakSummary)
+
+        progressSummary = TextView(this).apply {
+            setTextColor(Color.parseColor("#E2E8F0"))
+            textSize = 15f
+            setTypeface(null, Typeface.BOLD)
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                topMargin = dp(8)
+            }
+        }
+        statusCard.addView(progressSummary)
 
         syncStatusLine = TextView(this).apply {
             setTextColor(Color.parseColor("#38BDF8"))
@@ -329,10 +344,21 @@ class MainActivity : AppCompatActivity() {
             ChallengeType.SIMON_SAYS -> "D-Pad Simon Says"
             ChallengeType.GONZO -> "Gonzo TV Quest (Special)"
         }
-        val seenCount = storage.loadSeenIds().size
-        val bankSize = ContentBank.allQuestions.size + cfg.customQuestions.size
+        val seenIds = storage.loadSeenIds()
+        val standardIds = (
+            ContentBank.allQuestions +
+                cfg.customQuestions.filter { it.type != ChallengeType.GONZO }
+            ).map { it.id }.toSet()
+        val gonzoIds = (
+            GonzoBank.questions +
+                cfg.customQuestions.filter { it.type == ChallengeType.GONZO }
+            ).map { it.id }.toSet()
+        val standardSeen = seenIds.count { it in standardIds }
+        val gonzoSeen = seenIds.count { it in gonzoIds }
+
         todayQuestLine.text = "Today's Challenge: $modeLabel (${cfg.requiredCorrect}/${cfg.questionsPerSession} to unlock)"
-        streakSummary.text = "🔥 $effectiveStreak-Day Streak  ·  ${state.totalSolved} Unlocked  ·  $seenCount/$bankSize Seen"
+        streakSummary.text = "🔥 $effectiveStreak-Day Streak  ·  ${state.totalSolved} Unlocked"
+        progressSummary.text = "📚 $standardSeen/${standardIds.size} Questions Seen  ·  🌟 $gonzoSeen/${gonzoIds.size} Gonzo Seen"
 
         val syncMs = remoteStore.lastSyncEpochMs()
         syncStatusLine.text = when {
