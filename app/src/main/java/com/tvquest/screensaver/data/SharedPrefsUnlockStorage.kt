@@ -1,11 +1,12 @@
 package com.tvquest.screensaver.data
 
 import android.content.Context
+import com.tvquest.screensaver.engine.QuestionHistoryStorage
 import com.tvquest.screensaver.engine.UnlockState
 import com.tvquest.screensaver.engine.UnlockStorage
 import java.time.LocalDate
 
-class SharedPrefsUnlockStorage(context: Context) : UnlockStorage {
+class SharedPrefsUnlockStorage(context: Context) : UnlockStorage, QuestionHistoryStorage {
 
     private val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
@@ -27,6 +28,14 @@ class SharedPrefsUnlockStorage(context: Context) : UnlockStorage {
             .putString(KEY_PREV_UNLOCKED, state.previousUnlockedDate?.toString())
             .putInt(KEY_PREV_STREAK_DAYS, state.previousStreakDays)
             .apply()
+    }
+
+    override fun loadSeenIds(): Set<String> {
+        return prefs.getStringSet(KEY_SEEN_QUESTION_IDS, emptySet())?.toSet() ?: emptySet()
+    }
+
+    override fun saveSeenIds(ids: Set<String>) {
+        prefs.edit().putStringSet(KEY_SEEN_QUESTION_IDS, HashSet(ids)).apply()
     }
 
     var isSoundEnabled: Boolean
@@ -51,5 +60,6 @@ class SharedPrefsUnlockStorage(context: Context) : UnlockStorage {
         private const val KEY_PREV_UNLOCKED = "prev_unlocked_date"
         private const val KEY_PREV_STREAK_DAYS = "prev_streak_days"
         private const val KEY_SOUND_ENABLED = "sound_enabled"
+        private const val KEY_SEEN_QUESTION_IDS = "seen_question_ids"
     }
 }

@@ -76,3 +76,4 @@
 - **2026-12-21:** Daily rotating mix of Riddle Vault, Brainy Trivia, and D-Pad Simon Says, targeted at elementary ages 7–10.
 - **2026-12-21:** Target hardware is Nvidia Shield TV (Android 11 / API 30) on the local LAN.
 - **2026-12-21:** Added Phase 4 — Cloudflare-hosted Parent Admin page on the custom domain to configure games/riddles, toggle/curate active items, and remotely override the screensaver.
+- **2026-12-21:** Expanded built-in bank to 180 questions (90 riddles + 90 trivia), added persistent seen-question history tracking so questions never repeat until the full pool is exhausted, and upgraded Riddle/Trivia unlock rule to 4 out of 5 correct (configurable in Parent Admin).

@@ -1,0 +1,204 @@
+const CONFIG_KEY = "config_v1";
+
+const DEFAULT_CONFIG = {
+  version: 1,
+  enabledTypes: {
+    riddle: true,
+    trivia: true,
+    simonSays: true,
+  },
+  simonRoundLengths: [3, 4, 5],
+  questionsPerSession: 5,
+  requiredCorrect: 4,
+  soundEnabled: true,
+  disabledQuestionIds: [],
+  customQuestions: [],
+  override: {
+    mode: "none", // "none" | "unlock_today" | "lock_today" | "force_challenge"
+    date: "",
+    forceType: "",
+    forceQuestionId: "",
+    updatedAt: "",
+  },
+  updatedAt: "",
+};
+
+function mergeConfig(raw) {
+  const src = raw && typeof raw === "object" ? raw : {};
+  const et = src.enabledTypes && typeof src.enabledTypes === "object" ? src.enabledTypes : {};
+  const enabledTypes = {
+    riddle: et.riddle !== false,
+    trivia: et.trivia !== false,
+    simonSays: et.simonSays !== false,
+  };
+  if (!enabledTypes.riddle && !enabledTypes.trivia && !enabledTypes.simonSays) {
+    enabledTypes.riddle = true;
+  }
+
+  let simonRoundLengths = Array.isArray(src.simonRoundLengths)
+    ? src.simonRoundLengths
+        .map((n) => Number(n))
+        .filter((n) => Number.isInteger(n) && n >= 2 && n <= 8)
+    : [3, 4, 5];
+  if (simonRoundLengths.length === 0) {
+    simonRoundLengths = [3, 4, 5];
+  }
+
+  const disabledQuestionIds = Array.isArray(src.disabledQuestionIds)
+    ? [...new Set(src.disabledQuestionIds.filter((x) => typeof x === "string" && x.trim().length > 0))]
+    : [];
+
+  const customQuestions = Array.isArray(src.customQuestions)
+    ? src.customQuestions
+        .filter((q) => q && typeof q === "object")
+        .map((q) => ({
+          id: String(q.id || "").trim(),
+          type: q.type === "TRIVIA" ? "TRIVIA" : "RIDDLE",
+          category: String(q.category || "Parent Pick").trim() || "Parent Pick",
+          prompt: String(q.prompt || "").trim(),
+          choices: Array.isArray(q.choices) ? q.choices.slice(0, 4).map((c) => String(c || "").trim()) : [],
+          correctIndex: Number.isInteger(Number(q.correctIndex)) ? Number(q.correctIndex) : 0,
+          hint: String(q.hint || "Think carefully!").trim() || "Think carefully!",
+          funFact: String(q.funFact || "Great job solving this custom quest!").trim() || "Great job solving this custom quest!",
+          enabled: q.enabled !== false,
+        }))
+        .filter(
+          (q) =>
+            q.id.length > 0 &&
+            q.prompt.length > 0 &&
+            q.choices.length === 4 &&
+            q.choices.every((c) => c.length > 0) &&
+            q.correctIndex >= 0 &&
+            q.correctIndex <= 3
+        )
+    : [];
+
+  const ov = src.override && typeof src.override === "object" ? src.override : {};
+  const validModes = new Set(["none", "unlock_today", "lock_today", "force_challenge"]);
+  const override = {
+    mode: validModes.has(ov.mode) ? ov.mode : "none",
+    date: typeof ov.date === "string" ? ov.date.trim() : "",
+    forceType: typeof ov.forceType === "string" ? ov.forceType.trim() : "",
+    forceQuestionId: typeof ov.forceQuestionId === "string" ? ov.forceQuestionId.trim() : "",
+    updatedAt: typeof ov.updatedAt === "string" ? ov.updatedAt.trim() : "",
+  };
+
+  const qPerSessionRaw = Number(src.questionsPerSession);
+  const questionsPerSession = Number.isInteger(qPerSessionRaw)
+    ? Math.min(10, Math.max(1, qPerSessionRaw))
+    : 5;
+  const reqCorrectRaw = Number(src.requiredCorrect);
+  const requiredCorrect = Number.isInteger(reqCorrectRaw)
+    ? Math.min(questionsPerSession, Math.max(1, reqCorrectRaw))
+    : Math.min(4, questionsPerSession);
+
+  return {
+    version: 1,
+    enabledTypes,
+    simonRoundLengths,
+    questionsPerSession,
+    requiredCorrect,
+    soundEnabled: src.soundEnabled !== false,
+    disabledQuestionIds,
+    customQuestions,
+    override,
+    updatedAt: typeof src.updatedAt === "string" ? src.updatedAt : "",
+  };
+}
+
+async function sha256Hex(input) {
+  const data = new TextEncoder().encode(input);
+  const digest = await crypto.subtle.digest("SHA-256", data);
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+function timingSafeEqualHex(a, b) {
+  if (typeof a !== "string" || typeof b !== "string" || a.length !== b.length || a.length === 0) {
+    return false;
+  }
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) {
+    diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
+function jsonResponse(data, status = 200) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "no-store",
+    },
+  });
+}
+
+async function loadConfig(env) {
+  if (!env.TV_QUEST_CONFIG) {
+    return mergeConfig(DEFAULT_CONFIG);
+  }
+  const raw = await env.TV_QUEST_CONFIG.get(CONFIG_KEY, "json");
+  return mergeConfig(raw || DEFAULT_CONFIG);
+}
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+
+    // Device sync endpoint (protected by TV_SYNC_TOKEN_HASH bearer check)
+    if (url.pathname === "/api/tv-config") {
+      if (request.method !== "GET") {
+        return jsonResponse({ error: "Method not allowed" }, 405);
+      }
+      const expectedHash = (env.TV_SYNC_TOKEN_HASH || "").trim().toLowerCase();
+      const auth = request.headers.get("Authorization") || "";
+      if (!expectedHash || !auth.startsWith("Bearer ")) {
+        return jsonResponse({ error: "Unauthorized" }, 401);
+      }
+      const token = auth.slice("Bearer ".length).trim();
+      const actualHash = await sha256Hex(token);
+      if (!timingSafeEqualHex(actualHash, expectedHash)) {
+        return jsonResponse({ error: "Unauthorized" }, 401);
+      }
+      const cfg = await loadConfig(env);
+      return jsonResponse(cfg, 200);
+    }
+
+    // Parent Admin API (protected by Cloudflare Access on whole host)
+    if (url.pathname === "/api/config") {
+      if (request.method === "GET") {
+        const cfg = await loadConfig(env);
+        return jsonResponse(cfg, 200);
+      }
+      if (request.method === "PUT") {
+        let body;
+        try {
+          body = await request.json();
+        } catch {
+          return jsonResponse({ error: "Invalid JSON body" }, 400);
+        }
+        const merged = mergeConfig(body);
+        merged.updatedAt = new Date().toISOString();
+        if (env.TV_QUEST_CONFIG) {
+          await env.TV_QUEST_CONFIG.put(CONFIG_KEY, JSON.stringify(merged));
+        }
+        return jsonResponse(merged, 200);
+      }
+      return jsonResponse({ error: "Method not allowed" }, 405);
+    }
+
+    // Static assets (serve HTML with no-cache so deploys never serve stale index.html)
+    const assetResponse = await env.ASSETS.fetch(request);
+    const contentType = assetResponse.headers.get("Content-Type") || "";
+    if (contentType.includes("text/html")) {
+      const headers = new Headers(assetResponse.headers);
+      headers.set("Cache-Control", "no-cache");
+      return new Response(assetResponse.body, {
+        status: assetResponse.status,
+        statusText: assetResponse.statusText,
+        headers,
+      });
+    }
+    return assetResponse;
+  },
+};

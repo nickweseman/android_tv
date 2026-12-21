@@ -27,6 +27,7 @@ captures/
 
 # Node / misc
 node_modules/
+web/dist/
 
 # Local agent config
 .claude/

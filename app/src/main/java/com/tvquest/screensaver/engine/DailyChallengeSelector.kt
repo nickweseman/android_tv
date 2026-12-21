@@ -7,57 +7,72 @@ object DailyChallengeSelector {
 
     val SIMON_ROUND_LENGTHS: List<Int> = listOf(3, 4, 5)
 
-    fun selectForDate(date: LocalDate): DailyChallenge {
+    fun selectForDate(date: LocalDate): DailyChallenge = selectForDate(date, QuestConfig.DEFAULT)
+
+    fun selectForDate(date: LocalDate, config: QuestConfig): DailyChallenge {
         val epochDay = date.toEpochDay()
-        val slot = Math.floorMod(epochDay, 3L).toInt()
-        val cycle = Math.floorDiv(epochDay, 3L)
+        val riddles = activeRiddles(config)
+        val trivia = activeTrivia(config)
 
-        return when (slot) {
-            0 -> {
-                val index = Math.floorMod(cycle, ContentBank.riddles.size.toLong()).toInt()
-                DailyChallenge.RiddleChallenge(ContentBank.riddles[index])
+        // Check if parent forced a specific challenge for today
+        val activeOverride = config.activeOverrideFor(date)
+        if (activeOverride != null && activeOverride.mode == OverrideMode.FORCE_CHALLENGE) {
+            if (activeOverride.forceQuestionId.isNotEmpty()) {
+                val allAvailable = (config.customQuestions + ContentBank.allQuestions)
+                val exact = allAvailable.firstOrNull { it.id == activeOverride.forceQuestionId }
+                if (exact != null) {
+                    return if (exact.type == ChallengeType.TRIVIA) {
+                        DailyChallenge.TriviaChallenge(exact)
+                    } else {
+                        DailyChallenge.RiddleChallenge(exact)
+                    }
+                }
             }
-            1 -> {
-                val index = Math.floorMod(cycle, ContentBank.trivia.size.toLong()).toInt()
-                DailyChallenge.TriviaChallenge(ContentBank.trivia[index])
-            }
-            else -> {
-                val seed = epochDay * 31_337L + 7_919L
-                DailyChallenge.SimonChallenge(
-                    seed = seed,
-                    rounds = generateSimonRounds(seed)
-                )
+            val forcedType = activeOverride.forceType
+            if (forcedType != null) {
+                return buildChallengeForType(forcedType, epochDay, riddles, trivia, config.simonRoundLengths)
             }
         }
+
+        val enabledTypes = config.enabledChallengeTypes()
+        val slot = Math.floorMod(epochDay, enabledTypes.size.toLong()).toInt()
+        val cycle = Math.floorDiv(epochDay, enabledTypes.size.toLong())
+        val chosenType = enabledTypes[slot]
+
+        return buildChallengeForType(chosenType, cycle, riddles, trivia, config.simonRoundLengths, epochDay)
     }
 
-    fun selectBonus(seed: Long, preferredType: ChallengeType? = null): DailyChallenge {
+    fun selectBonus(
+        seed: Long,
+        preferredType: ChallengeType? = null,
+        config: QuestConfig = QuestConfig.DEFAULT
+    ): DailyChallenge {
         val rng = Random(seed)
-        val type = preferredType ?: ChallengeType.entries[rng.nextInt(ChallengeType.entries.size)]
+        val enabledTypes = config.enabledChallengeTypes()
+        val type = preferredType ?: enabledTypes[rng.nextInt(enabledTypes.size)]
+        val riddles = activeRiddles(config)
+        val trivia = activeTrivia(config)
         return when (type) {
-            ChallengeType.RIDDLE -> {
-                DailyChallenge.RiddleChallenge(ContentBank.riddles[rng.nextInt(ContentBank.riddles.size)])
-            }
-            ChallengeType.TRIVIA -> {
-                DailyChallenge.TriviaChallenge(ContentBank.trivia[rng.nextInt(ContentBank.trivia.size)])
-            }
-            ChallengeType.SIMON_SAYS -> {
-                DailyChallenge.SimonChallenge(
-                    seed = seed,
-                    rounds = generateSimonRounds(seed)
-                )
-            }
+            ChallengeType.RIDDLE -> DailyChallenge.RiddleChallenge(riddles[rng.nextInt(riddles.size)])
+            ChallengeType.TRIVIA -> DailyChallenge.TriviaChallenge(trivia[rng.nextInt(trivia.size)])
+            ChallengeType.SIMON_SAYS -> DailyChallenge.SimonChallenge(
+                seed = seed,
+                rounds = generateSimonRounds(seed, config.simonRoundLengths)
+            )
         }
     }
 
-    fun generateSimonRounds(seed: Long): List<List<DpadDirection>> {
+    fun generateSimonRounds(
+        seed: Long,
+        roundLengths: List<Int> = SIMON_ROUND_LENGTHS
+    ): List<List<DpadDirection>> {
         val rng = Random(seed)
         val directions = DpadDirection.entries
-        return SIMON_ROUND_LENGTHS.map { length ->
+        val lengths = if (roundLengths.isEmpty()) SIMON_ROUND_LENGTHS else roundLengths
+        return lengths.map { length ->
             val steps = mutableListOf<DpadDirection>()
             repeat(length) {
                 var candidate = directions[rng.nextInt(directions.size)]
-                // Avoid 3 identical directions in a row so every sequence feels fun and fair
                 while (steps.size >= 2 &&
                     steps[steps.size - 1] == candidate &&
                     steps[steps.size - 2] == candidate
@@ -67,6 +82,53 @@ object DailyChallengeSelector {
                 steps.add(candidate)
             }
             steps.toList()
+        }
+    }
+
+    fun activePoolFor(type: ChallengeType, config: QuestConfig = QuestConfig.DEFAULT): List<MultipleChoiceQuestion> {
+        return when (type) {
+            ChallengeType.RIDDLE -> activeRiddles(config)
+            ChallengeType.TRIVIA -> activeTrivia(config)
+            ChallengeType.SIMON_SAYS -> emptyList()
+        }
+    }
+
+    private fun activeRiddles(config: QuestConfig): List<MultipleChoiceQuestion> {
+        val filtered = ContentBank.riddles.filter { it.id !in config.disabledQuestionIds } +
+            config.customQuestions.filter { it.type == ChallengeType.RIDDLE }
+        return filtered.ifEmpty { ContentBank.riddles }
+    }
+
+    private fun activeTrivia(config: QuestConfig): List<MultipleChoiceQuestion> {
+        val filtered = ContentBank.trivia.filter { it.id !in config.disabledQuestionIds } +
+            config.customQuestions.filter { it.type == ChallengeType.TRIVIA }
+        return filtered.ifEmpty { ContentBank.trivia }
+    }
+
+    private fun buildChallengeForType(
+        type: ChallengeType,
+        cycleIndex: Long,
+        riddles: List<MultipleChoiceQuestion>,
+        trivia: List<MultipleChoiceQuestion>,
+        simonLengths: List<Int>,
+        epochDayForSeed: Long = cycleIndex
+    ): DailyChallenge {
+        return when (type) {
+            ChallengeType.RIDDLE -> {
+                val index = Math.floorMod(cycleIndex, riddles.size.toLong()).toInt()
+                DailyChallenge.RiddleChallenge(riddles[index])
+            }
+            ChallengeType.TRIVIA -> {
+                val index = Math.floorMod(cycleIndex, trivia.size.toLong()).toInt()
+                DailyChallenge.TriviaChallenge(trivia[index])
+            }
+            ChallengeType.SIMON_SAYS -> {
+                val seed = epochDayForSeed * 31_337L + 7_919L
+                DailyChallenge.SimonChallenge(
+                    seed = seed,
+                    rounds = generateSimonRounds(seed, simonLengths)
+                )
+            }
         }
     }
 }

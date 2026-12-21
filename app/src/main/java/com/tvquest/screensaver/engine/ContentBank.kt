@@ -2,7 +2,14 @@ package com.tvquest.screensaver.engine
 
 object ContentBank {
 
-    val riddles: List<MultipleChoiceQuestion> = listOf(
+    val riddles: List<MultipleChoiceQuestion> by lazy { baseRiddles + ContentBankExtra.extraRiddles }
+
+    val trivia: List<MultipleChoiceQuestion> by lazy { baseTrivia + ContentBankExtra.extraTrivia }
+
+    val allQuestions: List<MultipleChoiceQuestion>
+        get() = riddles + trivia
+
+    private val baseRiddles: List<MultipleChoiceQuestion> = listOf(
         MultipleChoiceQuestion(
             id = "r01",
             type = ChallengeType.RIDDLE,
@@ -355,7 +362,7 @@ object ContentBank {
         )
     )
 
-    val trivia: List<MultipleChoiceQuestion> = listOf(
+    private val baseTrivia: List<MultipleChoiceQuestion> = listOf(
         MultipleChoiceQuestion(
             id = "t01",
             type = ChallengeType.TRIVIA,
@@ -707,7 +714,4 @@ object ContentBank {
             funFact = "Honey never spoils—archaeologists found 3,000-year-old honey in Egyptian tombs that was still edible!"
         )
     )
-
-    val allQuestions: List<MultipleChoiceQuestion>
-        get() = riddles + trivia
 }

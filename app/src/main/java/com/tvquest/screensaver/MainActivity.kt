@@ -13,22 +13,30 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import com.tvquest.screensaver.data.RemoteConfigStore
 import com.tvquest.screensaver.data.SharedPrefsUnlockStorage
 import com.tvquest.screensaver.engine.ChallengeType
+import com.tvquest.screensaver.engine.ContentBank
 import com.tvquest.screensaver.engine.DailyChallengeSelector
 import com.tvquest.screensaver.engine.UnlockStreakTracker
 import com.tvquest.screensaver.ui.StarfieldConfettiView
 import com.tvquest.screensaver.ui.UiHelpers
+import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 class MainActivity : AppCompatActivity() {
 
     private lateinit var storage: SharedPrefsUnlockStorage
     private lateinit var tracker: UnlockStreakTracker
+    private lateinit var remoteStore: RemoteConfigStore
 
     private lateinit var statusBadge: TextView
     private lateinit var streakSummary: TextView
     private lateinit var todayQuestLine: TextView
+    private lateinit var syncStatusLine: TextView
     private lateinit var soundButton: Button
     private lateinit var playTodayButton: Button
 
@@ -43,6 +51,7 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         storage = SharedPrefsUnlockStorage(this)
         tracker = UnlockStreakTracker(storage)
+        remoteStore = RemoteConfigStore(this)
 
         val root = FrameLayout(this).apply {
             layoutParams = ViewGroup.LayoutParams(
@@ -63,7 +72,7 @@ class MainActivity : AppCompatActivity() {
 
         val mainLayout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(64), dp(42), dp(64), dp(28))
+            setPadding(dp(56), dp(24), dp(56), dp(18))
             layoutParams = FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.MATCH_PARENT
@@ -100,7 +109,7 @@ class MainActivity : AppCompatActivity() {
                 0,
                 1f
             ).apply {
-                topMargin = dp(28)
+                topMargin = dp(18)
             }
         }
 
@@ -161,10 +170,23 @@ class MainActivity : AppCompatActivity() {
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply {
-                topMargin = dp(22)
+                topMargin = dp(18)
             }
         }
         statusCard.addView(streakSummary)
+
+        syncStatusLine = TextView(this).apply {
+            setTextColor(Color.parseColor("#38BDF8"))
+            textSize = 15f
+            setTypeface(null, Typeface.BOLD)
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                topMargin = dp(14)
+            }
+        }
+        statusCard.addView(syncStatusLine)
 
         val setupNote = TextView(this).apply {
             text = "Tip: Select 'TV Quest Screensaver' in Shield Screensaver Settings so it launches automatically when the TV goes idle."
@@ -194,13 +216,13 @@ class MainActivity : AppCompatActivity() {
         actionsCol.addView(playTodayButton)
 
         actionsCol.addView(
-            createMenuButton("⚙  Open Shield Screensaver Settings", topMarginDp = 14) {
+            createMenuButton("⚙  Open Shield Screensaver Settings", topMarginDp = 10) {
                 openDreamSettings()
             }
         )
 
         actionsCol.addView(
-            createMenuButton("★  Try a Bonus Challenge (Riddle / Trivia / Simon)", topMarginDp = 14) {
+            createMenuButton("★  Try a Bonus Challenge (Riddle / Trivia / Simon)", topMarginDp = 10) {
                 val type = bonusCycle[nextBonusIndex % bonusCycle.size]
                 nextBonusIndex++
                 val intent = Intent(this, QuestPreviewActivity::class.java).apply {
@@ -211,7 +233,7 @@ class MainActivity : AppCompatActivity() {
         )
 
         actionsCol.addView(
-            createMenuButton("🔒  Re-lock TV for Today (Reset Today)", topMarginDp = 14) {
+            createMenuButton("🔒  Re-lock TV for Today (Reset Today)", topMarginDp = 10) {
                 val today = LocalDate.now()
                 tracker.relockToday(today)
                 refreshStatus()
@@ -219,11 +241,23 @@ class MainActivity : AppCompatActivity() {
             }
         )
 
-        soundButton = createMenuButton("🔊  Sound Effects: ON", topMarginDp = 14) {
+        soundButton = createMenuButton("🔊  Sound Effects: ON", topMarginDp = 10) {
             storage.isSoundEnabled = !storage.isSoundEnabled
             refreshStatus()
         }
         actionsCol.addView(soundButton)
+
+        actionsCol.addView(
+            createMenuButton("☁  Sync Parent Settings Now", topMarginDp = 10) {
+                syncStatusLine.text = "☁  Syncing with Parent Admin..."
+                remoteStore.syncAsync(storage) { result ->
+                    val today = LocalDate.now()
+                    remoteStore.applyPendingOverride(result.config, today, tracker)
+                    refreshStatus()
+                    Toast.makeText(this, result.message, Toast.LENGTH_SHORT).show()
+                }
+            }
+        )
 
         columns.addView(actionsCol)
         mainLayout.addView(columns)
@@ -251,14 +285,22 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         refreshStatus()
+        remoteStore.syncAsync(storage) { result ->
+            if (!isFinishing) {
+                remoteStore.applyPendingOverride(result.config, LocalDate.now(), tracker)
+                refreshStatus()
+            }
+        }
     }
 
     private fun refreshStatus() {
         val today = LocalDate.now()
+        val cfg = remoteStore.loadCached()
+        remoteStore.applyPendingOverride(cfg, today, tracker)
         val unlocked = tracker.isUnlockedOn(today)
         val state = tracker.currentState()
         val effectiveStreak = tracker.effectiveStreakOn(today)
-        val todayChallenge = DailyChallengeSelector.selectForDate(today)
+        val todayChallenge = DailyChallengeSelector.selectForDate(today, cfg)
 
         if (unlocked) {
             statusBadge.text = "✓  Unlocked for Today"
@@ -273,8 +315,24 @@ class MainActivity : AppCompatActivity() {
             ChallengeType.TRIVIA -> "Brainy Trivia"
             ChallengeType.SIMON_SAYS -> "D-Pad Simon Says"
         }
-        todayQuestLine.text = "Today's Challenge: $modeLabel"
-        streakSummary.text = "🔥 $effectiveStreak-Day Streak   ·   ${state.totalSolved} Total Solved"
+        val seenCount = storage.loadSeenIds().size
+        val bankSize = ContentBank.allQuestions.size + cfg.customQuestions.size
+        todayQuestLine.text = "Today's Challenge: $modeLabel (${cfg.requiredCorrect}/${cfg.questionsPerSession} to unlock)"
+        streakSummary.text = "🔥 $effectiveStreak-Day Streak  ·  ${state.totalSolved} Unlocked  ·  $seenCount/$bankSize Seen"
+
+        val syncMs = remoteStore.lastSyncEpochMs()
+        syncStatusLine.text = when {
+            !remoteStore.isConfigured() -> "☁  Parent Sync: Local offline mode"
+            remoteStore.lastSyncOk() && syncMs > 0L -> {
+                val timeStr = Instant.ofEpochMilli(syncMs)
+                    .atZone(ZoneId.systemDefault())
+                    .format(DateTimeFormatter.ofPattern("h:mm a", Locale.US))
+                "☁  Parent Admin Synced ($timeStr)"
+            }
+            syncMs > 0L -> "☁  Offline — using cached Parent settings"
+            else -> "☁  Waiting to sync with Parent Admin"
+        }
+
         soundButton.text = if (storage.isSoundEnabled) {
             "🔊  Sound Effects: ON"
         } else {
@@ -308,12 +366,12 @@ class MainActivity : AppCompatActivity() {
         return Button(this).apply {
             text = label
             isAllCaps = false
-            textSize = 19f
+            textSize = 17f
             setTypeface(null, Typeface.BOLD)
             setTextColor(Color.parseColor("#F8FAFC"))
             gravity = Gravity.CENTER_VERTICAL or Gravity.START
-            setPadding(dp(26), dp(16), dp(26), dp(16))
-            minHeight = dp(64)
+            setPadding(dp(22), dp(10), dp(22), dp(10))
+            minHeight = dp(50)
             isFocusable = true
             isFocusableInTouchMode = false
             background = UiHelpers.focusableButtonBackground(

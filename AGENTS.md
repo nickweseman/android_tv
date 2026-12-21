@@ -5,14 +5,15 @@ Interactive Android TV screensaver ("TV Quest") for Nvidia Shield TV (Android 11
 ## Status (as of 2026-12-21)
 
 - **Phase 0 (Repo & Android Toolchain Setup):** Complete (commit `6f8ff3e`). Portable Temurin JDK 17 (`17.0.21.1`) and Android SDK (`platform-tools` / `adb` 37.0.3, `platforms;android-34`, `build-tools;34.0.0`) installed under `%LOCALAPPDATA%\Android\`; Shield TV ADB Wi-Fi connection verified (`SHIELD Android TV`, Android 11 / API 30).
-- **Phase 1 (Core Game Engine & Content Bank):** Complete (commit `476902c`). Gradle 8.7 / AGP 8.5.2 / Kotlin 1.9.24 Android project scaffolded (`minSdk = 26`, `compileSdk = 34`, `targetSdk = 34`), 70 curated age 7–10 riddles (35) & trivia (35), deterministic daily challenge selector, 3-round D-pad Simon Says state machine, and daily unlock/streak tracker with relock support.
-- **Phase 2 (Android TV UI & Interactive `DreamService`):** Complete — 10-foot dark living-room UI (`StarfieldConfettiView`, `QuestController`, `SoundEffects`, `SharedPrefsUnlockStorage`), interactive `TvQuestDreamService`, `QuestPreviewActivity`, and Companion TV Launcher/Settings (`MainActivity` with `Build <sha>` footer). Debug APK (`3.76 MB`) builds cleanly.
-- **Phase 3 (Shield TV Sideload & Real-Device Verification):** In progress — sideloading APK over ADB and verifying live on Shield TV.
-- **Tests:** 17/17 passing (`./gradlew.bat testDebugUnitTest assembleDebug`).
+- **Phase 1 (Core Game Engine & Content Bank):** Complete (commit `476902c`). Gradle 8.7 / AGP 8.5.2 / Kotlin 1.9.24 Android project scaffolded (`minSdk = 26`, `compileSdk = 34`, `targetSdk = 34`), initial engine & unit test suite.
+- **Phase 2 (Android TV UI & Interactive `DreamService`):** Complete (commit `56803b0`). 10-foot dark living-room UI, interactive `TvQuestDreamService`, `QuestPreviewActivity`, and Companion TV Launcher/Settings (`MainActivity` with `Build <sha>` footer).
+- **Phase 3 (Shield TV Sideload & Real-Device Verification):** Complete — verified live on Nvidia Shield TV (Android 11 / API 30); fixed 540dp TV vertical clipping on long 3-line riddles (`r03`).
+- **Phase 4 (Parent Admin Web App, 4-of-5 Quiz, 180-Question Bank & Remote Config Sync):** Complete — expanded built-in bank to 180 curated age 7–10 items (90 riddles + 90 trivia), added persistent seen-question history (`QuestionHistoryTracker`), upgraded Riddle/Trivia unlock to 4-of-5 correct (`QuizSessionEngine`, configurable), built and deployed Cloudflare Pages Parent Admin (`web/`) on the custom domain with KV (`TV_QUEST_CONFIG`), Cloudflare Access (`Nick only` PIN on `/` + `AI bypass` + SHA-256 bearer auth on `/api/tv-config`), and Shield TV async remote config sync (`RemoteConfigStore`).
+- **Tests:** 24/24 passing (`./gradlew.bat testDebugUnitTest assembleDebug`).
 
 ## Where work picks up next
 
-Complete **Phase 3** real-device verification on the Shield TV with user feedback, then audit/plan and implement **Phase 4 — Parent Admin Web App & Remote Config Sync** (Cloudflare-hosted parent admin UI on the custom domain + Shield TV sync).
+All 4 planned phases in `SPEC.md` are complete. Ready for final live check of the Parent Admin page on the custom domain and the updated 4-of-5 Shield TV build; any future tweaks or additional mini-games can be added incrementally.
 
 ## Layout
 
@@ -25,24 +26,29 @@ Complete **Phase 3** real-device verification on the Shield TV with user feedbac
   - `MainActivity.kt` — Companion TV Launcher & Settings dashboard (`Build <sha>` footer, status, preview, bonus cycle, relock, sound toggle, Dream settings shortcut).
   - `TvQuestDreamService.kt` — Interactive `DreamService` (`isInteractive = true`, `isFullscreen = true`, `isScreenBright = true`).
   - `QuestPreviewActivity.kt` — Fullscreen preview/bonus host sharing `QuestController`.
-  - `data/SharedPrefsUnlockStorage.kt` — `SharedPreferences`-backed `UnlockStorage` + sound preference.
+  - `data/SharedPrefsUnlockStorage.kt` — `SharedPreferences`-backed `UnlockStorage`, `QuestionHistoryStorage`, and sound preference.
+  - `data/RemoteConfigStore.kt` — Async `HttpURLConnection` sync with Parent Admin `/api/tv-config` (3.5s timeout, `SharedPreferences` JSON cache, deduplicated daily override application, honest offline fallback).
   - `audio/SoundEffects.kt` — Synthesized `AudioTrack` chimes (direction tones, wrong boop, round clear, victory arpeggio).
   - `ui/StarfieldConfettiView.kt` — Dark midnight twinkling starfield + confetti burst canvas.
   - `ui/UiHelpers.kt` — TV focusable drawables, scale animations, and shake animation.
-  - `ui/QuestController.kt` — Shared interactive UI for Riddle Vault, Brainy Trivia, D-pad Simon Says, Celebration overlay, and burn-in-safe Chill Mode.
+  - `ui/QuestController.kt` — Shared interactive UI for 4-of-5 Riddle Vault & Brainy Trivia sessions, D-pad Simon Says, Celebration/Retry overlays, and burn-in-safe Chill Mode.
 - `app/src/main/java/com/tvquest/screensaver/engine/`:
   - `ChallengeModels.kt` — `ChallengeType`, `DpadDirection`, `MultipleChoiceQuestion`, `DailyChallenge`.
-  - `ContentBank.kt` — 70 curated age 7–10 items (35 riddles with hints, 35 trivia questions with fun facts).
-  - `DailyChallengeSelector.kt` — Deterministic local-date rotation (`RIDDLE -> TRIVIA -> SIMON_SAYS`) without bank repeats + bonus challenge generator.
-  - `SimonSaysEngine.kt` — Pure-Kotlin 3-round D-pad Simon Says state machine (lengths 3, 4, 5; current-round retry on mistake).
+  - `ContentBank.kt` & `ContentBankExtra.kt` — 180 curated age 7–10 items (90 riddles with hints, 90 trivia questions with fun facts).
+  - `QuestConfig.kt` — Parent remote config & daily override models + JSON parser.
+  - `QuestionHistoryTracker.kt` — Persistent seen-question history tracker ensuring zero repeats until a pool is exhausted.
+  - `QuizSessionEngine.kt` — Configurable multi-question unlock session engine (default 4 of 5 correct to unlock).
+  - `DailyChallengeSelector.kt` — Deterministic local-date rotation + remote config/override filtering & custom question support.
+  - `SimonSaysEngine.kt` — Pure-Kotlin 3-round D-pad Simon Says state machine (configurable round lengths; current-round retry on mistake).
   - `UnlockStreakTracker.kt` — Pure-Kotlin daily unlock & streak tracker with `UnlockStorage` abstraction and streak-preserving `relockToday`.
-- `app/src/test/java/com/tvquest/screensaver/engine/` — JUnit test suite (`ContentBankTest`, `DailyChallengeSelectorTest`, `SimonSaysEngineTest`, `UnlockStreakTrackerTest`).
+- `app/src/test/java/com/tvquest/screensaver/engine/` — JUnit test suite (`ContentBankTest`, `DailyChallengeSelectorTest`, `QuestConfigTest`, `QuizSessionAndHistoryTest`, `SimonSaysEngineTest`, `UnlockStreakTrackerTest`).
+- `web/` — Cloudflare Pages Parent Admin web app (`web/build.mjs`, `web/public/index.html`, `web/public/_worker.js`, `web/public/catalog.json`).
 
 ## Rules (do not regress)
 
 - Public repo safety: never include personal names, family info, private IPs, or secrets in code, fixtures, docs, or commit messages.
 - Default branch is `master` (never `main`).
-- 100% offline — no network calls, no analytics, no accounts.
+- Core screensaver works offline with cached settings; remote sync degrades honestly when unreachable. No analytics, no personal data.
 - Full D-pad + OK remote navigability on every screen (no touch or keyboard input required).
 - Keep the `Build <7-char sha>` footer visible in the companion launcher/settings screen.
 

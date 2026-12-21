@@ -1,0 +1,2342 @@
+[
+  {
+    "id": "r01",
+    "type": "RIDDLE",
+    "category": "Classic Riddle",
+    "prompt": "What has hands and a face, but can never clap or smile?",
+    "choices": [
+      "A clock",
+      "A statue",
+      "A snowman",
+      "A robot"
+    ],
+    "correctIndex": 0
+  },
+  {
+    "id": "r02",
+    "type": "RIDDLE",
+    "category": "Classic Riddle",
+    "prompt": "What gets wetter and wetter the more it dries?",
+    "choices": [
+      "A sponge",
+      "A towel",
+      "A puddle",
+      "A raincoat"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "r03",
+    "type": "RIDDLE",
+    "category": "Word Play",
+    "prompt": "What has keys that open no locks, space but no room, and lets you enter without going inside?",
+    "choices": [
+      "A piano",
+      "A keyboard",
+      "A treasure map",
+      "A padlock"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "r04",
+    "type": "RIDDLE",
+    "category": "Nature Riddle",
+    "prompt": "I have cities, but no houses. I have mountains, but no trees. I have water, but no fish. What am I?",
+    "choices": [
+      "A globe",
+      "A map",
+      "A postcard",
+      "A compass"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "r05",
+    "type": "RIDDLE",
+    "category": "Clever Thinking",
+    "prompt": "What has to be broken before you can use it?",
+    "choices": [
+      "A pencil",
+      "An egg",
+      "A piggy bank",
+      "A glow stick"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "r06",
+    "type": "RIDDLE",
+    "category": "Classic Riddle",
+    "prompt": "I am tall when I am young, and I am short when I am old. What am I?",
+    "choices": [
+      "A giraffe",
+      "A tree",
+      "A candle",
+      "An icicle"
+    ],
+    "correctIndex": 2
+  },
+  {
+    "id": "r07",
+    "type": "RIDDLE",
+    "category": "Word Play",
+    "prompt": "What has a neck, but no head?",
+    "choices": [
+      "A turtle",
+      "A bottle",
+      "A scarf",
+      "A snake"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "r08",
+    "type": "RIDDLE",
+    "category": "Classic Riddle",
+    "prompt": "What has one eye, but cannot see a single thing?",
+    "choices": [
+      "A cyclops",
+      "A potato",
+      "A needle",
+      "A pirate"
+    ],
+    "correctIndex": 2
+  },
+  {
+    "id": "r09",
+    "type": "RIDDLE",
+    "category": "Clever Thinking",
+    "prompt": "What goes up and never comes back down?",
+    "choices": [
+      "A helium balloon",
+      "A rocket",
+      "Your age",
+      "A kite"
+    ],
+    "correctIndex": 2
+  },
+  {
+    "id": "r10",
+    "type": "RIDDLE",
+    "category": "Classic Riddle",
+    "prompt": "What has many teeth, but cannot bite?",
+    "choices": [
+      "A shark toy",
+      "A comb",
+      "A zipper",
+      "A sawfish"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "r11",
+    "type": "RIDDLE",
+    "category": "Nature Riddle",
+    "prompt": "What runs all around a backyard, yet never moves an inch?",
+    "choices": [
+      "A garden hose",
+      "A fence",
+      "A sprinkler",
+      "A sidewalk"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "r12",
+    "type": "RIDDLE",
+    "category": "Word Play",
+    "prompt": "What kind of band never plays a single note of music?",
+    "choices": [
+      "A marching band",
+      "A rubber band",
+      "A rock band",
+      "A jazz band"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "r13",
+    "type": "RIDDLE",
+    "category": "Clever Thinking",
+    "prompt": "What is full of holes, yet still holds lots of water?",
+    "choices": [
+      "A colander",
+      "A sponge",
+      "A watering can",
+      "A fishnet"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "r14",
+    "type": "RIDDLE",
+    "category": "Classic Riddle",
+    "prompt": "What can travel all around the world while staying in the exact same corner?",
+    "choices": [
+      "A suitcase",
+      "A stamp",
+      "A compass",
+      "A postcard"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "r15",
+    "type": "RIDDLE",
+    "category": "Word Play",
+    "prompt": "What has four wheels and flies?",
+    "choices": [
+      "A monster truck",
+      "A garbage truck",
+      "A jet airplane",
+      "A skateboard"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "r16",
+    "type": "RIDDLE",
+    "category": "Classic Riddle",
+    "prompt": "What belongs to you, yet other people use it way more than you do?",
+    "choices": [
+      "Your backpack",
+      "Your name",
+      "Your bike",
+      "Your shoes"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "r17",
+    "type": "RIDDLE",
+    "category": "Nature Riddle",
+    "prompt": "I follow you all day in the sunshine, but disappear the moment it gets dark. What am I?",
+    "choices": [
+      "A cloud",
+      "Your shadow",
+      "A reflection",
+      "The wind"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "r18",
+    "type": "RIDDLE",
+    "category": "Word Play",
+    "prompt": "What building has the most stories?",
+    "choices": [
+      "A skyscraper",
+      "A library",
+      "A castle",
+      "A museum"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "r19",
+    "type": "RIDDLE",
+    "category": "Clever Thinking",
+    "prompt": "What can you catch, but never throw?",
+    "choices": [
+      "A baseball",
+      "A cold",
+      "A frisbee",
+      "A boomerang"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "r20",
+    "type": "RIDDLE",
+    "category": "Classic Riddle",
+    "prompt": "What has legs, but doesn't walk?",
+    "choices": [
+      "A caterpillar",
+      "A table",
+      "A crab",
+      "A frog"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "r21",
+    "type": "RIDDLE",
+    "category": "Word Play",
+    "prompt": "What kind of room has no doors or windows?",
+    "choices": [
+      "A basement",
+      "A mushroom",
+      "A treehouse",
+      "A submarine"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "r22",
+    "type": "RIDDLE",
+    "category": "Classic Riddle",
+    "prompt": "The more you take away from me, the bigger I get. What am I?",
+    "choices": [
+      "A snowball",
+      "A hole",
+      "A balloon",
+      "A tower"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "r23",
+    "type": "RIDDLE",
+    "category": "Nature Riddle",
+    "prompt": "What has a bed, but never sleeps, and a mouth, but never eats?",
+    "choices": [
+      "A whale",
+      "A river",
+      "A volcano",
+      "A cave"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "r24",
+    "type": "RIDDLE",
+    "category": "Word Play",
+    "prompt": "What has ears, yet cannot hear a single sound?",
+    "choices": [
+      "A scarecrow",
+      "A cornfield",
+      "A teddy bear",
+      "A seashell"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "r25",
+    "type": "RIDDLE",
+    "category": "Clever Thinking",
+    "prompt": "What goes through towns and over hills, yet never moves?",
+    "choices": [
+      "A train",
+      "A road",
+      "A river",
+      "A power line"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "r26",
+    "type": "RIDDLE",
+    "category": "Classic Riddle",
+    "prompt": "I am light as a feather, yet even the strongest superhero can't hold me for 5 minutes. What am I?",
+    "choices": [
+      "A soap bubble",
+      "Your breath",
+      "A snowflake",
+      "A cloud"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "r27",
+    "type": "RIDDLE",
+    "category": "Word Play",
+    "prompt": "What starts with the letter T, is filled with T, and ends with the letter T?",
+    "choices": [
+      "A trumpet",
+      "A teapot",
+      "A tent",
+      "A toaster"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "r28",
+    "type": "RIDDLE",
+    "category": "Clever Thinking",
+    "prompt": "What has 13 hearts, but no lungs, brain, or stomach?",
+    "choices": [
+      "An octopus",
+      "A deck of cards",
+      "A Valentine box",
+      "A comic book"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "r29",
+    "type": "RIDDLE",
+    "category": "Classic Riddle",
+    "prompt": "What has a thumb and four fingers, but is not alive?",
+    "choices": [
+      "A mannequin",
+      "A glove",
+      "A shadow puppet",
+      "A robot arm"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "r30",
+    "type": "RIDDLE",
+    "category": "Nature Riddle",
+    "prompt": "I speak without a mouth and hear without ears. I come alive with the wind. What am I?",
+    "choices": [
+      "A whistle",
+      "An echo",
+      "A chime",
+      "Thunder"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "r31",
+    "type": "RIDDLE",
+    "category": "Word Play",
+    "prompt": "What word is spelled incorrectly in every single dictionary?",
+    "choices": [
+      "Rhythm",
+      "Incorrectly",
+      "Dictionary",
+      "Awkward"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "r32",
+    "type": "RIDDLE",
+    "category": "Clever Thinking",
+    "prompt": "What can fill an entire room, yet takes up zero space?",
+    "choices": [
+      "Air",
+      "Light",
+      "Music",
+      "Fog"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "r33",
+    "type": "RIDDLE",
+    "category": "Classic Riddle",
+    "prompt": "What has a ring, but no finger?",
+    "choices": [
+      "Saturn",
+      "A telephone",
+      "A tree stump",
+      "A boxing arena"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "r34",
+    "type": "RIDDLE",
+    "category": "Word Play",
+    "prompt": "What kind of coat is always best put on wet?",
+    "choices": [
+      "A raincoat",
+      "A coat of paint",
+      "A winter coat",
+      "A lab coat"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "r35",
+    "type": "RIDDLE",
+    "category": "Clever Thinking",
+    "prompt": "If you drop me, I'm sure to crack, but if you smile at me, I always smile right back. What am I?",
+    "choices": [
+      "A glass cup",
+      "A mirror",
+      "A phone screen",
+      "A snow globe"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "t01",
+    "type": "TRIVIA",
+    "category": "Space",
+    "prompt": "Which planet in our solar system is famous for its giant, icy rings?",
+    "choices": [
+      "Mars",
+      "Saturn",
+      "Mercury",
+      "Venus"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "t02",
+    "type": "TRIVIA",
+    "category": "Animals",
+    "prompt": "How many hearts does an octopus have?",
+    "choices": [
+      "1",
+      "2",
+      "3",
+      "8"
+    ],
+    "correctIndex": 2
+  },
+  {
+    "id": "t03",
+    "type": "TRIVIA",
+    "category": "Dinosaurs",
+    "prompt": "Which dinosaur's name means 'three-horned face'?",
+    "choices": [
+      "Stegosaurus",
+      "Triceratops",
+      "Velociraptor",
+      "Ankylosaurus"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "t04",
+    "type": "TRIVIA",
+    "category": "Animals",
+    "prompt": "What is the fastest land animal in the world?",
+    "choices": [
+      "Lion",
+      "Cheetah",
+      "Greyhound",
+      "Kangaroo"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "t05",
+    "type": "TRIVIA",
+    "category": "Science",
+    "prompt": "What gas do plants breathe in from the air to make their own food?",
+    "choices": [
+      "Oxygen",
+      "Carbon dioxide",
+      "Helium",
+      "Nitrogen"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "t06",
+    "type": "TRIVIA",
+    "category": "Geography",
+    "prompt": "Which ocean is the largest and deepest on Earth?",
+    "choices": [
+      "Atlantic Ocean",
+      "Indian Ocean",
+      "Pacific Ocean",
+      "Arctic Ocean"
+    ],
+    "correctIndex": 2
+  },
+  {
+    "id": "t07",
+    "type": "TRIVIA",
+    "category": "Space",
+    "prompt": "Which planet is known as the 'Red Planet'?",
+    "choices": [
+      "Jupiter",
+      "Mars",
+      "Neptune",
+      "Mercury"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "t08",
+    "type": "TRIVIA",
+    "category": "Animals",
+    "prompt": "Which mammal is the only one capable of true powered flight?",
+    "choices": [
+      "Flying squirrel",
+      "Bat",
+      "Sugar glider",
+      "Penguin"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "t09",
+    "type": "TRIVIA",
+    "category": "Science",
+    "prompt": "At what temperature does water freeze on the Fahrenheit scale?",
+    "choices": [
+      "0°F",
+      "32°F",
+      "50°F",
+      "100°F"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "t10",
+    "type": "TRIVIA",
+    "category": "Dinosaurs",
+    "prompt": "Which armored dinosaur had a giant bony club at the end of its tail?",
+    "choices": [
+      "Ankylosaurus",
+      "Brachiosaurus",
+      "Spinosaurus",
+      "Pteranodon"
+    ],
+    "correctIndex": 0
+  },
+  {
+    "id": "t11",
+    "type": "TRIVIA",
+    "category": "Human Body",
+    "prompt": "How many bones are in a grown-up human skeleton?",
+    "choices": [
+      "106",
+      "206",
+      "306",
+      "506"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "t12",
+    "type": "TRIVIA",
+    "category": "Geography",
+    "prompt": "Which continent is home to penguins, glaciers, and zero permanent cities?",
+    "choices": [
+      "Australia",
+      "Antarctica",
+      "Europe",
+      "South America"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "t13",
+    "type": "TRIVIA",
+    "category": "Animals",
+    "prompt": "What is the largest animal to have ever lived on Earth?",
+    "choices": [
+      "T-Rex",
+      "African Elephant",
+      "Blue Whale",
+      "Giant Squid"
+    ],
+    "correctIndex": 2
+  },
+  {
+    "id": "t14",
+    "type": "TRIVIA",
+    "category": "Space",
+    "prompt": "What is the biggest planet in our solar system?",
+    "choices": [
+      "Saturn",
+      "Jupiter",
+      "Uranus",
+      "Earth"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "t15",
+    "type": "TRIVIA",
+    "category": "Science",
+    "prompt": "What do you call molten rock AFTER it erupts out of a volcano?",
+    "choices": [
+      "Magma",
+      "Lava",
+      "Granite",
+      "Ash"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "t16",
+    "type": "TRIVIA",
+    "category": "Animals",
+    "prompt": "A group of lions is called a...",
+    "choices": [
+      "Pack",
+      "Pride",
+      "Herd",
+      "Flock"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "t17",
+    "type": "TRIVIA",
+    "category": "Inventions",
+    "prompt": "Who built and flew the first powered airplane in 1903 at Kitty Hawk?",
+    "choices": [
+      "Thomas Edison",
+      "The Wright Brothers",
+      "Nikola Tesla",
+      "Benjamin Franklin"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "t18",
+    "type": "TRIVIA",
+    "category": "Geography",
+    "prompt": "Which country is famous for pyramids, pharaohs, and the Nile River?",
+    "choices": [
+      "Greece",
+      "Egypt",
+      "Mexico",
+      "Peru"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "t19",
+    "type": "TRIVIA",
+    "category": "Science",
+    "prompt": "Which metal is liquid at room temperature?",
+    "choices": [
+      "Iron",
+      "Copper",
+      "Mercury",
+      "Gold"
+    ],
+    "correctIndex": 2
+  },
+  {
+    "id": "t20",
+    "type": "TRIVIA",
+    "category": "Animals",
+    "prompt": "What color is a polar bear's skin underneath all that white fur?",
+    "choices": [
+      "Pink",
+      "White",
+      "Black",
+      "Gray"
+    ],
+    "correctIndex": 2
+  },
+  {
+    "id": "t21",
+    "type": "TRIVIA",
+    "category": "Space",
+    "prompt": "How long does it take Earth to travel all the way around the Sun once?",
+    "choices": [
+      "24 hours",
+      "30 days",
+      "365 days",
+      "100 days"
+    ],
+    "correctIndex": 2
+  },
+  {
+    "id": "t22",
+    "type": "TRIVIA",
+    "category": "Nature",
+    "prompt": "How many legs does every insect have?",
+    "choices": [
+      "4",
+      "6",
+      "8",
+      "10"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "t23",
+    "type": "TRIVIA",
+    "category": "Sports",
+    "prompt": "In basketball, how many points is a shot made from behind the big arc?",
+    "choices": [
+      "1 point",
+      "2 points",
+      "3 points",
+      "4 points"
+    ],
+    "correctIndex": 2
+  },
+  {
+    "id": "t24",
+    "type": "TRIVIA",
+    "category": "Science",
+    "prompt": "Which part of a plant drinks up water and nutrients from the soil?",
+    "choices": [
+      "Leaves",
+      "Petals",
+      "Roots",
+      "Seeds"
+    ],
+    "correctIndex": 2
+  },
+  {
+    "id": "t25",
+    "type": "TRIVIA",
+    "category": "Animals",
+    "prompt": "Which bird is famous for being able to fly backward?",
+    "choices": [
+      "Eagle",
+      "Hummingbird",
+      "Owl",
+      "Flamingo"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "t26",
+    "type": "TRIVIA",
+    "category": "Geography",
+    "prompt": "What is the tallest mountain on Earth above sea level?",
+    "choices": [
+      "Mount Kilimanjaro",
+      "Mount Everest",
+      "Mount Fuji",
+      "Denali"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "t27",
+    "type": "TRIVIA",
+    "category": "Human Body",
+    "prompt": "Which organ pumps blood to every part of your body?",
+    "choices": [
+      "Lungs",
+      "Stomach",
+      "Heart",
+      "Brain"
+    ],
+    "correctIndex": 2
+  },
+  {
+    "id": "t28",
+    "type": "TRIVIA",
+    "category": "Space",
+    "prompt": "Who was the first person to walk on the Moon in 1969?",
+    "choices": [
+      "Buzz Aldrin",
+      "Neil Armstrong",
+      "Sally Ride",
+      "Yuri Gagarin"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "t29",
+    "type": "TRIVIA",
+    "category": "Animals",
+    "prompt": "Which sea creature can regrow an entire lost arm?",
+    "choices": [
+      "Dolphin",
+      "Sea star",
+      "Clownfish",
+      "Sea turtle"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "t30",
+    "type": "TRIVIA",
+    "category": "Science",
+    "prompt": "What force pulls everything toward the center of the Earth?",
+    "choices": [
+      "Magnetism",
+      "Friction",
+      "Gravity",
+      "Electricity"
+    ],
+    "correctIndex": 2
+  },
+  {
+    "id": "t31",
+    "type": "TRIVIA",
+    "category": "Dinosaurs",
+    "prompt": "What does the word 'dinosaur' mean in ancient Greek?",
+    "choices": [
+      "Giant dragon",
+      "Terrible lizard",
+      "Thunder beast",
+      "Ancient bird"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "t32",
+    "type": "TRIVIA",
+    "category": "Geography",
+    "prompt": "How many continents are there on Earth?",
+    "choices": [
+      "5",
+      "6",
+      "7",
+      "8"
+    ],
+    "correctIndex": 2
+  },
+  {
+    "id": "t33",
+    "type": "TRIVIA",
+    "category": "Animals",
+    "prompt": "Which animal has the longest neck in the world?",
+    "choices": [
+      "Ostrich",
+      "Giraffe",
+      "Camel",
+      "Llama"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "t34",
+    "type": "TRIVIA",
+    "category": "Science",
+    "prompt": "What are the three primary colors of paint?",
+    "choices": [
+      "Red, Yellow, Blue",
+      "Green, Orange, Purple",
+      "Red, Green, White",
+      "Blue, Black, Yellow"
+    ],
+    "correctIndex": 0
+  },
+  {
+    "id": "t35",
+    "type": "TRIVIA",
+    "category": "Nature",
+    "prompt": "What do bees collect from flowers to make honey?",
+    "choices": [
+      "Dewdrops",
+      "Nectar",
+      "Sap",
+      "Seeds"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "r36",
+    "type": "RIDDLE",
+    "category": "Classic Riddle",
+    "prompt": "What has a head and a tail, is brown or silver, and has no legs?",
+    "choices": [
+      "A tadpole",
+      "A coin",
+      "A worm",
+      "A comet"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "r37",
+    "type": "RIDDLE",
+    "category": "Word Play",
+    "prompt": "What kind of tree can you carry right in your hand?",
+    "choices": [
+      "A pine tree",
+      "A palm tree",
+      "An oak tree",
+      "A maple tree"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "r38",
+    "type": "RIDDLE",
+    "category": "Clever Thinking",
+    "prompt": "What has four fingers and a thumb, yet has no bones or skin?",
+    "choices": [
+      "A mitten",
+      "A robot hand",
+      "A baseball glove",
+      "A puppet"
+    ],
+    "correctIndex": 2
+  },
+  {
+    "id": "r39",
+    "type": "RIDDLE",
+    "category": "Nature Riddle",
+    "prompt": "I have branches, yet I have no fruit, no trunk, and no leaves. What am I?",
+    "choices": [
+      "A river",
+      "A bank",
+      "A lightning bolt",
+      "A coral reef"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "r40",
+    "type": "RIDDLE",
+    "category": "Classic Riddle",
+    "prompt": "What can you break, even if you never pick it up or touch it?",
+    "choices": [
+      "A window",
+      "A promise",
+      "A stick",
+      "A piggy bank"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "r41",
+    "type": "RIDDLE",
+    "category": "Word Play",
+    "prompt": "What month of the year has 28 days?",
+    "choices": [
+      "Only February",
+      "All 12 months",
+      "January",
+      "November"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "r42",
+    "type": "RIDDLE",
+    "category": "Clever Thinking",
+    "prompt": "What goes up when rain comes down?",
+    "choices": [
+      "A puddle",
+      "An umbrella",
+      "A cloud",
+      "A kite"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "r43",
+    "type": "RIDDLE",
+    "category": "Classic Riddle",
+    "prompt": "What has a bottom at the very top?",
+    "choices": [
+      "A mountain",
+      "Your legs",
+      "A bottle",
+      "A bunk bed"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "r44",
+    "type": "RIDDLE",
+    "category": "Word Play",
+    "prompt": "What is always in front of you, yet can never be seen?",
+    "choices": [
+      "Your nose",
+      "The future",
+      "The air",
+      "Your shadow"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "r45",
+    "type": "RIDDLE",
+    "category": "Clever Thinking",
+    "prompt": "What gets bigger the more you feed it, but dies if you give it a drink of water?",
+    "choices": [
+      "A cactus",
+      "Fire",
+      "A sponge",
+      "A sandcastle"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "r46",
+    "type": "RIDDLE",
+    "category": "Word Play",
+    "prompt": "What has lots of eyes, yet cannot see a thing?",
+    "choices": [
+      "A hurricane",
+      "A potato",
+      "A peacock feather",
+      "A dice cube"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "r47",
+    "type": "RIDDLE",
+    "category": "Classic Riddle",
+    "prompt": "What has words, but never speaks a single sound?",
+    "choices": [
+      "A radio",
+      "A book",
+      "A parrot",
+      "A megaphone"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "r48",
+    "type": "RIDDLE",
+    "category": "Nature Riddle",
+    "prompt": "What falls from the sky in winter, never gets hurt, and melts in your hand?",
+    "choices": [
+      "Hail",
+      "A snowflake",
+      "A pine cone",
+      "An icicle"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "r49",
+    "type": "RIDDLE",
+    "category": "Word Play",
+    "prompt": "What kind of cup cannot hold a single drop of water?",
+    "choices": [
+      "A paper cup",
+      "A cupcake",
+      "A trophy cup",
+      "A measuring cup"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "r50",
+    "type": "RIDDLE",
+    "category": "Clever Thinking",
+    "prompt": "I have a spine, yet I have no bones. What am I?",
+    "choices": [
+      "A jellyfish",
+      "A book",
+      "A cactus",
+      "A caterpillar"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "r51",
+    "type": "RIDDLE",
+    "category": "Classic Riddle",
+    "prompt": "What has two hands, runs all day, and never gets tired?",
+    "choices": [
+      "A marathon runner",
+      "A watch",
+      "A robot",
+      "A windmill"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "r52",
+    "type": "RIDDLE",
+    "category": "Word Play",
+    "prompt": "What starts with P, ends with E, and has thousands of letters inside?",
+    "choices": [
+      "A pineapple",
+      "A post office",
+      "A puzzle",
+      "A pencil case"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "r53",
+    "type": "RIDDLE",
+    "category": "Clever Thinking",
+    "prompt": "What can you hold in your left hand, but NEVER in your right hand?",
+    "choices": [
+      "A bowling ball",
+      "Your right elbow",
+      "A pencil",
+      "A remote"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "r54",
+    "type": "RIDDLE",
+    "category": "Word Play",
+    "prompt": "What has a bark, yet never bites or chases a ball?",
+    "choices": [
+      "A seal",
+      "A tree",
+      "A fox",
+      "A toy dog"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "r55",
+    "type": "RIDDLE",
+    "category": "Classic Riddle",
+    "prompt": "What is full of keys, yet can't open a single door?",
+    "choices": [
+      "A keychain",
+      "A piano",
+      "A toolbox",
+      "A locker"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "r56",
+    "type": "RIDDLE",
+    "category": "Clever Thinking",
+    "prompt": "What has 88 keys, a lid, and three pedals, yet cannot be driven down the road?",
+    "choices": [
+      "A tractor",
+      "A grand piano",
+      "A race car",
+      "A submarine"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "r57",
+    "type": "RIDDLE",
+    "category": "Word Play",
+    "prompt": "What kind of lion never roars?",
+    "choices": [
+      "A baby cub",
+      "A dandelion",
+      "A sea lion",
+      "A mountain lion"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "r58",
+    "type": "RIDDLE",
+    "category": "Classic Riddle",
+    "prompt": "What has an end, but no beginning, and sits right on your finger?",
+    "choices": [
+      "A string",
+      "A ring",
+      "A thimble",
+      "A bandage"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "r59",
+    "type": "RIDDLE",
+    "category": "Clever Thinking",
+    "prompt": "If an electric train is heading north at 60 mph, which way does the smoke blow?",
+    "choices": [
+      "South",
+      "East",
+      "West",
+      "There is no smoke!"
+    ],
+    "correctIndex": 3
+  },
+  {
+    "id": "r60",
+    "type": "RIDDLE",
+    "category": "Word Play",
+    "prompt": "What gets sharper the more you use it?",
+    "choices": [
+      "A pencil",
+      "Your brain",
+      "Scissors",
+      "A saw"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "r61",
+    "type": "RIDDLE",
+    "category": "Nature Riddle",
+    "prompt": "I have no wings, yet I fly across the sky. I have no eyes, yet I cry rain. What am I?",
+    "choices": [
+      "A bird",
+      "A cloud",
+      "A kite",
+      "A plane"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "r62",
+    "type": "RIDDLE",
+    "category": "Word Play",
+    "prompt": "What kind of cheese is made backward?",
+    "choices": [
+      "Cheddar",
+      "Edam",
+      "Swiss",
+      "Gouda"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "r63",
+    "type": "RIDDLE",
+    "category": "Classic Riddle",
+    "prompt": "What has four legs in the morning, two at noon, and three in the evening?",
+    "choices": [
+      "A dog",
+      "A human",
+      "A chair",
+      "A spider"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "r64",
+    "type": "RIDDLE",
+    "category": "Clever Thinking",
+    "prompt": "What is heavier: a pound of bricks or a pound of feathers?",
+    "choices": [
+      "Bricks",
+      "Feathers",
+      "They weigh the exact same!",
+      "Depends on the box"
+    ],
+    "correctIndex": 2
+  },
+  {
+    "id": "r65",
+    "type": "RIDDLE",
+    "category": "Word Play",
+    "prompt": "What has a tongue, cannot talk, and gets tied up every morning?",
+    "choices": [
+      "A frog",
+      "A shoe",
+      "A bell",
+      "A ribbon"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "r66",
+    "type": "RIDDLE",
+    "category": "Classic Riddle",
+    "prompt": "What comes once in a minute, twice in a moment, and never in a thousand years?",
+    "choices": [
+      "A second",
+      "The letter M",
+      "A heartbeat",
+      "Midnight"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "r67",
+    "type": "RIDDLE",
+    "category": "Clever Thinking",
+    "prompt": "What has a golden head and a golden tail, yet no body at all?",
+    "choices": [
+      "A goldfish",
+      "A gold coin",
+      "A shooting star",
+      "A trophy"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "r68",
+    "type": "RIDDLE",
+    "category": "Word Play",
+    "prompt": "What kind of ship has two mates, yet no captain?",
+    "choices": [
+      "A pirate ship",
+      "A friendship",
+      "A spaceship",
+      "A battleship"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "r69",
+    "type": "RIDDLE",
+    "category": "Classic Riddle",
+    "prompt": "What runs, yet never walks; murmurs, yet never talks; has a bed, yet never sleeps?",
+    "choices": [
+      "A clock",
+      "A stream",
+      "A train",
+      "A fridge"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "r70",
+    "type": "RIDDLE",
+    "category": "Clever Thinking",
+    "prompt": "You see a boat filled with people, yet there isn't a single person on board. How?",
+    "choices": [
+      "It's a ghost ship",
+      "Everyone is married!",
+      "They're underwater",
+      "It's a toy boat"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "r71",
+    "type": "RIDDLE",
+    "category": "Word Play",
+    "prompt": "What begins with an E, ends with an E, and usually contains only one letter?",
+    "choices": [
+      "An eagle",
+      "An envelope",
+      "An engine",
+      "An eye"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "r72",
+    "type": "RIDDLE",
+    "category": "Classic Riddle",
+    "prompt": "What has 6 faces, 21 eyes, and never blinks?",
+    "choices": [
+      "A spider",
+      "A die (dice)",
+      "A monster",
+      "A Rubik's cube"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "r73",
+    "type": "RIDDLE",
+    "category": "Nature Riddle",
+    "prompt": "What is black when you buy it, red when you use it, and gray when you throw it away?",
+    "choices": [
+      "A crayon",
+      "Charcoal",
+      "A brick",
+      "A pinecone"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "r74",
+    "type": "RIDDLE",
+    "category": "Word Play",
+    "prompt": "What kind of nut has a hole right in the middle?",
+    "choices": [
+      "A walnut",
+      "A donut",
+      "A peanut",
+      "A coconut"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "r75",
+    "type": "RIDDLE",
+    "category": "Clever Thinking",
+    "prompt": "What has a single foot on each side and one more right in the middle?",
+    "choices": [
+      "A tripod",
+      "A yardstick",
+      "A flamingo",
+      "A stool"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "r76",
+    "type": "RIDDLE",
+    "category": "Classic Riddle",
+    "prompt": "I have no voice, yet I tell you the news and stories every single day. What am I?",
+    "choices": [
+      "A megaphone",
+      "A newspaper",
+      "A siren",
+      "A whistle"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "r77",
+    "type": "RIDDLE",
+    "category": "Word Play",
+    "prompt": "What kind of key is best for opening a banana?",
+    "choices": [
+      "A house key",
+      "A monkey!",
+      "A piano key",
+      "A skeleton key"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "r78",
+    "type": "RIDDLE",
+    "category": "Clever Thinking",
+    "prompt": "What goes all the way up and down the stairs without ever moving?",
+    "choices": [
+      "A slinky",
+      "A carpet",
+      "A puppy",
+      "A ball"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "r79",
+    "type": "RIDDLE",
+    "category": "Classic Riddle",
+    "prompt": "What can you serve, yet never eat?",
+    "choices": [
+      "Ice cream",
+      "A tennis ball",
+      "A sandwich",
+      "Soup"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "r80",
+    "type": "RIDDLE",
+    "category": "Word Play",
+    "prompt": "What has a ring, sits in the sky, and isn't a phone?",
+    "choices": [
+      "The Moon",
+      "Saturn",
+      "A rainbow",
+      "A cloud"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "r81",
+    "type": "RIDDLE",
+    "category": "Clever Thinking",
+    "prompt": "A rooster lays an egg right on the peak of a roof. Which way does the egg roll?",
+    "choices": [
+      "Left",
+      "Right",
+      "Straight down",
+      "Roosters don't lay eggs!"
+    ],
+    "correctIndex": 3
+  },
+  {
+    "id": "r82",
+    "type": "RIDDLE",
+    "category": "Word Play",
+    "prompt": "What five-letter word becomes shorter when you add two letters to it?",
+    "choices": [
+      "Small",
+      "Short",
+      "Brief",
+      "Tiny"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "r83",
+    "type": "RIDDLE",
+    "category": "Classic Riddle",
+    "prompt": "What has an eye that never closes, yet swirls with 100 mph winds?",
+    "choices": [
+      "A hawk",
+      "A hurricane",
+      "A submarine",
+      "A jet engine"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "r84",
+    "type": "RIDDLE",
+    "category": "Clever Thinking",
+    "prompt": "What loses its head in the morning, but gets it right back at night?",
+    "choices": [
+      "A snowman",
+      "A pillow",
+      "A teddy bear",
+      "A hat"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "r85",
+    "type": "RIDDLE",
+    "category": "Word Play",
+    "prompt": "What kind of dog doesn't have a tail and loves ketchup?",
+    "choices": [
+      "A bulldog",
+      "A hot dog",
+      "A poodle",
+      "A sheepdog"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "r86",
+    "type": "RIDDLE",
+    "category": "Classic Riddle",
+    "prompt": "What can point in every single direction, yet cannot reach out and touch anything?",
+    "choices": [
+      "A weathervane",
+      "A compass needle",
+      "A laser",
+      "A sign"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "r87",
+    "type": "RIDDLE",
+    "category": "Clever Thinking",
+    "prompt": "What has 100 legs, yet cannot walk?",
+    "choices": [
+      "A centipede",
+      "50 pairs of pants",
+      "A caterpillar",
+      "A crab"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "r88",
+    "type": "RIDDLE",
+    "category": "Word Play",
+    "prompt": "What has a shell, lives on land, and moves super slow—except it's not a snail?",
+    "choices": [
+      "A hermit crab",
+      "A tortoise",
+      "A clam",
+      "A walnut"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "r89",
+    "type": "RIDDLE",
+    "category": "Classic Riddle",
+    "prompt": "What is always coming, yet never actually arrives?",
+    "choices": [
+      "The bus",
+      "Tomorrow",
+      "Summer",
+      "The mail"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "r90",
+    "type": "RIDDLE",
+    "category": "Clever Thinking",
+    "prompt": "What can you put into a wooden bucket to make it lighter?",
+    "choices": [
+      "Feathers",
+      "A hole",
+      "Air",
+      "Sawdust"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "t36",
+    "type": "TRIVIA",
+    "category": "Space",
+    "prompt": "Which planet is closest to the Sun?",
+    "choices": [
+      "Venus",
+      "Mercury",
+      "Mars",
+      "Earth"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "t37",
+    "type": "TRIVIA",
+    "category": "Animals",
+    "prompt": "Which animal is known as the 'Ship of the Desert'?",
+    "choices": [
+      "Horse",
+      "Camel",
+      "Elephant",
+      "Llama"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "t38",
+    "type": "TRIVIA",
+    "category": "Science",
+    "prompt": "What is the hardest natural substance on Earth?",
+    "choices": [
+      "Iron",
+      "Diamond",
+      "Granite",
+      "Gold"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "t39",
+    "type": "TRIVIA",
+    "category": "Dinosaurs",
+    "prompt": "Which giant meat-eating dinosaur had tiny two-fingered arms?",
+    "choices": [
+      "Stegosaurus",
+      "Tyrannosaurus rex",
+      "Triceratops",
+      "Diplodocus"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "t40",
+    "type": "TRIVIA",
+    "category": "Geography",
+    "prompt": "Which U.S. state is the largest by land area?",
+    "choices": [
+      "Texas",
+      "California",
+      "Alaska",
+      "Montana"
+    ],
+    "correctIndex": 2
+  },
+  {
+    "id": "t41",
+    "type": "TRIVIA",
+    "category": "Animals",
+    "prompt": "How many legs does a spider have?",
+    "choices": [
+      "6",
+      "8",
+      "10",
+      "12"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "t42",
+    "type": "TRIVIA",
+    "category": "Space",
+    "prompt": "What is the name of the galaxy that Earth lives in?",
+    "choices": [
+      "Andromeda",
+      "The Milky Way",
+      "Orion",
+      "Supernova"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "t43",
+    "type": "TRIVIA",
+    "category": "Science",
+    "prompt": "How many colors are in a classic rainbow?",
+    "choices": [
+      "5",
+      "6",
+      "7",
+      "9"
+    ],
+    "correctIndex": 2
+  },
+  {
+    "id": "t44",
+    "type": "TRIVIA",
+    "category": "Animals",
+    "prompt": "Which big black-and-white bear spends most of its day eating bamboo?",
+    "choices": [
+      "Grizzly bear",
+      "Giant panda",
+      "Polar bear",
+      "Sun bear"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "t45",
+    "type": "TRIVIA",
+    "category": "Human Body",
+    "prompt": "Which body part helps you smell cookies baking in the oven?",
+    "choices": [
+      "Ears",
+      "Nose",
+      "Tongue",
+      "Elbows"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "t46",
+    "type": "TRIVIA",
+    "category": "Sports",
+    "prompt": "In soccer, what is the ONLY player allowed to use their hands inside the penalty box?",
+    "choices": [
+      "Striker",
+      "Goalkeeper",
+      "Defender",
+      "Captain"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "t47",
+    "type": "TRIVIA",
+    "category": "Geography",
+    "prompt": "Which country is home to kangaroos, koalas, and the Great Barrier Reef?",
+    "choices": [
+      "Brazil",
+      "Australia",
+      "Canada",
+      "Japan"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "t48",
+    "type": "TRIVIA",
+    "category": "Science",
+    "prompt": "What do we call a scientist who studies rocks, volcanoes, and earthquakes?",
+    "choices": [
+      "Astronomer",
+      "Geologist",
+      "Biologist",
+      "Chef"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "t49",
+    "type": "TRIVIA",
+    "category": "Animals",
+    "prompt": "What do you call a baby kangaroo?",
+    "choices": [
+      "Cub",
+      "Joey",
+      "Calf",
+      "Kit"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "t50",
+    "type": "TRIVIA",
+    "category": "Space",
+    "prompt": "What star sits right at the center of our solar system?",
+    "choices": [
+      "Polaris",
+      "The Sun",
+      "Sirius",
+      "Betelgeuse"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "t51",
+    "type": "TRIVIA",
+    "category": "Inventions",
+    "prompt": "Which famous inventor is credited with the first practical electric light bulb?",
+    "choices": [
+      "Thomas Edison",
+      "Isaac Newton",
+      "Galileo",
+      "Albert Einstein"
+    ],
+    "correctIndex": 0
+  },
+  {
+    "id": "t52",
+    "type": "TRIVIA",
+    "category": "Animals",
+    "prompt": "Which reptile can change the color of its skin to blend in or show its mood?",
+    "choices": [
+      "Alligator",
+      "Chameleon",
+      "Gecko",
+      "Komodo dragon"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "t53",
+    "type": "TRIVIA",
+    "category": "Geography",
+    "prompt": "Which famous statue in New York Harbor was a gift from France?",
+    "choices": [
+      "Lincoln Memorial",
+      "Statue of Liberty",
+      "Mount Rushmore",
+      "Space Needle"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "t54",
+    "type": "TRIVIA",
+    "category": "Science",
+    "prompt": "What are the three main states of matter?",
+    "choices": [
+      "Hot, Warm, Cold",
+      "Solid, Liquid, Gas",
+      "Rock, Water, Wind",
+      "Light, Sound, Heat"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "t55",
+    "type": "TRIVIA",
+    "category": "Dinosaurs",
+    "prompt": "Which dinosaur had giant bony plates along its back and spikes on its tail?",
+    "choices": [
+      "Stegosaurus",
+      "Velociraptor",
+      "T-Rex",
+      "Brachiosaurus"
+    ],
+    "correctIndex": 0
+  },
+  {
+    "id": "t56",
+    "type": "TRIVIA",
+    "category": "Animals",
+    "prompt": "Which ocean animal is actually a super-smart mammal that breathes air through a blowhole?",
+    "choices": [
+      "Shark",
+      "Dolphin",
+      "Octopus",
+      "Stingray"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "t57",
+    "type": "TRIVIA",
+    "category": "Sports",
+    "prompt": "How many players are on the field for one baseball team on defense?",
+    "choices": [
+      "7",
+      "9",
+      "11",
+      "12"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "t58",
+    "type": "TRIVIA",
+    "category": "Science",
+    "prompt": "Which gas makes up most of the air we breathe on Earth?",
+    "choices": [
+      "Oxygen",
+      "Nitrogen",
+      "Helium",
+      "Carbon dioxide"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "t59",
+    "type": "TRIVIA",
+    "category": "Geography",
+    "prompt": "What is the capital city of the United States?",
+    "choices": [
+      "New York City",
+      "Washington, D.C.",
+      "Chicago",
+      "Los Angeles"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "t60",
+    "type": "TRIVIA",
+    "category": "Animals",
+    "prompt": "Which bird lays the largest eggs in the world?",
+    "choices": [
+      "Bald Eagle",
+      "Ostrich",
+      "Emperor Penguin",
+      "Pelican"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "t61",
+    "type": "TRIVIA",
+    "category": "Space",
+    "prompt": "Which planet is the farthest major planet from the Sun?",
+    "choices": [
+      "Uranus",
+      "Neptune",
+      "Saturn",
+      "Jupiter"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "t62",
+    "type": "TRIVIA",
+    "category": "Human Body",
+    "prompt": "What is the largest organ of the human body?",
+    "choices": [
+      "Brain",
+      "Liver",
+      "Skin",
+      "Heart"
+    ],
+    "correctIndex": 2
+  },
+  {
+    "id": "t63",
+    "type": "TRIVIA",
+    "category": "Nature",
+    "prompt": "What process turns a caterpillar inside a chrysalis into a butterfly?",
+    "choices": [
+      "Hibernation",
+      "Metamorphosis",
+      "Photosynthesis",
+      "Evaporation"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "t64",
+    "type": "TRIVIA",
+    "category": "Animals",
+    "prompt": "Which animal sleeps hanging upside down and uses echolocation to find bugs?",
+    "choices": [
+      "Sloth",
+      "Bat",
+      "Owl",
+      "Koala"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "t65",
+    "type": "TRIVIA",
+    "category": "Science",
+    "prompt": "What instrument do weather scientists use to measure temperature?",
+    "choices": [
+      "Compass",
+      "Thermometer",
+      "Microscope",
+      "Telescope"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "t66",
+    "type": "TRIVIA",
+    "category": "Geography",
+    "prompt": "Which giant desert covers most of northern Africa?",
+    "choices": [
+      "Gobi Desert",
+      "Sahara Desert",
+      "Mojave Desert",
+      "Atacama Desert"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "t67",
+    "type": "TRIVIA",
+    "category": "Animals",
+    "prompt": "How many arms does an octopus have?",
+    "choices": [
+      "6",
+      "8",
+      "10",
+      "12"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "t68",
+    "type": "TRIVIA",
+    "category": "Sports",
+    "prompt": "How many points is a touchdown worth in American football (before the extra kick)?",
+    "choices": [
+      "3 points",
+      "6 points",
+      "7 points",
+      "10 points"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "t69",
+    "type": "TRIVIA",
+    "category": "Space",
+    "prompt": "What causes ocean tides to rise and fall every day?",
+    "choices": [
+      "Giant whales",
+      "The Moon's gravity",
+      "Undersea volcanoes",
+      "Wind only"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "t70",
+    "type": "TRIVIA",
+    "category": "Inventions",
+    "prompt": "What ancient civilization invented paper over 2,000 years ago?",
+    "choices": [
+      "Ancient China",
+      "Ancient Rome",
+      "Vikings",
+      "Aztecs"
+    ],
+    "correctIndex": 0
+  },
+  {
+    "id": "t71",
+    "type": "TRIVIA",
+    "category": "Animals",
+    "prompt": "Which big cat is famous for its black stripes and loves to swim?",
+    "choices": [
+      "Lion",
+      "Tiger",
+      "Leopard",
+      "Jaguar"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "t72",
+    "type": "TRIVIA",
+    "category": "Science",
+    "prompt": "Which is faster: the speed of light or the speed of sound?",
+    "choices": [
+      "Speed of sound",
+      "Speed of light",
+      "They're the same",
+      "Depends on weather"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "t73",
+    "type": "TRIVIA",
+    "category": "Geography",
+    "prompt": "Which country is shaped like a giant high-heeled boot on the map?",
+    "choices": [
+      "Spain",
+      "Italy",
+      "France",
+      "Japan"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "t74",
+    "type": "TRIVIA",
+    "category": "Animals",
+    "prompt": "Which flightless bird wears what looks like a tuxedo and swims like a torpedo?",
+    "choices": [
+      "Puffin",
+      "Penguin",
+      "Ostrich",
+      "Pelican"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "t75",
+    "type": "TRIVIA",
+    "category": "Science",
+    "prompt": "What simple machine is a seesaw on a playground?",
+    "choices": [
+      "Pulley",
+      "Lever",
+      "Wheel",
+      "Screw"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "t76",
+    "type": "TRIVIA",
+    "category": "Dinosaurs",
+    "prompt": "Which dinosaur had an enormously long neck for munching treetop leaves?",
+    "choices": [
+      "Brachiosaurus",
+      "Velociraptor",
+      "Triceratops",
+      "Ankylosaurus"
+    ],
+    "correctIndex": 0
+  },
+  {
+    "id": "t77",
+    "type": "TRIVIA",
+    "category": "Animals",
+    "prompt": "What do you call an animal that eats ONLY plants?",
+    "choices": [
+      "Carnivore",
+      "Herbivore",
+      "Omnivore",
+      "Predator"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "t78",
+    "type": "TRIVIA",
+    "category": "Space",
+    "prompt": "How many planets are in our solar system?",
+    "choices": [
+      "7",
+      "8",
+      "9",
+      "10"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "t79",
+    "type": "TRIVIA",
+    "category": "Human Body",
+    "prompt": "Which two organs in your chest fill up with air every time you breathe?",
+    "choices": [
+      "Kidneys",
+      "Lungs",
+      "Ears",
+      "Shoulders"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "t80",
+    "type": "TRIVIA",
+    "category": "Nature",
+    "prompt": "How can you tell the age of a tree after it has been cut down?",
+    "choices": [
+      "Count its roots",
+      "Count its trunk rings",
+      "Measure its height",
+      "Weigh its bark"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "t81",
+    "type": "TRIVIA",
+    "category": "Animals",
+    "prompt": "Which slow-moving tree animal hangs upside down in rainforests and grows green algae on its fur?",
+    "choices": [
+      "Koala",
+      "Sloth",
+      "Lemur",
+      "Raccoon"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "t82",
+    "type": "TRIVIA",
+    "category": "Geography",
+    "prompt": "Which giant waterfall sits right on the border between the United States and Canada?",
+    "choices": [
+      "Victoria Falls",
+      "Niagara Falls",
+      "Angel Falls",
+      "Yosemite Falls"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "t83",
+    "type": "TRIVIA",
+    "category": "Science",
+    "prompt": "What metal are magnets strongly attracted to?",
+    "choices": [
+      "Aluminum",
+      "Iron",
+      "Gold",
+      "Copper"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "t84",
+    "type": "TRIVIA",
+    "category": "Animals",
+    "prompt": "Which sea animal shoots a cloud of dark ink to escape predators?",
+    "choices": [
+      "Clownfish",
+      "Squid",
+      "Sea horse",
+      "Jellyfish"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "t85",
+    "type": "TRIVIA",
+    "category": "Sports",
+    "prompt": "In which sport do players shout 'Fore!' if a ball heads toward someone?",
+    "choices": [
+      "Tennis",
+      "Golf",
+      "Hockey",
+      "Bowling"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "t86",
+    "type": "TRIVIA",
+    "category": "Inventions",
+    "prompt": "Which Renaissance artist and inventor sketched flying machines 400 years before airplanes?",
+    "choices": [
+      "Leonardo da Vinci",
+      "Michelangelo",
+      "Pablo Picasso",
+      "Vincent van Gogh"
+    ],
+    "correctIndex": 0
+  },
+  {
+    "id": "t87",
+    "type": "TRIVIA",
+    "category": "Animals",
+    "prompt": "Which insect can lift objects 50 times heavier than its own body weight?",
+    "choices": [
+      "Butterfly",
+      "Ant",
+      "Dragonfly",
+      "Cricket"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "t88",
+    "type": "TRIVIA",
+    "category": "Space",
+    "prompt": "What do we call a space rock that burns up brightly as a 'shooting star' in Earth's sky?",
+    "choices": [
+      "A satellite",
+      "A meteor",
+      "A nebula",
+      "A moon"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "t89",
+    "type": "TRIVIA",
+    "category": "Geography",
+    "prompt": "Which river is the longest in South America and flows through the world's largest rainforest?",
+    "choices": [
+      "Nile River",
+      "Amazon River",
+      "Mississippi River",
+      "Thames River"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "t90",
+    "type": "TRIVIA",
+    "category": "Science",
+    "prompt": "What part of a flower makes the powdery yellow dust called pollen?",
+    "choices": [
+      "Roots",
+      "Stamen",
+      "Stem",
+      "Bark"
+    ],
+    "correctIndex": 1
+  }
+]

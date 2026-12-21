@@ -14,12 +14,17 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 import com.tvquest.screensaver.audio.SoundEffects
+import com.tvquest.screensaver.data.RemoteConfigStore
 import com.tvquest.screensaver.data.SharedPrefsUnlockStorage
 import com.tvquest.screensaver.engine.ChallengeType
 import com.tvquest.screensaver.engine.DailyChallenge
 import com.tvquest.screensaver.engine.DailyChallengeSelector
 import com.tvquest.screensaver.engine.DpadDirection
 import com.tvquest.screensaver.engine.MultipleChoiceQuestion
+import com.tvquest.screensaver.engine.QuestConfig
+import com.tvquest.screensaver.engine.QuestionHistoryTracker
+import com.tvquest.screensaver.engine.QuizSessionEngine
+import com.tvquest.screensaver.engine.QuizSessionState
 import com.tvquest.screensaver.engine.SimonInputResult
 import com.tvquest.screensaver.engine.SimonSaysEngine
 import com.tvquest.screensaver.engine.SimonState
@@ -44,8 +49,13 @@ class QuestController(
 
     private val storage = SharedPrefsUnlockStorage(context)
     private val tracker = UnlockStreakTracker(storage)
+    private val historyTracker = QuestionHistoryTracker(storage)
+    private val remoteStore = RemoteConfigStore(context)
     private val sounds = SoundEffects { storage.isSoundEnabled }
     private val handler = Handler(Looper.getMainLooper())
+    private var activeConfig: QuestConfig = remoteStore.loadCached()
+    private var activeQuizSession: QuizSessionEngine? = null
+    private var destroyed = false
 
     private lateinit var rootFrame: FrameLayout
     private lateinit var starfield: StarfieldConfettiView
@@ -130,6 +140,7 @@ class QuestController(
     }
 
     fun destroy() {
+        destroyed = true
         handler.removeCallbacksAndMessages(null)
         sounds.release()
     }
@@ -138,30 +149,86 @@ class QuestController(
         handler.removeCallbacksAndMessages(null)
         starfield.clearConfetti()
         val today = LocalDate.now()
+        activeConfig = remoteStore.loadCached()
+        remoteStore.applyPendingOverride(activeConfig, today, tracker)
 
         if (forcedBonusType != null) {
             isBonusMode = true
-            val bonus = DailyChallengeSelector.selectBonus(System.nanoTime(), forcedBonusType)
+            val bonus = DailyChallengeSelector.selectBonus(System.nanoTime(), forcedBonusType, activeConfig)
             showChallenge(bonus, today)
             return
         }
 
+        renderDailyState(today)
+
+        // Sync fresh parent config & overrides in background without blocking screensaver startup
+        remoteStore.syncAsync(storage) { result ->
+            if (destroyed || !result.ok) return@syncAsync
+            val latestToday = LocalDate.now()
+            val prevChallenge = DailyChallengeSelector.selectForDate(latestToday, activeConfig)
+            val newChallenge = DailyChallengeSelector.selectForDate(latestToday, result.config)
+            activeConfig = result.config
+            val overrideChanged = remoteStore.applyPendingOverride(activeConfig, latestToday, tracker)
+            if (overrideChanged || (screenMode != ScreenMode.CELEBRATION && !isBonusMode && prevChallenge != newChallenge)) {
+                renderDailyState(latestToday)
+            }
+        }
+    }
+
+    private fun renderDailyState(today: LocalDate) {
+        handler.removeCallbacksAndMessages(null)
+        starfield.clearConfetti()
         if (tracker.isUnlockedOn(today)) {
             isBonusMode = false
             showChillMode(today)
         } else {
             isBonusMode = false
-            val daily = DailyChallengeSelector.selectForDate(today)
+            val daily = DailyChallengeSelector.selectForDate(today, activeConfig)
             showChallenge(daily, today)
         }
     }
 
     private fun showChallenge(challenge: DailyChallenge, today: LocalDate) {
         when (challenge) {
-            is DailyChallenge.RiddleChallenge -> showMultipleChoice(challenge.question, today)
-            is DailyChallenge.TriviaChallenge -> showMultipleChoice(challenge.question, today)
+            is DailyChallenge.RiddleChallenge -> startQuizSession(
+                type = ChallengeType.RIDDLE,
+                pinnedFirst = if (activeConfig.activeOverrideFor(today)?.forceQuestionId?.isNotEmpty() == true) {
+                    challenge.question
+                } else {
+                    null
+                },
+                today = today
+            )
+            is DailyChallenge.TriviaChallenge -> startQuizSession(
+                type = ChallengeType.TRIVIA,
+                pinnedFirst = if (activeConfig.activeOverrideFor(today)?.forceQuestionId?.isNotEmpty() == true) {
+                    challenge.question
+                } else {
+                    null
+                },
+                today = today
+            )
             is DailyChallenge.SimonChallenge -> showSimonSays(challenge, today)
         }
+    }
+
+    private fun startQuizSession(
+        type: ChallengeType,
+        pinnedFirst: MultipleChoiceQuestion?,
+        today: LocalDate
+    ) {
+        val pool = DailyChallengeSelector.activePoolFor(type, activeConfig)
+        val count = activeConfig.questionsPerSession.coerceIn(1, pool.size.coerceAtLeast(1))
+        val required = activeConfig.requiredCorrect.coerceIn(1, count)
+        val batch = historyTracker.pickUnseenBatch(
+            pool = pool,
+            count = count,
+            seed = System.nanoTime(),
+            pinnedFirst = pinnedFirst
+        )
+        val session = QuizSessionEngine(questions = batch, requiredCorrect = required)
+        activeQuizSession = session
+        showMultipleChoice(session, today)
     }
 
     // -------------------------------------------------------------------------
@@ -219,12 +286,13 @@ class QuestController(
     }
 
     // -------------------------------------------------------------------------
-    // Riddle Vault & Brainy Trivia (2x2 D-pad Grid)
+    // Riddle Vault & Brainy Trivia (5-Question Session, Need 4/5 to Unlock)
     // -------------------------------------------------------------------------
-    private fun showMultipleChoice(question: MultipleChoiceQuestion, today: LocalDate) {
+    private fun showMultipleChoice(session: QuizSessionEngine, today: LocalDate) {
         screenMode = ScreenMode.QUESTION
         contentContainer.removeAllViews()
 
+        val question = session.currentQuestion
         val isRiddle = question.type == ChallengeType.RIDDLE
         val accentColor = if (isRiddle) Color.parseColor("#38BDF8") else Color.parseColor("#A78BFA")
         val badgeTitle = if (isRiddle) {
@@ -236,7 +304,7 @@ class QuestController(
         val page = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
-            setPadding(dp(56), dp(36), dp(56), dp(36))
+            setPadding(dp(48), dp(22), dp(48), dp(18))
             layoutParams = FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.MATCH_PARENT
@@ -249,30 +317,40 @@ class QuestController(
         val promptCard = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
-            setPadding(dp(36), dp(28), dp(36), dp(28))
+            setPadding(dp(28), dp(14), dp(28), dp(14))
             background = UiHelpers.roundedBox(
                 context,
                 fillColor = Color.parseColor("#131D38"),
                 strokeColor = Color.parseColor("#2A3E70"),
                 strokeWidthDp = 2,
-                radiusDp = 24
+                radiusDp = 20
             )
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply {
-                topMargin = dp(24)
+                topMargin = dp(12)
+            }
+        }
+
+        val progressSymbols = buildString {
+            for (i in 0 until session.totalQuestions) {
+                if (i > 0) append(" ")
+                append(
+                    when {
+                        i < session.answeredResults.size -> if (session.answeredResults[i]) "✓" else "✗"
+                        i == session.currentIndex -> "●"
+                        else -> "○"
+                    }
+                )
             }
         }
 
         val subtitle = TextView(context).apply {
-            text = if (isBonusMode) {
-                "Solve this bonus quest!"
-            } else {
-                "Solve today's quest to unlock TV!"
-            }
+            text = "Question ${session.currentIndex + 1} of ${session.totalQuestions}   ·   " +
+                "Score: ${session.correctCount}/${session.totalQuestions} (Need ${session.requiredCorrect})   ·   $progressSymbols"
             setTextColor(accentColor)
-            textSize = 16f
+            textSize = 14f
             setTypeface(null, Typeface.BOLD)
             gravity = Gravity.CENTER
         }
@@ -281,10 +359,36 @@ class QuestController(
         val promptText = TextView(context).apply {
             text = question.prompt
             setTextColor(Color.parseColor("#F8FAFC"))
-            textSize = 28f
+            textSize = 23f
             setTypeface(null, Typeface.BOLD)
             gravity = Gravity.CENTER
-            setLineSpacing(dp(4).toFloat(), 1.05f)
+            setLineSpacing(dp(2).toFloat(), 1.04f)
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                topMargin = dp(6)
+            }
+        }
+        promptCard.addView(promptText)
+        page.addView(promptCard)
+
+        // Feedback / Hint Banner (shown briefly after answering)
+        val feedbackBanner = TextView(context).apply {
+            text = ""
+            setTextColor(Color.parseColor("#FEF3C7"))
+            textSize = 15f
+            setTypeface(null, Typeface.BOLD)
+            gravity = Gravity.CENTER
+            setPadding(dp(18), dp(8), dp(18), dp(8))
+            background = UiHelpers.roundedBox(
+                context,
+                fillColor = Color.parseColor("#2D2410"),
+                strokeColor = Color.parseColor("#F59E0B"),
+                strokeWidthDp = 2,
+                radiusDp = 14
+            )
+            visibility = View.GONE
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
@@ -292,39 +396,13 @@ class QuestController(
                 topMargin = dp(10)
             }
         }
-        promptCard.addView(promptText)
-        page.addView(promptCard)
-
-        // Hint Banner (revealed after a wrong guess)
-        val hintBanner = TextView(context).apply {
-            text = "💡 Hint: ${question.hint}"
-            setTextColor(Color.parseColor("#FEF3C7"))
-            textSize = 18f
-            setTypeface(null, Typeface.BOLD)
-            gravity = Gravity.CENTER
-            setPadding(dp(22), dp(12), dp(22), dp(12))
-            background = UiHelpers.roundedBox(
-                context,
-                fillColor = Color.parseColor("#2D2410"),
-                strokeColor = Color.parseColor("#F59E0B"),
-                strokeWidthDp = 2,
-                radiusDp = 16
-            )
-            visibility = View.INVISIBLE
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply {
-                topMargin = dp(16)
-            }
-        }
-        page.addView(hintBanner)
+        page.addView(feedbackBanner)
 
         // 2x2 Grid of Answer Tiles
         val letters = listOf("A", "B", "C", "D")
         val buttons = mutableListOf<Button>()
         val ids = List(4) { View.generateViewId() }
-        var solved = false
+        var answered = false
 
         val gridContainer = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
@@ -333,7 +411,7 @@ class QuestController(
                 0,
                 1f
             ).apply {
-                topMargin = dp(16)
+                topMargin = dp(12)
             }
             gravity = Gravity.CENTER
         }
@@ -345,7 +423,7 @@ class QuestController(
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
                 ).apply {
-                    if (rowIdx == 1) topMargin = dp(16)
+                    if (rowIdx == 1) topMargin = dp(12)
                 }
             }
             for (colIdx in 0..1) {
@@ -354,12 +432,12 @@ class QuestController(
                     id = ids[choiceIndex]
                     text = "${letters[choiceIndex]}.   ${question.choices[choiceIndex]}"
                     isAllCaps = false
-                    textSize = 21f
+                    textSize = 19f
                     setTypeface(null, Typeface.BOLD)
                     setTextColor(Color.parseColor("#F8FAFC"))
                     gravity = Gravity.CENTER_VERTICAL or Gravity.START
-                    setPadding(dp(28), dp(20), dp(24), dp(20))
-                    minHeight = dp(84)
+                    setPadding(dp(22), dp(12), dp(20), dp(12))
+                    minHeight = dp(64)
                     isFocusable = true
                     isFocusableInTouchMode = false
                     background = UiHelpers.focusableButtonBackground(
@@ -371,15 +449,18 @@ class QuestController(
                         LinearLayout.LayoutParams.WRAP_CONTENT,
                         1f
                     ).apply {
-                        if (colIdx == 1) marginStart = dp(18)
+                        if (colIdx == 1) marginStart = dp(16)
                     }
                     UiHelpers.attachTvFocusScale(this, 1.03f)
                 }
 
                 btn.setOnClickListener {
-                    if (solved || !btn.isEnabled) return@setOnClickListener
-                    if (choiceIndex == question.correctIndex) {
-                        solved = true
+                    if (answered || !btn.isEnabled) return@setOnClickListener
+                    answered = true
+                    historyTracker.markSeen(question.id)
+                    val outcome = session.submitAnswer(choiceIndex)
+
+                    if (outcome.isCorrect) {
                         btn.background = UiHelpers.roundedBox(
                             context,
                             fillColor = Color.parseColor("#065F46"),
@@ -388,28 +469,63 @@ class QuestController(
                             radiusDp = 18
                         )
                         btn.text = "✓   ${question.choices[choiceIndex]}"
-                        sounds.playVictory()
-                        starfield.burstConfetti()
-                        handler.postDelayed({
-                            onChallengeWon(
-                                today = today,
-                                funFact = question.funFact
-                            )
-                        }, 550L)
+                        feedbackBanner.text = "★ Correct! ${question.funFact}"
+                        feedbackBanner.setTextColor(Color.parseColor("#D1FAE5"))
+                        feedbackBanner.background = UiHelpers.roundedBox(
+                            context,
+                            fillColor = Color.parseColor("#0C2A24"),
+                            strokeColor = Color.parseColor("#34D399"),
+                            strokeWidthDp = 2,
+                            radiusDp = 14
+                        )
+                        feedbackBanner.visibility = View.VISIBLE
+                        if (outcome.sessionState == QuizSessionState.PASSED) {
+                            sounds.playVictory()
+                            starfield.burstConfetti()
+                        } else {
+                            sounds.playRoundCleared()
+                        }
                     } else {
                         sounds.playWrong()
                         UiHelpers.shakeView(btn)
-                        btn.isEnabled = false
-                        btn.isFocusable = false
-                        btn.setTextColor(Color.parseColor("#64748B"))
+                        btn.background = UiHelpers.roundedBox(
+                            context,
+                            fillColor = Color.parseColor("#4C0519"),
+                            strokeColor = Color.parseColor("#FB7185"),
+                            strokeWidthDp = 4,
+                            radiusDp = 18
+                        )
                         btn.text = "✗   ${question.choices[choiceIndex]}"
-                        if (hintBanner.visibility != View.VISIBLE) {
-                            hintBanner.alpha = 0f
-                            hintBanner.visibility = View.VISIBLE
-                            hintBanner.animate().alpha(1f).setDuration(260L).start()
-                        }
-                        buttons.firstOrNull { it.isEnabled }?.requestFocus()
+                        val rightBtn = buttons[outcome.correctIndex]
+                        rightBtn.background = UiHelpers.roundedBox(
+                            context,
+                            fillColor = Color.parseColor("#065F46"),
+                            strokeColor = Color.parseColor("#34D399"),
+                            strokeWidthDp = 4,
+                            radiusDp = 18
+                        )
+                        rightBtn.text = "✓   ${question.choices[outcome.correctIndex]}"
+                        feedbackBanner.text = "Good try! The answer was: ${question.choices[outcome.correctIndex]}"
+                        feedbackBanner.visibility = View.VISIBLE
                     }
+
+                    val delayMs = if (outcome.isCorrect) 1150L else 1700L
+                    handler.postDelayed({
+                        when (outcome.sessionState) {
+                            QuizSessionState.IN_PROGRESS -> showMultipleChoice(session, today)
+                            QuizSessionState.PASSED -> onChallengeWon(
+                                today = today,
+                                funFact = "You scored ${outcome.correctCount} out of ${outcome.totalQuestions}! ${question.funFact}"
+                            )
+                            QuizSessionState.FAILED_RETRY -> showQuizRetryScreen(
+                                type = question.type,
+                                correctCount = outcome.correctCount,
+                                totalQuestions = outcome.totalQuestions,
+                                requiredCorrect = outcome.requiredCorrect,
+                                today = today
+                            )
+                        }
+                    }, delayMs)
                 }
 
                 buttons.add(btn)
@@ -433,19 +549,113 @@ class QuestController(
         val footerHint = TextView(context).apply {
             text = "Use the D-pad arrows to pick an answer, then press OK"
             setTextColor(Color.parseColor("#64748B"))
-            textSize = 15f
+            textSize = 14f
             gravity = Gravity.CENTER
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply {
-                topMargin = dp(8)
+                topMargin = dp(6)
             }
         }
         page.addView(footerHint)
 
         contentContainer.addView(page)
         buttons[0].post { buttons[0].requestFocus() }
+    }
+
+    private fun showQuizRetryScreen(
+        type: ChallengeType,
+        correctCount: Int,
+        totalQuestions: Int,
+        requiredCorrect: Int,
+        today: LocalDate
+    ) {
+        screenMode = ScreenMode.QUESTION
+        contentContainer.removeAllViews()
+
+        val page = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(dp(72), dp(36), dp(72), dp(36))
+            layoutParams = FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT
+            )
+        }
+
+        val card = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            setPadding(dp(44), dp(34), dp(44), dp(34))
+            background = UiHelpers.roundedBox(
+                context,
+                fillColor = Color.parseColor("#131D38"),
+                strokeColor = Color.parseColor("#F59E0B"),
+                strokeWidthDp = 3,
+                radiusDp = 24
+            )
+            layoutParams = LinearLayout.LayoutParams(
+                dp(780),
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+        }
+
+        card.addView(TextView(context).apply {
+            text = "SO CLOSE!  YOU GOT $correctCount OF $totalQuestions"
+            setTextColor(Color.parseColor("#FBBF24"))
+            textSize = 30f
+            setTypeface(null, Typeface.BOLD)
+            gravity = Gravity.CENTER
+        })
+
+        card.addView(TextView(context).apply {
+            text = "You need at least $requiredCorrect out of $totalQuestions right to unlock TV for today. Ready for $totalQuestions brand-new questions?"
+            setTextColor(Color.parseColor("#E2E8F0"))
+            textSize = 20f
+            gravity = Gravity.CENTER
+            setLineSpacing(dp(4).toFloat(), 1.08f)
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                topMargin = dp(16)
+            }
+        })
+
+        val retryBtn = Button(context).apply {
+            text = "▶  Try $totalQuestions Fresh Questions! (OK)"
+            isAllCaps = false
+            textSize = 20f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(Color.parseColor("#070B16"))
+            setPadding(dp(34), dp(14), dp(34), dp(14))
+            isFocusable = true
+            isFocusableInTouchMode = false
+            background = UiHelpers.focusableButtonBackground(
+                context,
+                normalFill = Color.parseColor("#38BDF8"),
+                focusedFill = Color.parseColor("#7DD3FC"),
+                normalStroke = Color.parseColor("#0284C7"),
+                focusedStroke = Color.parseColor("#F8FAFC"),
+                radiusDp = 16
+            )
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                topMargin = dp(26)
+            }
+            UiHelpers.attachTvFocusScale(this, 1.05f)
+            setOnClickListener {
+                startQuizSession(type = type, pinnedFirst = null, today = today)
+            }
+        }
+        card.addView(retryBtn)
+
+        page.addView(card)
+        contentContainer.addView(page)
+        retryBtn.post { retryBtn.requestFocus() }
     }
 
     // -------------------------------------------------------------------------
@@ -460,7 +670,7 @@ class QuestController(
         val page = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
-            setPadding(dp(56), dp(34), dp(56), dp(34))
+            setPadding(dp(48), dp(22), dp(48), dp(18))
             layoutParams = FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.MATCH_PARENT
@@ -472,14 +682,14 @@ class QuestController(
         val statusTitle = TextView(context).apply {
             text = "Round 1 of ${engine.totalRounds} — Watch the pattern!"
             setTextColor(Color.parseColor("#F8FAFC"))
-            textSize = 26f
+            textSize = 22f
             setTypeface(null, Typeface.BOLD)
             gravity = Gravity.CENTER
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply {
-                topMargin = dp(18)
+                topMargin = dp(10)
             }
         }
         simonSubStatus = statusTitle
@@ -488,14 +698,14 @@ class QuestController(
         val dots = TextView(context).apply {
             text = formatProgressDots(0, engine.currentSequence.size)
             setTextColor(Color.parseColor("#38BDF8"))
-            textSize = 22f
+            textSize = 20f
             letterSpacing = 0.25f
             gravity = Gravity.CENTER
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply {
-                topMargin = dp(6)
+                topMargin = dp(4)
             }
         }
         simonDotsText = dots
@@ -520,7 +730,7 @@ class QuestController(
         val centerOrb = TextView(context).apply {
             text = "WATCH"
             setTextColor(Color.parseColor("#F8FAFC"))
-            textSize = 20f
+            textSize = 18f
             setTypeface(null, Typeface.BOLD)
             gravity = Gravity.CENTER
             background = UiHelpers.roundedBox(
@@ -528,11 +738,11 @@ class QuestController(
                 fillColor = Color.parseColor("#141E3A"),
                 strokeColor = Color.parseColor("#334155"),
                 strokeWidthDp = 3,
-                radiusDp = 64
+                radiusDp = 52
             )
-            layoutParams = LinearLayout.LayoutParams(dp(120), dp(120)).apply {
-                marginStart = dp(24)
-                marginEnd = dp(24)
+            layoutParams = LinearLayout.LayoutParams(dp(100), dp(100)).apply {
+                marginStart = dp(20)
+                marginEnd = dp(20)
             }
         }
         simonCenterStatus = centerOrb
@@ -546,8 +756,8 @@ class QuestController(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply {
-                topMargin = dp(18)
-                bottomMargin = dp(18)
+                topMargin = dp(12)
+                bottomMargin = dp(12)
             }
         }
         midRow.addView(leftPad)
@@ -582,11 +792,11 @@ class QuestController(
         return TextView(context).apply {
             text = label
             setTextColor(Color.parseColor("#E2E8F0"))
-            textSize = 20f
+            textSize = 18f
             setTypeface(null, Typeface.BOLD)
             gravity = Gravity.CENTER
-            background = UiHelpers.roundedBox(context, dimBg, stroke, strokeWidthDp = 3, radiusDp = 24)
-            layoutParams = LinearLayout.LayoutParams(dp(160), dp(104))
+            background = UiHelpers.roundedBox(context, dimBg, stroke, strokeWidthDp = 3, radiusDp = 20)
+            layoutParams = LinearLayout.LayoutParams(dp(144), dp(84))
         }
     }
 
@@ -864,7 +1074,7 @@ class QuestController(
                     marginStart = dp(18)
                 }
                 setOnClickListener {
-                    val nextBonus = DailyChallengeSelector.selectBonus(System.nanoTime())
+                    val nextBonus = DailyChallengeSelector.selectBonus(System.nanoTime(), config = activeConfig)
                     starfield.clearConfetti()
                     showChallenge(nextBonus, LocalDate.now())
                 }
@@ -1002,7 +1212,7 @@ class QuestController(
             }
             setOnClickListener {
                 isBonusMode = true
-                val bonus = DailyChallengeSelector.selectBonus(System.nanoTime())
+                val bonus = DailyChallengeSelector.selectBonus(System.nanoTime(), config = activeConfig)
                 showChallenge(bonus, LocalDate.now())
             }
         }
