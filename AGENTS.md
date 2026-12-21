@@ -14,19 +14,23 @@ Interactive Android TV screensaver ("TV Quest") for Nvidia Shield TV (Android 11
   - Wired Shield TV async remote config sync (`RemoteConfigStore` -> `/api/tv-config` with bearer token, 3.5s timeout, `SharedPreferences` cache, honest offline fallback).
   - Added dual-auth `/mcp` endpoint (PBKDF2-SHA256 static bearer token + OAuth 2.1 with PKCE S256, DCR, least-privilege scopes `tvquest:read`/`tvquest:write`, `aud` binding, rotating refresh tokens) and 7 MCP tools (`get_config`, `list_questions`, `set_override`, `update_settings`, `toggle_question`, `add_custom_question`, `delete_custom_question`).
   - Deployed scheduled Cloudflare Workers AI generator (`tv-quest-question-generator`, weekly cron `0 9 * * 0`, `@cf/meta/llama-3.1-8b-instruct`) appending deduplicated age 7–10 questions into `TV_QUEST_CONFIG`.
-- **Gonzo TV Quest (Special) & Parent Portal Gonzo Support (2026-12-21):**
+- **Gonzo TV Quest (Special), AI Cartoon Generator & Simon Chime Fix (2026-12-21 — `8026666`, `bbaa292`, `fc433b9`):**
   - Added 8 cartoon Gonzo character illustrations (`res/drawable-nodpi/gonzo_*` and `web/public/gonzo/`) + 10 built-in Epic Gonzo questions (`GonzoBank.kt`: 8 "Which Gonzo is this?" picture rounds + 2 Epic-tier lore questions).
   - Added **"🌟 Gonzo TV Quest (Special)"** button to `MainActivity`, side-by-side cartoon picture card in `QuestController` (6-question special session, 4/6 to win, 540dp-safe layout), and `ChallengeType.GONZO` + `imageKey` support in `QuestConfig` / `DailyChallengeSelector`.
-  - Updated Cloudflare Pages Parent Admin (`web/`) and MCP server (`web/public/mcp.js`) with a **`+ New Gonzo Question`** creator, live Gonzo character picture picker (including **"✨ Generate for me"** via Workers AI `@cf/black-forest-labs/flux-1-schnell` saved to `TV_QUEST_CONFIG` KV and synced/cached on Shield TV via `/api/tv-config?image=<key>`), `🌟 Gonzo Special` bank tab with thumbnails, and `GONZO` override/MCP tool support.
+  - Updated Cloudflare Pages Parent Admin (`web/`) and MCP server (`web/public/mcp.js`) with a **`🌟 + New Gonzo Question`** creator, live Gonzo character picture picker including **"✨ Generate for me"** via Cloudflare Workers AI (`@cf/black-forest-labs/flux-1-schnell`, saved to `TV_QUEST_CONFIG` KV as `gonzo_img:<key>`), `🌟 Gonzo Special` bank tab with thumbnails, and `GONZO` override/MCP tool support.
+  - Attached the **Workers AI (`AI`)** binding to `android-parent` Cloudflare Pages (Production & Preview) and redeployed (`4d03f02d`).
+  - Wired Shield TV `RemoteConfigStore` to prefetch & cache AI-generated `gen_*` Gonzo images via `GET /api/tv-config?image=<key>` (`cacheDir/gonzo_images/`, offline-safe after sync) and display them in `QuestController`.
+  - Fixed Simon Says chime consistency in `SoundEffects.kt`: pre-synthesized 48 kHz PCM buffers (native Android TV HDMI sample rate), instant track preemption on rapid D-pad presses (eliminating serial queue lag), and 4 distinct non-octave tones (`UP` E5, `RIGHT` C5, `DOWN` G4, `LEFT` D4).
+  - Saved Shield TV LAN IP in gitignored `local.properties` (`shield.ip`) and sideloaded the latest debug APK onto Shield TV (`Success`).
 - **Tests:** 26/26 Android JUnit tests passing + 5/5 MCP/OAuth/AI-Gonzo Node tests passing.
 
 ## Where work picks up next
 
-1. **Known gap / next change — Mix Simon Says into the 5-question session:** In the current Phase 4 4-of-5 quiz flow (`QuizSessionEngine` / `QuestController`), Simon Says never appears inside a 5-question session (it only runs when the whole day rotates to `SIMON_SAYS`). Update the 5-question session so that when Simon Says is enabled, **1 or 2 of the 5 challenges** in the session are Simon Says, placed at **random positions** among the riddle/trivia questions.
-2. **Live verification before final sign-off:**
-   - **Parent Admin UI (Edge / iPad Safari):** Open the custom domain, confirm Cloudflare Access PIN prompt, verify settings/curated questions/daily override controls and `Build <sha>` footer.
-   - **Shield TV Phase 4 verification:** Sideload the latest debug APK (with `tv.sync.url` and `tv.sync.token` in local gitignored `local.properties`), trigger a remote override or setting change from Parent Admin, and confirm the Shield TV picks it up on wake/preview (plus the updated 5-question session with random Simon Says).
+1. **Live verification of recent additions (2026-12-21):**
+   - **Shield TV (APK already sideloaded):** Test **"🌟 Gonzo TV Quest (Special)"** (cartoon card layout + D-pad controls), test **D-Pad Simon Says** chimes for UP/RIGHT/DOWN/LEFT tone consistency, and tap **"☁ Sync Parent Settings Now"** after creating an AI-generated Gonzo in the Parent Portal to confirm the image renders on TV.
+   - **Parent Admin UI (Edge / iPad Safari):** Open the custom domain, confirm `Build <sha>` footer, try **`🌟 + New Gonzo Question`** → **`✨ Generate for me (AI Cartoon)...`**, and verify settings/curated questions/daily override controls.
    - **MCP clients:** Test static bearer token in Claude/Codex-style clients and OAuth 2.1 flow in Gemini (untested in Gemini until confirmed).
+2. **Known gap / next feature — Mix Simon Says into the 5-question session:** In the current Phase 4 4-of-5 quiz flow (`QuizSessionEngine` / `QuestController`), Simon Says never appears inside a 5-question session (it only runs when the whole day rotates to `SIMON_SAYS`). Update the 5-question session so that when Simon Says is enabled, **1 or 2 of the 5 challenges** in the session are Simon Says, placed at **random positions** among the riddle/trivia questions.
 
 ## Layout
 
@@ -40,8 +44,8 @@ Interactive Android TV screensaver ("TV Quest") for Nvidia Shield TV (Android 11
   - `TvQuestDreamService.kt` — Interactive `DreamService` (`isInteractive = true`, `isFullscreen = true`, `isScreenBright = true`).
   - `QuestPreviewActivity.kt` — Fullscreen preview/bonus host sharing `QuestController`.
   - `data/SharedPrefsUnlockStorage.kt` — `SharedPreferences`-backed `UnlockStorage`, `QuestionHistoryStorage`, and sound preference.
-  - `data/RemoteConfigStore.kt` — Async `HttpURLConnection` sync with Parent Admin `/api/tv-config` (3.5s timeout, `SharedPreferences` JSON cache, deduplicated daily override application, honest offline fallback).
-  - `audio/SoundEffects.kt` — Synthesized `AudioTrack` chimes (direction tones, wrong boop, round clear, victory arpeggio).
+  - `data/RemoteConfigStore.kt` — Async `HttpURLConnection` sync with Parent Admin `/api/tv-config` (3.5s timeout, `SharedPreferences` JSON cache, deduplicated daily override application, AI-generated Gonzo image prefetch/cache in `cacheDir/gonzo_images/`, honest offline fallback).
+  - `audio/SoundEffects.kt` — Pre-synthesized 48 kHz `AudioTrack` chimes with instant preemption (distinct non-octave direction tones, wrong boop, round clear, victory arpeggio).
   - `ui/StarfieldConfettiView.kt` — Dark midnight twinkling starfield + confetti burst canvas.
   - `ui/UiHelpers.kt` — TV focusable drawables, scale animations, and shake animation.
   - `ui/QuestController.kt` — Shared interactive UI for 4-of-5 Riddle Vault & Brainy Trivia sessions, D-pad Simon Says, Celebration/Retry overlays, and burn-in-safe Chill Mode.
@@ -55,14 +59,15 @@ Interactive Android TV screensaver ("TV Quest") for Nvidia Shield TV (Android 11
   - `DailyChallengeSelector.kt` — Deterministic local-date rotation + remote config/override filtering & custom question support.
   - `SimonSaysEngine.kt` — Pure-Kotlin 3-round D-pad Simon Says state machine (configurable round lengths; current-round retry on mistake).
   - `UnlockStreakTracker.kt` — Pure-Kotlin daily unlock & streak tracker with `UnlockStorage` abstraction and streak-preserving `relockToday`.
-- `app/src/test/java/com/tvquest/screensaver/engine/` — JUnit test suite (`ContentBankTest`, `DailyChallengeSelectorTest`, `QuestConfigTest`, `QuizSessionAndHistoryTest`, `SimonSaysEngineTest`, `UnlockStreakTrackerTest`).
-- `web/` — Cloudflare Pages Parent Admin web app + dual-auth MCP server (`web/build.mjs`, `web/mint-mcp-token.mjs`, `web/public/index.html`, `web/public/_worker.js`, `web/public/mcp.js`, `web/public/catalog.json`, `web/test/mcp.test.mjs`).
+- `app/src/test/java/com/tvquest/screensaver/engine/` — JUnit test suite (`ContentBankTest`, `DailyChallengeSelectorTest`, `GonzoBankTest`, `QuestConfigTest`, `QuizSessionAndHistoryTest`, `SimonSaysEngineTest`, `UnlockStreakTrackerTest`).
+- `web/` — Cloudflare Pages Parent Admin web app + dual-auth MCP server (`web/build.mjs`, `web/mint-mcp-token.mjs`, `web/public/index.html`, `web/public/_worker.js`, `web/public/mcp.js`, `web/public/catalog.json`, `web/public/gonzo/`, `web/test/mcp.test.mjs`).
 - `workers/question-generator/` — Scheduled Cloudflare Worker (`tv-quest-question-generator`, weekly cron `0 9 * * 0`) using Workers AI (`@cf/meta/llama-3.1-8b-instruct`) to append deduplicated age 7–10 riddles & trivia into `TV_QUEST_CONFIG` KV.
 
 ## Deployment, Cloudflare & MCP Operations
 
-- **Cloudflare Pages (`android-parent`):** Auto-deploys from `master` (build command: `node web/build.mjs`, output dir: `web/dist`, KV binding: `TV_QUEST_CONFIG`, custom domain attached).
-  - Required Pages secrets: `TV_API_TOKEN` (shared with Shield TV `tv.sync.token`), `MCP_BEARER_HASH` (PBKDF2-SHA256 hash), `MCP_JWT_SECRET` (HMAC signing key for OAuth 2.1 tokens).
+- **Cloudflare Pages (`android-parent`):** Auto-deploys from `master` (build command: `node web/build.mjs`, output dir: `web/dist`, KV binding: `TV_QUEST_CONFIG`, Workers AI binding: `AI`, custom domain attached).
+  - Required Pages secrets: `TV_SYNC_TOKEN_HASH` (SHA-256 hex of Shield TV `tv.sync.token`), `MCP_BEARER_HASH` (PBKDF2-SHA256 hash), `MCP_JWT_SECRET` (HMAC signing key for OAuth 2.1 tokens).
+  - Endpoints: `/api/config` (GET/PUT), `/api/generate-gonzo` (POST, Workers AI `flux-1-schnell` → KV `gonzo_img:<key>`), `/api/gonzo-image/<key>` (GET, behind Access PIN), `/api/tv-config` (GET config JSON or `?image=<key>` JPEG, bearer-authenticated), `/mcp` + OAuth 2.1 endpoints.
 - **Cloudflare Access layout on the custom domain:**
   1. Whole host (blank path): owner-only One-time PIN policy (covers `/`, `/api/config`, `/oauth/authorize`).
   2. `/api/tv-config` and `/mcp`: AI bypass policy (gated by server-side bearer/OAuth auth).
