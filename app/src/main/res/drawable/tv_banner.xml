@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="320dp"
+    android:height="180dp"
+    android:viewportWidth="320"
+    android:viewportHeight="180">
+    <path
+        android:fillColor="#0B1226"
+        android:pathData="M0,0h320v180h-320z" />
+    <path
+        android:fillColor="#162347"
+        android:pathData="M24,24h272a16,16 0 0,1 16,16v100a16,16 0 0,1 -16,16h-272a16,16 0 0,1 -16,-16v-100a16,16 0 0,1 16,-16z" />
+    <path
+        android:fillColor="#38BDF8"
+        android:pathData="M24,24h272a16,16 0 0,1 16,16v6h-304v-6a16,16 0 0,1 16,-16z" />
+    <!-- Glowing Star Emblem -->
+    <path
+        android:fillColor="#FBBF24"
+        android:pathData="M96,52l8.5,18.8 20.5,2.1 -15.3,13.9 4.2,20.2 -17.9,-10.2 -17.9,10.2 4.2,-20.2 -15.3,-13.9 20.5,-2.1z" />
+    <!-- Playful D-pad Accent -->
+    <path
+        android:fillColor="#34D399"
+        android:pathData="M204,64h16v52h-16z" />
+    <path
+        android:fillColor="#34D399"
+        android:pathData="M186,82h52v16h-52z" />
+    <path
+        android:fillColor="#F8FAFC"
+        android:pathData="M208,86h8v8h-8z" />
+</vector>

@@ -1,0 +1,336 @@
+package com.tvquest.screensaver
+
+import android.content.Intent
+import android.graphics.Color
+import android.graphics.Typeface
+import android.os.Bundle
+import android.provider.Settings
+import android.view.Gravity
+import android.view.ViewGroup
+import android.widget.Button
+import android.widget.FrameLayout
+import android.widget.LinearLayout
+import android.widget.TextView
+import android.widget.Toast
+import androidx.appcompat.app.AppCompatActivity
+import com.tvquest.screensaver.data.SharedPrefsUnlockStorage
+import com.tvquest.screensaver.engine.ChallengeType
+import com.tvquest.screensaver.engine.DailyChallengeSelector
+import com.tvquest.screensaver.engine.UnlockStreakTracker
+import com.tvquest.screensaver.ui.StarfieldConfettiView
+import com.tvquest.screensaver.ui.UiHelpers
+import java.time.LocalDate
+
+class MainActivity : AppCompatActivity() {
+
+    private lateinit var storage: SharedPrefsUnlockStorage
+    private lateinit var tracker: UnlockStreakTracker
+
+    private lateinit var statusBadge: TextView
+    private lateinit var streakSummary: TextView
+    private lateinit var todayQuestLine: TextView
+    private lateinit var soundButton: Button
+    private lateinit var playTodayButton: Button
+
+    private var nextBonusIndex = 0
+    private val bonusCycle = listOf(
+        ChallengeType.RIDDLE,
+        ChallengeType.TRIVIA,
+        ChallengeType.SIMON_SAYS
+    )
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        storage = SharedPrefsUnlockStorage(this)
+        tracker = UnlockStreakTracker(storage)
+
+        val root = FrameLayout(this).apply {
+            layoutParams = ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+            setBackgroundColor(Color.parseColor("#070B16"))
+        }
+
+        root.addView(
+            StarfieldConfettiView(this).apply {
+                layoutParams = FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT,
+                    FrameLayout.LayoutParams.MATCH_PARENT
+                )
+            }
+        )
+
+        val mainLayout = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(64), dp(42), dp(64), dp(28))
+            layoutParams = FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT
+            )
+        }
+
+        // Title Row
+        val title = TextView(this).apply {
+            text = "★  TV QUEST"
+            setTextColor(Color.parseColor("#38BDF8"))
+            textSize = 36f
+            setTypeface(null, Typeface.BOLD)
+        }
+        mainLayout.addView(title)
+
+        val tagline = TextView(this).apply {
+            text = "Daily Riddle, Trivia & D-Pad Simon Says Screensaver"
+            setTextColor(Color.parseColor("#94A3B8"))
+            textSize = 18f
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                topMargin = dp(4)
+            }
+        }
+        mainLayout.addView(tagline)
+
+        // Two-column body: Left = Status Card, Right = Action Buttons
+        val columns = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                0,
+                1f
+            ).apply {
+                topMargin = dp(28)
+            }
+        }
+
+        // Left column: Status card
+        val statusCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(32), dp(28), dp(32), dp(28))
+            background = UiHelpers.roundedBox(
+                this@MainActivity,
+                fillColor = Color.parseColor("#121B35"),
+                strokeColor = Color.parseColor("#273A69"),
+                strokeWidthDp = 2,
+                radiusDp = 24
+            )
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                marginEnd = dp(32)
+            }
+        }
+
+        val statusHeading = TextView(this).apply {
+            text = "TODAY'S STATUS"
+            setTextColor(Color.parseColor("#7C8DB0"))
+            textSize = 14f
+            setTypeface(null, Typeface.BOLD)
+            letterSpacing = 0.12f
+        }
+        statusCard.addView(statusHeading)
+
+        statusBadge = TextView(this).apply {
+            textSize = 24f
+            setTypeface(null, Typeface.BOLD)
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                topMargin = dp(12)
+            }
+        }
+        statusCard.addView(statusBadge)
+
+        todayQuestLine = TextView(this).apply {
+            setTextColor(Color.parseColor("#CBD5E1"))
+            textSize = 18f
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                topMargin = dp(12)
+            }
+        }
+        statusCard.addView(todayQuestLine)
+
+        streakSummary = TextView(this).apply {
+            setTextColor(Color.parseColor("#FDE68A"))
+            textSize = 20f
+            setTypeface(null, Typeface.BOLD)
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                topMargin = dp(22)
+            }
+        }
+        statusCard.addView(streakSummary)
+
+        val setupNote = TextView(this).apply {
+            text = "Tip: Select 'TV Quest Screensaver' in Shield Screensaver Settings so it launches automatically when the TV goes idle."
+            setTextColor(Color.parseColor("#94A3B8"))
+            textSize = 15f
+            setLineSpacing(dp(3).toFloat(), 1.05f)
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                topMargin = dp(24)
+            }
+        }
+        statusCard.addView(setupNote)
+
+        columns.addView(statusCard)
+
+        // Right column: Action Buttons
+        val actionsCol = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.1f)
+        }
+
+        playTodayButton = createMenuButton("▶  Play Today's Quest", accentStroke = Color.parseColor("#34D399")) {
+            startActivity(Intent(this, QuestPreviewActivity::class.java))
+        }
+        actionsCol.addView(playTodayButton)
+
+        actionsCol.addView(
+            createMenuButton("⚙  Open Shield Screensaver Settings", topMarginDp = 14) {
+                openDreamSettings()
+            }
+        )
+
+        actionsCol.addView(
+            createMenuButton("★  Try a Bonus Challenge (Riddle / Trivia / Simon)", topMarginDp = 14) {
+                val type = bonusCycle[nextBonusIndex % bonusCycle.size]
+                nextBonusIndex++
+                val intent = Intent(this, QuestPreviewActivity::class.java).apply {
+                    putExtra(QuestPreviewActivity.EXTRA_BONUS_TYPE, type.name)
+                }
+                startActivity(intent)
+            }
+        )
+
+        actionsCol.addView(
+            createMenuButton("🔒  Re-lock TV for Today (Reset Today)", topMarginDp = 14) {
+                val today = LocalDate.now()
+                tracker.relockToday(today)
+                refreshStatus()
+                Toast.makeText(this, "Re-locked for today (prior streak kept!)", Toast.LENGTH_SHORT).show()
+            }
+        )
+
+        soundButton = createMenuButton("🔊  Sound Effects: ON", topMarginDp = 14) {
+            storage.isSoundEnabled = !storage.isSoundEnabled
+            refreshStatus()
+        }
+        actionsCol.addView(soundButton)
+
+        columns.addView(actionsCol)
+        mainLayout.addView(columns)
+
+        // Build SHA footer
+        val footer = TextView(this).apply {
+            text = "Build ${BuildConfig.BUILD_SHA}"
+            setTextColor(Color.parseColor("#475569"))
+            textSize = 13f
+            gravity = Gravity.END
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+        }
+        mainLayout.addView(footer)
+
+        root.addView(mainLayout)
+        setContentView(root)
+
+        refreshStatus()
+        playTodayButton.post { playTodayButton.requestFocus() }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        refreshStatus()
+    }
+
+    private fun refreshStatus() {
+        val today = LocalDate.now()
+        val unlocked = tracker.isUnlockedOn(today)
+        val state = tracker.currentState()
+        val effectiveStreak = tracker.effectiveStreakOn(today)
+        val todayChallenge = DailyChallengeSelector.selectForDate(today)
+
+        if (unlocked) {
+            statusBadge.text = "✓  Unlocked for Today"
+            statusBadge.setTextColor(Color.parseColor("#34D399"))
+        } else {
+            statusBadge.text = "🔒  Waiting for Today's Quest"
+            statusBadge.setTextColor(Color.parseColor("#FBBF24"))
+        }
+
+        val modeLabel = when (todayChallenge.type) {
+            ChallengeType.RIDDLE -> "Riddle Vault"
+            ChallengeType.TRIVIA -> "Brainy Trivia"
+            ChallengeType.SIMON_SAYS -> "D-Pad Simon Says"
+        }
+        todayQuestLine.text = "Today's Challenge: $modeLabel"
+        streakSummary.text = "🔥 $effectiveStreak-Day Streak   ·   ${state.totalSolved} Total Solved"
+        soundButton.text = if (storage.isSoundEnabled) {
+            "🔊  Sound Effects: ON"
+        } else {
+            "🔇  Sound Effects: OFF"
+        }
+    }
+
+    private fun openDreamSettings() {
+        val intents = listOf(
+            Intent(Settings.ACTION_DREAM_SETTINGS),
+            Intent(Settings.ACTION_DISPLAY_SETTINGS),
+            Intent(Settings.ACTION_SETTINGS)
+        )
+        for (intent in intents) {
+            try {
+                startActivity(intent)
+                return
+            } catch (_: Exception) {
+                // Try next fallback
+            }
+        }
+        Toast.makeText(this, "Open Settings → Device Preferences → Screen saver", Toast.LENGTH_LONG).show()
+    }
+
+    private fun createMenuButton(
+        label: String,
+        topMarginDp: Int = 0,
+        accentStroke: Int = Color.parseColor("#38BDF8"),
+        onClick: () -> Unit
+    ): Button {
+        return Button(this).apply {
+            text = label
+            isAllCaps = false
+            textSize = 19f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(Color.parseColor("#F8FAFC"))
+            gravity = Gravity.CENTER_VERTICAL or Gravity.START
+            setPadding(dp(26), dp(16), dp(26), dp(16))
+            minHeight = dp(64)
+            isFocusable = true
+            isFocusableInTouchMode = false
+            background = UiHelpers.focusableButtonBackground(
+                this@MainActivity,
+                focusedStroke = accentStroke,
+                radiusDp = 16
+            )
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                if (topMarginDp > 0) topMargin = dp(topMarginDp)
+            }
+            UiHelpers.attachTvFocusScale(this, 1.03f)
+            setOnClickListener { onClick() }
+        }
+    }
+
+    private fun dp(value: Int): Int = UiHelpers.dp(this, value)
+}

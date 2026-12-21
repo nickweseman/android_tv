@@ -5,12 +5,14 @@ Interactive Android TV screensaver ("TV Quest") for Nvidia Shield TV (Android 11
 ## Status (as of 2026-12-21)
 
 - **Phase 0 (Repo & Android Toolchain Setup):** Complete (commit `6f8ff3e`). Portable Temurin JDK 17 (`17.0.21.1`) and Android SDK (`platform-tools` / `adb` 37.0.3, `platforms;android-34`, `build-tools;34.0.0`) installed under `%LOCALAPPDATA%\Android\`; Shield TV ADB Wi-Fi connection verified (`SHIELD Android TV`, Android 11 / API 30).
-- **Phase 1 (Core Game Engine & Content Bank):** Complete — Gradle 8.7 / AGP 8.5.2 / Kotlin 1.9.24 Android project scaffolded (`minSdk = 26`, `compileSdk = 34`, `targetSdk = 34`), 70 curated age 7–10 riddles (35) & trivia (35), deterministic daily challenge selector, 3-round D-pad Simon Says state machine, and daily unlock/streak tracker with relock support.
-- **Tests:** 17/17 passing (`./gradlew.bat testDebugUnitTest`).
+- **Phase 1 (Core Game Engine & Content Bank):** Complete (commit `476902c`). Gradle 8.7 / AGP 8.5.2 / Kotlin 1.9.24 Android project scaffolded (`minSdk = 26`, `compileSdk = 34`, `targetSdk = 34`), 70 curated age 7–10 riddles (35) & trivia (35), deterministic daily challenge selector, 3-round D-pad Simon Says state machine, and daily unlock/streak tracker with relock support.
+- **Phase 2 (Android TV UI & Interactive `DreamService`):** Complete — 10-foot dark living-room UI (`StarfieldConfettiView`, `QuestController`, `SoundEffects`, `SharedPrefsUnlockStorage`), interactive `TvQuestDreamService`, `QuestPreviewActivity`, and Companion TV Launcher/Settings (`MainActivity` with `Build <sha>` footer). Debug APK (`3.76 MB`) builds cleanly.
+- **Phase 3 (Shield TV Sideload & Real-Device Verification):** In progress — sideloading APK over ADB and verifying live on Shield TV.
+- **Tests:** 17/17 passing (`./gradlew.bat testDebugUnitTest assembleDebug`).
 
 ## Where work picks up next
 
-Begin **Phase 2 — Android TV UI & Interactive `DreamService`** (10-foot dark living-room UI for Riddle Vault, Brainy Trivia, D-pad Simon Says, celebration confetti, Chill Mode unlocked clock, and Companion TV Launcher/Settings screen with `Build <sha>` footer) after user sign-off.
+Complete **Phase 3** real-device verification on the Shield TV with user feedback, then audit/plan and implement **Phase 4 — Parent Admin Web App & Remote Config Sync** (Cloudflare-hosted parent admin UI on the custom domain + Shield TV sync).
 
 ## Layout
 
@@ -19,6 +21,15 @@ Begin **Phase 2 — Android TV UI & Interactive `DreamService`** (10-foot dark l
 - `CLAUDE.md` — Points to `@AGENTS.md`.
 - `build.gradle.kts`, `settings.gradle.kts`, `gradle.properties`, `gradlew` / `gradlew.bat` — Gradle 8.7 wrapper & root build config.
 - `app/build.gradle.kts` — Android application module (`com.tvquest.screensaver`, `BuildConfig.BUILD_SHA` from git HEAD).
+- `app/src/main/java/com/tvquest/screensaver/`:
+  - `MainActivity.kt` — Companion TV Launcher & Settings dashboard (`Build <sha>` footer, status, preview, bonus cycle, relock, sound toggle, Dream settings shortcut).
+  - `TvQuestDreamService.kt` — Interactive `DreamService` (`isInteractive = true`, `isFullscreen = true`, `isScreenBright = true`).
+  - `QuestPreviewActivity.kt` — Fullscreen preview/bonus host sharing `QuestController`.
+  - `data/SharedPrefsUnlockStorage.kt` — `SharedPreferences`-backed `UnlockStorage` + sound preference.
+  - `audio/SoundEffects.kt` — Synthesized `AudioTrack` chimes (direction tones, wrong boop, round clear, victory arpeggio).
+  - `ui/StarfieldConfettiView.kt` — Dark midnight twinkling starfield + confetti burst canvas.
+  - `ui/UiHelpers.kt` — TV focusable drawables, scale animations, and shake animation.
+  - `ui/QuestController.kt` — Shared interactive UI for Riddle Vault, Brainy Trivia, D-pad Simon Says, Celebration overlay, and burn-in-safe Chill Mode.
 - `app/src/main/java/com/tvquest/screensaver/engine/`:
   - `ChallengeModels.kt` — `ChallengeType`, `DpadDirection`, `MultipleChoiceQuestion`, `DailyChallenge`.
   - `ContentBank.kt` — 70 curated age 7–10 items (35 riddles with hints, 35 trivia questions with fun facts).
@@ -46,6 +57,7 @@ Begin **Phase 2 — Android TV UI & Interactive `DreamService`** (10-foot dark l
 - **Host OS:** Windows 11, PowerShell 5.1.
 - **System Java:** Zulu JDK 25 (`C:\Program Files\Zulu\zulu-25\`) — do not alter system `JAVA_HOME`.
 - **Project Android Toolchain:** Portable Temurin JDK 17 (`%LOCALAPPDATA%\Android\jdk-17`) + Android SDK (`%LOCALAPPDATA%\Android\Sdk`, with `platform-tools` / `adb`, `platforms;android-34`, `build-tools;34.0.0`). Configured locally via gitignored `local.properties`.
+- **OneDrive Gradle Build Quirk:** Because the workspace lives under OneDrive, set `$env:TV_QUEST_BUILD_DIR = "$env:LOCALAPPDATA\Android\builds\tv_quest"` when running Gradle so OneDrive file sync never locks `build/` artifacts.
 - **Target Device:** Nvidia Shield TV (Android 11 / API 30) on local LAN, connected via ADB over Wi-Fi (`adb connect <ip>:5555`).
 
 ## Decided: do not raise again

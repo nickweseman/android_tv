@@ -10,7 +10,7 @@
 - **SDK targets:** `minSdk = 26`, `compileSdk = 34`, `targetSdk = 34`.
 - **Input:** Standard Android TV remote (D-pad Up/Down/Left/Right, Center/OK, Back). Zero on-screen typing required.
 - **Lock model:** Playful interactive `DreamService` (`isInteractive = true`). Solving today's challenge unlocks the screensaver for the remainder of the local calendar day (`YYYY-MM-DD`). Pressing the remote's Home button remains an OS-level escape hatch (standard Android TV behavior).
-- **Offline & private:** 100% offline, no accounts, no network calls, no analytics, no personal data.
+- **Offline & private:** Core screensaver works 100% offline with built-in content bank; optional Phase 4 remote parent-admin config syncs settings/overrides when online and degrades honestly to local cache when offline. No personal data in repo or public endpoints.
 
 ## Core Features
 
@@ -60,8 +60,19 @@
 - Verify on real TV hardware with the Shield remote: readability from couch, D-pad focus/navigation across all 3 challenge types, unlock-for-today persistence, chill mode on re-trigger, and Home escape hatch.
 - **Exit criteria:** Confirmed working smoothly on the Shield TV; any polish tweaks committed and documented.
 
+### Phase 4 — Parent Admin Web App & Remote Config Sync
+- Build a Cloudflare-hosted Parent Admin web app deployed to the custom domain (protected by Cloudflare Access for admin edits) with `Build <7-char sha>` footer.
+- Features:
+  - Configure game/riddle settings (enabled challenge types, Simon Says difficulty/round lengths, sound defaults, daily rotation mode).
+  - Manage/select which riddles & trivia are active (enable/disable built-in items and add custom parent riddles/trivia).
+  - Remote screensaver override (unlock TV for today, re-lock TV for today, or force a specific challenge for today).
+- Wire the Shield TV app to sync parent config + overrides cleanly on wake/screensaver start (with honest offline fallback to cached settings).
+- Provision Cloudflare hosting, storage, DNS/custom domain, and Access via Cloudflare MCP/API.
+- **Exit criteria:** Parent admin page live on the custom domain, Access-protected, and end-to-end override + settings sync verified on the Shield TV.
+
 ## Approved Decisions
 
 - **2026-12-21:** Interactive `DreamService` (`isInteractive = true`) with Home button remaining an OS escape hatch (no custom launcher replacement).
 - **2026-12-21:** Daily rotating mix of Riddle Vault, Brainy Trivia, and D-Pad Simon Says, targeted at elementary ages 7–10.
 - **2026-12-21:** Target hardware is Nvidia Shield TV (Android 11 / API 30) on the local LAN.
+- **2026-12-21:** Added Phase 4 — Cloudflare-hosted Parent Admin page on the custom domain to configure games/riddles, toggle/curate active items, and remotely override the screensaver.
