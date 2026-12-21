@@ -77,7 +77,7 @@ Interactive Android TV screensaver ("TV Quest") for Nvidia Shield TV (Android 11
     `& "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" connect <shield-ip>:5555; & "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" install -r "$env:LOCALAPPDATA\Android\builds\tv_quest\app\outputs\apk\debug\app-debug.apk"`
   - Web build & MCP tests:
     `node web/build.mjs; node --test web/test/mcp.test.mjs`
-- **Gitignored `local.properties` keys:** `sdk.dir` (Android SDK path), `tv.sync.url` (custom domain `/api/tv-config` URL), and `tv.sync.token` (matching `TV_API_TOKEN`). Without the `tv.sync.*` keys, the APK builds and runs in offline-only mode.
+- **Gitignored `local.properties` keys:** `sdk.dir` (Android SDK path), `tv.sync.url` (custom domain `/api/tv-config` URL), `tv.sync.token` (matching `TV_API_TOKEN`), and `shield.ip` (local LAN IP of the Shield TV for ADB sideloading). Without the `tv.sync.*` keys, the APK builds and runs in offline-only mode.
 
 ## Rules (do not regress)
 
