@@ -119,10 +119,10 @@ data class QuestConfig(
                 if (id.isEmpty() || prompt.isEmpty() || choices.any { it.isEmpty() } || correctIndex !in 0..3) {
                     continue
                 }
-                val type = if (o.optString("type", "RIDDLE").equals("TRIVIA", ignoreCase = true)) {
-                    ChallengeType.TRIVIA
-                } else {
-                    ChallengeType.RIDDLE
+                val type = when (o.optString("type", "RIDDLE").uppercase()) {
+                    "TRIVIA" -> ChallengeType.TRIVIA
+                    "GONZO" -> ChallengeType.GONZO
+                    else -> ChallengeType.RIDDLE
                 }
                 out.add(
                     MultipleChoiceQuestion(
@@ -134,7 +134,8 @@ data class QuestConfig(
                         correctIndex = correctIndex,
                         hint = o.optString("hint", "Think carefully!").trim().ifEmpty { "Think carefully!" },
                         funFact = o.optString("funFact", "Great job solving this custom quest!").trim()
-                            .ifEmpty { "Great job solving this custom quest!" }
+                            .ifEmpty { "Great job solving this custom quest!" },
+                        imageKey = o.optString("imageKey", "").trim()
                     )
                 )
             }
@@ -159,6 +160,7 @@ data class QuestConfig(
                 "RIDDLE" -> ChallengeType.RIDDLE
                 "TRIVIA" -> ChallengeType.TRIVIA
                 "SIMON_SAYS" -> ChallengeType.SIMON_SAYS
+                "GONZO" -> ChallengeType.GONZO
                 else -> null
             }
             return ScreensaverOverride(

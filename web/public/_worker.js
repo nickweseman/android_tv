@@ -50,20 +50,42 @@ function mergeConfig(raw) {
     ? [...new Set(src.disabledQuestionIds.filter((x) => typeof x === "string" && x.trim().length > 0))]
     : [];
 
+  const validImageKeys = new Set([
+    "",
+    "gonzo_basic",
+    "gonzo_gunzo",
+    "gonzo_balls",
+    "gonzo_butt",
+    "gonzo_lazy",
+    "gonzo_gaming",
+    "gonzo_mrbeast",
+    "gonzo_67",
+  ]);
+  const normalizeType = (t) => {
+    const up = String(t || "").toUpperCase();
+    if (up === "TRIVIA") return "TRIVIA";
+    if (up === "GONZO") return "GONZO";
+    return "RIDDLE";
+  };
+
   const customQuestions = Array.isArray(src.customQuestions)
     ? src.customQuestions
         .filter((q) => q && typeof q === "object")
-        .map((q) => ({
-          id: String(q.id || "").trim(),
-          type: q.type === "TRIVIA" ? "TRIVIA" : "RIDDLE",
-          category: String(q.category || "Parent Pick").trim() || "Parent Pick",
-          prompt: String(q.prompt || "").trim(),
-          choices: Array.isArray(q.choices) ? q.choices.slice(0, 4).map((c) => String(c || "").trim()) : [],
-          correctIndex: Number.isInteger(Number(q.correctIndex)) ? Number(q.correctIndex) : 0,
-          hint: String(q.hint || "Think carefully!").trim() || "Think carefully!",
-          funFact: String(q.funFact || "Great job solving this custom quest!").trim() || "Great job solving this custom quest!",
-          enabled: q.enabled !== false,
-        }))
+        .map((q) => {
+          const rawImg = String(q.imageKey || "").trim();
+          return {
+            id: String(q.id || "").trim(),
+            type: normalizeType(q.type),
+            category: String(q.category || "Parent Pick").trim() || "Parent Pick",
+            prompt: String(q.prompt || "").trim(),
+            choices: Array.isArray(q.choices) ? q.choices.slice(0, 4).map((c) => String(c || "").trim()) : [],
+            correctIndex: Number.isInteger(Number(q.correctIndex)) ? Number(q.correctIndex) : 0,
+            hint: String(q.hint || "Think carefully!").trim() || "Think carefully!",
+            funFact: String(q.funFact || "Great job solving this custom quest!").trim() || "Great job solving this custom quest!",
+            imageKey: validImageKeys.has(rawImg) ? rawImg : "",
+            enabled: q.enabled !== false,
+          };
+        })
         .filter(
           (q) =>
             q.id.length > 0 &&

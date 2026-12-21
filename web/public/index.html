@@ -205,7 +205,36 @@
     }
     .badge.riddle { background: rgba(56,189,248,0.18); color: var(--cyan); }
     .badge.trivia { background: rgba(167,139,250,0.18); color: var(--purple); }
+    .badge.gonzo { background: rgba(244,114,182,0.22); color: #f472b6; }
     .badge.custom { background: rgba(251,191,36,0.18); color: var(--gold); }
+    .gonzo-thumb {
+      width: 52px;
+      height: 52px;
+      border-radius: 10px;
+      border: 2px solid #f472b6;
+      object-fit: cover;
+      flex-shrink: 0;
+      background: #0b1226;
+    }
+    .gonzo-preview-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 12px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: #0c1428;
+      border: 1px solid #f472b6;
+    }
+    .gonzo-preview-img {
+      width: 72px;
+      height: 72px;
+      border-radius: 12px;
+      border: 2px solid #fbbf24;
+      object-fit: cover;
+      background: #0b1226;
+      flex-shrink: 0;
+    }
     .q-prompt { font-weight: 600; font-size: 0.95rem; }
     .q-answer { font-size: 0.82rem; color: var(--emerald); margin-top: 2px; }
     .toast {
@@ -266,6 +295,7 @@
             <option value="RIDDLE">Riddle Vault</option>
             <option value="TRIVIA">Brainy Trivia</option>
             <option value="SIMON_SAYS">D-Pad Simon Says</option>
+            <option value="GONZO">🌟 Gonzo TV Quest (Special)</option>
           </select>
         </div>
         <div class="field" style="margin-bottom: 0;">
@@ -328,11 +358,14 @@
       </section>
     </div>
 
-    <!-- Custom Riddle / Trivia Creator -->
+    <!-- Custom Riddle / Trivia / Gonzo Creator -->
     <section class="card">
       <h2>
-        <span>Add Custom Riddle or Trivia</span>
-        <button class="small" id="btnToggleCustomForm">+ New Custom Question</button>
+        <span>Add Custom Question (Riddle, Trivia, or Gonzo Special)</span>
+        <span style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="small" style="border-color:#f472b6;color:#f9a8d4;" id="btnNewGonzoForm">🌟 + New Gonzo Question</button>
+          <button class="small" id="btnToggleCustomForm">+ New Riddle / Trivia</button>
+        </span>
       </h2>
       <div id="customForm" style="display: none;">
         <div class="grid-2" style="margin-bottom: 8px;">
@@ -341,11 +374,29 @@
             <select id="cqType">
               <option value="RIDDLE">Riddle</option>
               <option value="TRIVIA">Trivia</option>
+              <option value="GONZO">🌟 Gonzo TV Quest (Special)</option>
             </select>
           </div>
           <div class="field">
             <label for="cqCategory">Category</label>
-            <input type="text" id="cqCategory" placeholder="e.g. Family Fun, Space, Word Play" value="Parent Pick" />
+            <input type="text" id="cqCategory" placeholder="e.g. Epic Gonzos, Family Fun, Space" value="Parent Pick" />
+          </div>
+        </div>
+        <div id="gonzoImageWrap" class="gonzo-preview-row" style="display: none;">
+          <img id="gonzoPreviewImg" class="gonzo-preview-img" src="/gonzo/gonzo_basic.png" alt="Gonzo preview" />
+          <div class="field" style="flex:1;margin-bottom:0;">
+            <label for="cqImageKey">Optional Gonzo Cartoon Picture (shown on TV)</label>
+            <select id="cqImageKey">
+              <option value="">No Picture (Text-only Gonzo question)</option>
+              <option value="gonzo_basic">Gonzo (Classic Basic)</option>
+              <option value="gonzo_gunzo">Gunzo</option>
+              <option value="gonzo_balls">Balls Gonzo</option>
+              <option value="gonzo_butt">Butt Gonzo</option>
+              <option value="gonzo_lazy">Lazy Gonzo</option>
+              <option value="gonzo_gaming">Gaming Gonzo</option>
+              <option value="gonzo_mrbeast">MrBeast Gonzo</option>
+              <option value="gonzo_67">67 Gonzo</option>
+            </select>
           </div>
         </div>
         <div class="field">
@@ -393,6 +444,7 @@
         <button class="tab active" data-filter="ALL">All</button>
         <button class="tab" data-filter="RIDDLE">Riddles</button>
         <button class="tab" data-filter="TRIVIA">Trivia</button>
+        <button class="tab" data-filter="GONZO">🌟 Gonzo Special</button>
         <button class="tab" data-filter="CUSTOM">Custom Only</button>
       </div>
       <div class="field">
@@ -441,6 +493,31 @@
       renderAll();
       showToast(successMsg);
       return true;
+    }
+
+    const GONZO_IMG_URLS = {
+      gonzo_basic: "/gonzo/gonzo_basic.png",
+      gonzo_gunzo: "/gonzo/gonzo_gunzo.png",
+      gonzo_balls: "/gonzo/gonzo_balls.png",
+      gonzo_butt: "/gonzo/gonzo_butt.png",
+      gonzo_lazy: "/gonzo/gonzo_lazy.jpg",
+      gonzo_gaming: "/gonzo/gonzo_gaming.jpg",
+      gonzo_mrbeast: "/gonzo/gonzo_mrbeast.jpg",
+      gonzo_67: "/gonzo/gonzo_67.png",
+    };
+
+    function syncGonzoPickerUi() {
+      const isGonzo = document.getElementById("cqType").value === "GONZO";
+      const wrap = document.getElementById("gonzoImageWrap");
+      wrap.style.display = isGonzo ? "flex" : "none";
+      const key = document.getElementById("cqImageKey").value;
+      const img = document.getElementById("gonzoPreviewImg");
+      if (key && GONZO_IMG_URLS[key]) {
+        img.src = GONZO_IMG_URLS[key];
+        img.style.display = "block";
+      } else {
+        img.style.display = "none";
+      }
     }
 
     function allCombinedQuestions() {
@@ -529,6 +606,7 @@
       const filtered = items.filter((q) => {
         if (activeFilter === "RIDDLE" && q.type !== "RIDDLE") return false;
         if (activeFilter === "TRIVIA" && q.type !== "TRIVIA") return false;
+        if (activeFilter === "GONZO" && q.type !== "GONZO") return false;
         if (activeFilter === "CUSTOM" && !q.isCustom) return false;
         if (query) {
           const hay = `${q.id} ${q.category} ${q.prompt} ${(q.choices || []).join(" ")}`.toLowerCase();
@@ -571,8 +649,8 @@
         const meta = document.createElement("div");
         meta.className = "q-meta";
         const typeBadge = document.createElement("span");
-        typeBadge.className = "badge " + (q.type === "TRIVIA" ? "trivia" : "riddle");
-        typeBadge.textContent = q.type;
+        typeBadge.className = "badge " + (q.type === "TRIVIA" ? "trivia" : q.type === "GONZO" ? "gonzo" : "riddle");
+        typeBadge.textContent = q.type === "GONZO" ? "GONZO SPECIAL" : q.type;
         meta.appendChild(typeBadge);
         if (q.isCustom) {
           const cb = document.createElement("span");
@@ -597,6 +675,13 @@
         body.appendChild(ans);
 
         row.appendChild(chk);
+        if (q.imageKey && GONZO_IMG_URLS[q.imageKey]) {
+          const thumb = document.createElement("img");
+          thumb.className = "gonzo-thumb";
+          thumb.src = GONZO_IMG_URLS[q.imageKey];
+          thumb.alt = q.imageKey;
+          row.appendChild(thumb);
+        }
         row.appendChild(body);
 
         if (q.isCustom) {
@@ -695,8 +780,32 @@
 
     document.getElementById("btnToggleCustomForm").addEventListener("click", () => {
       const form = document.getElementById("customForm");
-      form.style.display = form.style.display === "none" ? "block" : "none";
+      const opening = form.style.display === "none";
+      form.style.display = opening ? "block" : "none";
+      if (opening && document.getElementById("cqType").value === "GONZO") {
+        document.getElementById("cqType").value = "RIDDLE";
+        document.getElementById("cqCategory").value = "Parent Pick";
+        syncGonzoPickerUi();
+      }
     });
+
+    document.getElementById("btnNewGonzoForm").addEventListener("click", () => {
+      const form = document.getElementById("customForm");
+      form.style.display = "block";
+      document.getElementById("cqType").value = "GONZO";
+      document.getElementById("cqCategory").value = "Epic Gonzos";
+      document.getElementById("cqImageKey").value = "";
+      syncGonzoPickerUi();
+      document.getElementById("cqPrompt").focus();
+    });
+
+    document.getElementById("cqType").addEventListener("change", () => {
+      if (document.getElementById("cqType").value === "GONZO" && document.getElementById("cqCategory").value === "Parent Pick") {
+        document.getElementById("cqCategory").value = "Epic Gonzos";
+      }
+      syncGonzoPickerUi();
+    });
+    document.getElementById("cqImageKey").addEventListener("change", syncGonzoPickerUi);
 
     document.getElementById("btnAddCustom").addEventListener("click", async () => {
       const prompt = document.getElementById("cqPrompt").value.trim();
@@ -711,21 +820,25 @@
         return;
       }
       const next = structuredClone(config);
-      const id = "c" + Date.now().toString(36);
+      const qType = document.getElementById("cqType").value;
+      const id = (qType === "GONZO" ? "cg" : "c") + Date.now().toString(36);
       next.customQuestions.unshift({
         id,
-        type: document.getElementById("cqType").value,
-        category: document.getElementById("cqCategory").value.trim() || "Parent Pick",
+        type: qType,
+        category: document.getElementById("cqCategory").value.trim() || (qType === "GONZO" ? "Epic Gonzos" : "Parent Pick"),
         prompt,
         choices,
         correctIndex: Number(document.getElementById("cqCorrect").value),
         hint: document.getElementById("cqHint").value.trim() || "Think carefully!",
         funFact: document.getElementById("cqFact").value.trim() || "Nice work solving this custom quest!",
+        imageKey: qType === "GONZO" ? document.getElementById("cqImageKey").value : "",
         enabled: true,
       });
-      if (await saveConfig(next, "Custom question added!")) {
+      if (await saveConfig(next, qType === "GONZO" ? "Gonzo question added!" : "Custom question added!")) {
         document.getElementById("cqPrompt").value = "";
         ["cqA", "cqB", "cqC", "cqD", "cqHint", "cqFact"].forEach((k) => { document.getElementById(k).value = ""; });
+        document.getElementById("cqImageKey").value = "";
+        syncGonzoPickerUi();
         document.getElementById("customForm").style.display = "none";
       }
     });

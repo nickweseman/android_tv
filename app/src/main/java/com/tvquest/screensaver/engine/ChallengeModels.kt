@@ -3,7 +3,8 @@ package com.tvquest.screensaver.engine
 enum class ChallengeType {
     RIDDLE,
     TRIVIA,
-    SIMON_SAYS
+    SIMON_SAYS,
+    GONZO
 }
 
 enum class DpadDirection(val label: String) {
@@ -21,7 +22,8 @@ data class MultipleChoiceQuestion(
     val choices: List<String>,
     val correctIndex: Int,
     val hint: String,
-    val funFact: String
+    val funFact: String,
+    val imageKey: String = ""
 )
 
 sealed class DailyChallenge {
@@ -40,5 +42,9 @@ sealed class DailyChallenge {
         val rounds: List<List<DpadDirection>>
     ) : DailyChallenge() {
         override val type: ChallengeType = ChallengeType.SIMON_SAYS
+    }
+
+    data class GonzoChallenge(val question: MultipleChoiceQuestion) : DailyChallenge() {
+        override val type: ChallengeType = ChallengeType.GONZO
     }
 }

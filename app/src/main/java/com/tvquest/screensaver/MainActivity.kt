@@ -216,13 +216,26 @@ class MainActivity : AppCompatActivity() {
         actionsCol.addView(playTodayButton)
 
         actionsCol.addView(
-            createMenuButton("⚙  Open Shield Screensaver Settings", topMarginDp = 10) {
+            createMenuButton(
+                "🌟  Gonzo TV Quest (Special)",
+                topMarginDp = 8,
+                accentStroke = Color.parseColor("#F472B6")
+            ) {
+                val intent = Intent(this, QuestPreviewActivity::class.java).apply {
+                    putExtra(QuestPreviewActivity.EXTRA_BONUS_TYPE, ChallengeType.GONZO.name)
+                }
+                startActivity(intent)
+            }
+        )
+
+        actionsCol.addView(
+            createMenuButton("⚙  Open Shield Screensaver Settings", topMarginDp = 8) {
                 openDreamSettings()
             }
         )
 
         actionsCol.addView(
-            createMenuButton("★  Try a Bonus Challenge (Riddle / Trivia / Simon)", topMarginDp = 10) {
+            createMenuButton("★  Try a Bonus Challenge (Riddle / Trivia / Simon)", topMarginDp = 8) {
                 val type = bonusCycle[nextBonusIndex % bonusCycle.size]
                 nextBonusIndex++
                 val intent = Intent(this, QuestPreviewActivity::class.java).apply {
@@ -233,7 +246,7 @@ class MainActivity : AppCompatActivity() {
         )
 
         actionsCol.addView(
-            createMenuButton("🔒  Re-lock TV for Today (Reset Today)", topMarginDp = 10) {
+            createMenuButton("🔒  Re-lock TV for Today (Reset Today)", topMarginDp = 8) {
                 val today = LocalDate.now()
                 tracker.relockToday(today)
                 refreshStatus()
@@ -241,14 +254,14 @@ class MainActivity : AppCompatActivity() {
             }
         )
 
-        soundButton = createMenuButton("🔊  Sound Effects: ON", topMarginDp = 10) {
+        soundButton = createMenuButton("🔊  Sound Effects: ON", topMarginDp = 8) {
             storage.isSoundEnabled = !storage.isSoundEnabled
             refreshStatus()
         }
         actionsCol.addView(soundButton)
 
         actionsCol.addView(
-            createMenuButton("☁  Sync Parent Settings Now", topMarginDp = 10) {
+            createMenuButton("☁  Sync Parent Settings Now", topMarginDp = 8) {
                 syncStatusLine.text = "☁  Syncing with Parent Admin..."
                 remoteStore.syncAsync(storage) { result ->
                     val today = LocalDate.now()
@@ -314,6 +327,7 @@ class MainActivity : AppCompatActivity() {
             ChallengeType.RIDDLE -> "Riddle Vault"
             ChallengeType.TRIVIA -> "Brainy Trivia"
             ChallengeType.SIMON_SAYS -> "D-Pad Simon Says"
+            ChallengeType.GONZO -> "Gonzo TV Quest (Special)"
         }
         val seenCount = storage.loadSeenIds().size
         val bankSize = ContentBank.allQuestions.size + cfg.customQuestions.size
@@ -366,12 +380,12 @@ class MainActivity : AppCompatActivity() {
         return Button(this).apply {
             text = label
             isAllCaps = false
-            textSize = 17f
+            textSize = 16f
             setTypeface(null, Typeface.BOLD)
             setTextColor(Color.parseColor("#F8FAFC"))
             gravity = Gravity.CENTER_VERTICAL or Gravity.START
-            setPadding(dp(22), dp(10), dp(22), dp(10))
-            minHeight = dp(50)
+            setPadding(dp(20), dp(8), dp(20), dp(8))
+            minHeight = dp(42)
             isFocusable = true
             isFocusableInTouchMode = false
             background = UiHelpers.focusableButtonBackground(

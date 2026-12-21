@@ -11,8 +11,10 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
 import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import com.tvquest.screensaver.R
 import com.tvquest.screensaver.audio.SoundEffects
 import com.tvquest.screensaver.data.RemoteConfigStore
 import com.tvquest.screensaver.data.SharedPrefsUnlockStorage
@@ -209,6 +211,15 @@ class QuestController(
                 today = today
             )
             is DailyChallenge.SimonChallenge -> showSimonSays(challenge, today)
+            is DailyChallenge.GonzoChallenge -> startQuizSession(
+                type = ChallengeType.GONZO,
+                pinnedFirst = if (activeConfig.activeOverrideFor(today)?.forceQuestionId?.isNotEmpty() == true) {
+                    challenge.question
+                } else {
+                    null
+                },
+                today = today
+            )
         }
     }
 
@@ -218,8 +229,16 @@ class QuestController(
         today: LocalDate
     ) {
         val pool = DailyChallengeSelector.activePoolFor(type, activeConfig)
-        val count = activeConfig.questionsPerSession.coerceIn(1, pool.size.coerceAtLeast(1))
-        val required = activeConfig.requiredCorrect.coerceIn(1, count)
+        val count = if (type == ChallengeType.GONZO) {
+            minOf(6, pool.size.coerceAtLeast(1))
+        } else {
+            activeConfig.questionsPerSession.coerceIn(1, pool.size.coerceAtLeast(1))
+        }
+        val required = if (type == ChallengeType.GONZO) {
+            minOf(4, count)
+        } else {
+            activeConfig.requiredCorrect.coerceIn(1, count)
+        }
         val batch = historyTracker.pickUnseenBatch(
             pool = pool,
             count = count,
@@ -229,6 +248,18 @@ class QuestController(
         val session = QuizSessionEngine(questions = batch, requiredCorrect = required)
         activeQuizSession = session
         showMultipleChoice(session, today)
+    }
+
+    private fun resolveGonzoDrawable(imageKey: String): Int? = when (imageKey) {
+        "gonzo_basic" -> R.drawable.gonzo_basic
+        "gonzo_gunzo" -> R.drawable.gonzo_gunzo
+        "gonzo_balls" -> R.drawable.gonzo_balls
+        "gonzo_butt" -> R.drawable.gonzo_butt
+        "gonzo_lazy" -> R.drawable.gonzo_lazy
+        "gonzo_gaming" -> R.drawable.gonzo_gaming
+        "gonzo_mrbeast" -> R.drawable.gonzo_mrbeast
+        "gonzo_67" -> R.drawable.gonzo_67
+        else -> null
     }
 
     // -------------------------------------------------------------------------
@@ -293,12 +324,17 @@ class QuestController(
         contentContainer.removeAllViews()
 
         val question = session.currentQuestion
-        val isRiddle = question.type == ChallengeType.RIDDLE
-        val accentColor = if (isRiddle) Color.parseColor("#38BDF8") else Color.parseColor("#A78BFA")
-        val badgeTitle = if (isRiddle) {
-            "RIDDLE VAULT · ${question.category.uppercase(Locale.US)}"
-        } else {
-            "BRAINY TRIVIA · ${question.category.uppercase(Locale.US)}"
+        val accentColor = when (question.type) {
+            ChallengeType.RIDDLE -> Color.parseColor("#38BDF8")
+            ChallengeType.TRIVIA -> Color.parseColor("#A78BFA")
+            ChallengeType.GONZO -> Color.parseColor("#F472B6")
+            ChallengeType.SIMON_SAYS -> Color.parseColor("#34D399")
+        }
+        val badgeTitle = when (question.type) {
+            ChallengeType.RIDDLE -> "RIDDLE VAULT · ${question.category.uppercase(Locale.US)}"
+            ChallengeType.TRIVIA -> "BRAINY TRIVIA · ${question.category.uppercase(Locale.US)}"
+            ChallengeType.GONZO -> "EPIC GONZO QUEST · ${question.category.uppercase(Locale.US)}"
+            ChallengeType.SIMON_SAYS -> "D-PAD SIMON SAYS"
         }
 
         val page = LinearLayout(context).apply {
@@ -313,15 +349,17 @@ class QuestController(
 
         page.addView(buildHeader(badgeTitle, accentColor, today))
 
-        // Prompt Card
+        val drawableRes = resolveGonzoDrawable(question.imageKey)
+
+        // Prompt Card (with side-by-side cartoon art when imageKey is present)
         val promptCard = LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
+            orientation = if (drawableRes != null) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
             gravity = Gravity.CENTER
-            setPadding(dp(28), dp(14), dp(28), dp(14))
+            setPadding(dp(24), dp(12), dp(24), dp(12))
             background = UiHelpers.roundedBox(
                 context,
                 fillColor = Color.parseColor("#131D38"),
-                strokeColor = Color.parseColor("#2A3E70"),
+                strokeColor = if (question.type == ChallengeType.GONZO) Color.parseColor("#F472B6") else Color.parseColor("#2A3E70"),
                 strokeWidthDp = 2,
                 radiusDp = 20
             )
@@ -329,7 +367,7 @@ class QuestController(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply {
-                topMargin = dp(12)
+                topMargin = dp(10)
             }
         }
 
@@ -352,16 +390,15 @@ class QuestController(
             setTextColor(accentColor)
             textSize = 14f
             setTypeface(null, Typeface.BOLD)
-            gravity = Gravity.CENTER
+            gravity = if (drawableRes != null) Gravity.START else Gravity.CENTER
         }
-        promptCard.addView(subtitle)
 
         val promptText = TextView(context).apply {
             text = question.prompt
             setTextColor(Color.parseColor("#F8FAFC"))
-            textSize = 23f
+            textSize = if (drawableRes != null) 28f else 23f
             setTypeface(null, Typeface.BOLD)
-            gravity = Gravity.CENTER
+            gravity = if (drawableRes != null) Gravity.START else Gravity.CENTER
             setLineSpacing(dp(2).toFloat(), 1.04f)
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
@@ -370,7 +407,44 @@ class QuestController(
                 topMargin = dp(6)
             }
         }
-        promptCard.addView(promptText)
+
+        if (drawableRes != null) {
+            val imgFrame = FrameLayout(context).apply {
+                setPadding(dp(3), dp(3), dp(3), dp(3))
+                background = UiHelpers.roundedBox(
+                    context,
+                    fillColor = Color.parseColor("#0B1226"),
+                    strokeColor = Color.parseColor("#FBBF24"),
+                    strokeWidthDp = 3,
+                    radiusDp = 18
+                )
+                layoutParams = LinearLayout.LayoutParams(dp(156), dp(156)).apply {
+                    marginEnd = dp(24)
+                }
+            }
+            val artView = ImageView(context).apply {
+                setImageResource(drawableRes)
+                scaleType = ImageView.ScaleType.CENTER_CROP
+                layoutParams = FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT,
+                    FrameLayout.LayoutParams.MATCH_PARENT
+                )
+            }
+            imgFrame.addView(artView)
+            promptCard.addView(imgFrame)
+
+            val textCol = LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER_VERTICAL
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            }
+            textCol.addView(subtitle)
+            textCol.addView(promptText)
+            promptCard.addView(textCol)
+        } else {
+            promptCard.addView(subtitle)
+            promptCard.addView(promptText)
+        }
         page.addView(promptCard)
 
         // Feedback / Hint Banner (shown briefly after answering)

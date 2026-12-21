@@ -14,7 +14,11 @@ Interactive Android TV screensaver ("TV Quest") for Nvidia Shield TV (Android 11
   - Wired Shield TV async remote config sync (`RemoteConfigStore` -> `/api/tv-config` with bearer token, 3.5s timeout, `SharedPreferences` cache, honest offline fallback).
   - Added dual-auth `/mcp` endpoint (PBKDF2-SHA256 static bearer token + OAuth 2.1 with PKCE S256, DCR, least-privilege scopes `tvquest:read`/`tvquest:write`, `aud` binding, rotating refresh tokens) and 7 MCP tools (`get_config`, `list_questions`, `set_override`, `update_settings`, `toggle_question`, `add_custom_question`, `delete_custom_question`).
   - Deployed scheduled Cloudflare Workers AI generator (`tv-quest-question-generator`, weekly cron `0 9 * * 0`, `@cf/meta/llama-3.1-8b-instruct`) appending deduplicated age 7–10 questions into `TV_QUEST_CONFIG`.
-- **Tests:** 24/24 Android JUnit tests passing + 4/4 MCP/OAuth 2.1 Node tests passing.
+- **Gonzo TV Quest (Special) & Parent Portal Gonzo Support (2026-12-21):**
+  - Added 8 cartoon Gonzo character illustrations (`res/drawable-nodpi/gonzo_*` and `web/public/gonzo/`) + 10 built-in Epic Gonzo questions (`GonzoBank.kt`: 8 "Which Gonzo is this?" picture rounds + 2 Epic-tier lore questions).
+  - Added **"🌟 Gonzo TV Quest (Special)"** button to `MainActivity`, side-by-side cartoon picture card in `QuestController` (6-question special session, 4/6 to win, 540dp-safe layout), and `ChallengeType.GONZO` + `imageKey` support in `QuestConfig` / `DailyChallengeSelector`.
+  - Updated Cloudflare Pages Parent Admin (`web/`) and MCP server (`web/public/mcp.js`) with a **`+ New Gonzo Question`** creator, live Gonzo character picture picker, `🌟 Gonzo Special` bank tab with thumbnails, and `GONZO` override/MCP tool support.
+- **Tests:** 26/26 Android JUnit tests passing + 4/4 MCP/OAuth 2.1 Node tests passing.
 
 ## Where work picks up next
 
@@ -44,6 +48,7 @@ Interactive Android TV screensaver ("TV Quest") for Nvidia Shield TV (Android 11
 - `app/src/main/java/com/tvquest/screensaver/engine/`:
   - `ChallengeModels.kt` — `ChallengeType`, `DpadDirection`, `MultipleChoiceQuestion`, `DailyChallenge`.
   - `ContentBank.kt` & `ContentBankExtra.kt` — 180 curated age 7–10 items (90 riddles with hints, 90 trivia questions with fun facts).
+  - `GonzoBank.kt` — 10 built-in Epic Gonzo Special questions (8 picture rounds + 2 Epic-tier lore questions) paired with `res/drawable-nodpi/gonzo_*`.
   - `QuestConfig.kt` — Parent remote config & daily override models + JSON parser.
   - `QuestionHistoryTracker.kt` — Persistent seen-question history tracker ensuring zero repeats until a pool is exhausted.
   - `QuizSessionEngine.kt` — Configurable multi-question unlock session engine (default 4 of 5 correct to unlock).

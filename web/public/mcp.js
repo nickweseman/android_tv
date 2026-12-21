@@ -31,7 +31,7 @@ const TOOL_DEFINITIONS = [
     inputSchema: {
       type: "object",
       properties: {
-        type: { type: "string", enum: ["ALL", "RIDDLE", "TRIVIA", "CUSTOM"] },
+        type: { type: "string", enum: ["ALL", "RIDDLE", "TRIVIA", "GONZO", "CUSTOM"] },
         query: { type: "string", description: "Optional search substring" },
         limit: { type: "integer", minimum: 1, maximum: 200, default: 25 },
       },
@@ -47,7 +47,7 @@ const TOOL_DEFINITIONS = [
       properties: {
         mode: { type: "string", enum: ["none", "unlock_today", "lock_today", "force_challenge"] },
         date: { type: "string", description: "Local YYYY-MM-DD date (defaults to America/Chicago today)" },
-        forceType: { type: "string", enum: ["", "RIDDLE", "TRIVIA", "SIMON_SAYS"] },
+        forceType: { type: "string", enum: ["", "RIDDLE", "TRIVIA", "SIMON_SAYS", "GONZO"] },
         forceQuestionId: { type: "string", description: "Optional specific question ID when forcing a riddle/trivia" },
       },
       required: ["mode"],
@@ -87,17 +87,21 @@ const TOOL_DEFINITIONS = [
   },
   {
     name: "add_custom_question",
-    description: "Add a custom parent-authored riddle or trivia question with 4 choices.",
+    description: "Add a custom parent-authored riddle, trivia, or Gonzo Special question with 4 choices.",
     inputSchema: {
       type: "object",
       properties: {
-        type: { type: "string", enum: ["RIDDLE", "TRIVIA"] },
+        type: { type: "string", enum: ["RIDDLE", "TRIVIA", "GONZO"] },
         category: { type: "string" },
         prompt: { type: "string" },
         choices: { type: "array", items: { type: "string" }, minItems: 4, maxItems: 4 },
         correctIndex: { type: "integer", minimum: 0, maximum: 3 },
         hint: { type: "string" },
         funFact: { type: "string" },
+        imageKey: {
+          type: "string",
+          enum: ["", "gonzo_basic", "gonzo_gunzo", "gonzo_balls", "gonzo_butt", "gonzo_lazy", "gonzo_gaming", "gonzo_mrbeast", "gonzo_67"],
+        },
       },
       required: ["type", "prompt", "choices", "correctIndex"],
       additionalProperties: false,
@@ -777,6 +781,7 @@ async function executeMcpTool(name, args, auth, deps) {
     ].filter((q) => {
       if (filterType === "RIDDLE" && q.type !== "RIDDLE") return false;
       if (filterType === "TRIVIA" && q.type !== "TRIVIA") return false;
+      if (filterType === "GONZO" && q.type !== "GONZO") return false;
       if (filterType === "CUSTOM" && !q.isCustom) return false;
       if (query) {
         const hay = `${q.id} ${q.category} ${q.prompt} ${(q.choices || []).join(" ")}`.toLowerCase();
@@ -844,15 +849,18 @@ async function executeMcpTool(name, args, auth, deps) {
   if (name === "add_custom_question") {
     const next = structuredClone(cfg);
     const id = "c" + Date.now().toString(36);
+    const rawType = String(args?.type || "RIDDLE").toUpperCase();
+    const qType = rawType === "TRIVIA" ? "TRIVIA" : rawType === "GONZO" ? "GONZO" : "RIDDLE";
     const q = {
       id,
-      type: args?.type === "TRIVIA" ? "TRIVIA" : "RIDDLE",
-      category: String(args?.category || "Parent Pick"),
+      type: qType,
+      category: String(args?.category || (qType === "GONZO" ? "Epic Gonzos" : "Parent Pick")),
       prompt: String(args?.prompt || "").trim(),
       choices: Array.isArray(args?.choices) ? args.choices.map((c) => String(c).trim()) : [],
       correctIndex: Number(args?.correctIndex ?? 0),
       hint: String(args?.hint || "Think carefully!"),
       funFact: String(args?.funFact || "Great job solving this custom quest!"),
+      imageKey: String(args?.imageKey || "").trim(),
       enabled: true,
     };
     if (!q.prompt || q.choices.length !== 4 || q.choices.some((c) => !c) || q.correctIndex < 0 || q.correctIndex > 3) {

@@ -13,24 +13,25 @@ object DailyChallengeSelector {
         val epochDay = date.toEpochDay()
         val riddles = activeRiddles(config)
         val trivia = activeTrivia(config)
+        val gonzos = activeGonzos(config)
 
         // Check if parent forced a specific challenge for today
         val activeOverride = config.activeOverrideFor(date)
         if (activeOverride != null && activeOverride.mode == OverrideMode.FORCE_CHALLENGE) {
             if (activeOverride.forceQuestionId.isNotEmpty()) {
-                val allAvailable = (config.customQuestions + ContentBank.allQuestions)
+                val allAvailable = (config.customQuestions + ContentBank.allQuestions + GonzoBank.questions)
                 val exact = allAvailable.firstOrNull { it.id == activeOverride.forceQuestionId }
                 if (exact != null) {
-                    return if (exact.type == ChallengeType.TRIVIA) {
-                        DailyChallenge.TriviaChallenge(exact)
-                    } else {
-                        DailyChallenge.RiddleChallenge(exact)
+                    return when (exact.type) {
+                        ChallengeType.TRIVIA -> DailyChallenge.TriviaChallenge(exact)
+                        ChallengeType.GONZO -> DailyChallenge.GonzoChallenge(exact)
+                        else -> DailyChallenge.RiddleChallenge(exact)
                     }
                 }
             }
             val forcedType = activeOverride.forceType
             if (forcedType != null) {
-                return buildChallengeForType(forcedType, epochDay, riddles, trivia, config.simonRoundLengths)
+                return buildChallengeForType(forcedType, epochDay, riddles, trivia, gonzos, config.simonRoundLengths)
             }
         }
 
@@ -39,7 +40,7 @@ object DailyChallengeSelector {
         val cycle = Math.floorDiv(epochDay, enabledTypes.size.toLong())
         val chosenType = enabledTypes[slot]
 
-        return buildChallengeForType(chosenType, cycle, riddles, trivia, config.simonRoundLengths, epochDay)
+        return buildChallengeForType(chosenType, cycle, riddles, trivia, gonzos, config.simonRoundLengths, epochDay)
     }
 
     fun selectBonus(
@@ -52,9 +53,11 @@ object DailyChallengeSelector {
         val type = preferredType ?: enabledTypes[rng.nextInt(enabledTypes.size)]
         val riddles = activeRiddles(config)
         val trivia = activeTrivia(config)
+        val gonzos = activeGonzos(config)
         return when (type) {
             ChallengeType.RIDDLE -> DailyChallenge.RiddleChallenge(riddles[rng.nextInt(riddles.size)])
             ChallengeType.TRIVIA -> DailyChallenge.TriviaChallenge(trivia[rng.nextInt(trivia.size)])
+            ChallengeType.GONZO -> DailyChallenge.GonzoChallenge(gonzos[rng.nextInt(gonzos.size)])
             ChallengeType.SIMON_SAYS -> DailyChallenge.SimonChallenge(
                 seed = seed,
                 rounds = generateSimonRounds(seed, config.simonRoundLengths)
@@ -89,6 +92,7 @@ object DailyChallengeSelector {
         return when (type) {
             ChallengeType.RIDDLE -> activeRiddles(config)
             ChallengeType.TRIVIA -> activeTrivia(config)
+            ChallengeType.GONZO -> activeGonzos(config)
             ChallengeType.SIMON_SAYS -> emptyList()
         }
     }
@@ -105,11 +109,18 @@ object DailyChallengeSelector {
         return filtered.ifEmpty { ContentBank.trivia }
     }
 
+    private fun activeGonzos(config: QuestConfig): List<MultipleChoiceQuestion> {
+        val filtered = GonzoBank.questions.filter { it.id !in config.disabledQuestionIds } +
+            config.customQuestions.filter { it.type == ChallengeType.GONZO }
+        return filtered.ifEmpty { GonzoBank.questions }
+    }
+
     private fun buildChallengeForType(
         type: ChallengeType,
         cycleIndex: Long,
         riddles: List<MultipleChoiceQuestion>,
         trivia: List<MultipleChoiceQuestion>,
+        gonzos: List<MultipleChoiceQuestion>,
         simonLengths: List<Int>,
         epochDayForSeed: Long = cycleIndex
     ): DailyChallenge {
@@ -121,6 +132,10 @@ object DailyChallengeSelector {
             ChallengeType.TRIVIA -> {
                 val index = Math.floorMod(cycleIndex, trivia.size.toLong()).toInt()
                 DailyChallenge.TriviaChallenge(trivia[index])
+            }
+            ChallengeType.GONZO -> {
+                val index = Math.floorMod(cycleIndex, gonzos.size.toLong()).toInt()
+                DailyChallenge.GonzoChallenge(gonzos[index])
             }
             ChallengeType.SIMON_SAYS -> {
                 val seed = epochDayForSeed * 31_337L + 7_919L
