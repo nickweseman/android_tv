@@ -4,16 +4,24 @@ Interactive Android TV screensaver ("TV Quest") for Nvidia Shield TV (Android 11
 
 ## Status (as of 2026-12-21)
 
-- **Phase 0 (Repo & Android Toolchain Setup):** Complete (commit `6f8ff3e`). Portable Temurin JDK 17 (`17.0.21.1`) and Android SDK (`platform-tools` / `adb` 37.0.3, `platforms;android-34`, `build-tools;34.0.0`) installed under `%LOCALAPPDATA%\Android\`; Shield TV ADB Wi-Fi connection verified (`SHIELD Android TV`, Android 11 / API 30).
-- **Phase 1 (Core Game Engine & Content Bank):** Complete (commit `476902c`). Gradle 8.7 / AGP 8.5.2 / Kotlin 1.9.24 Android project scaffolded (`minSdk = 26`, `compileSdk = 34`, `targetSdk = 34`), initial engine & unit test suite.
-- **Phase 2 (Android TV UI & Interactive `DreamService`):** Complete (commit `56803b0`). 10-foot dark living-room UI, interactive `TvQuestDreamService`, `QuestPreviewActivity`, and Companion TV Launcher/Settings (`MainActivity` with `Build <sha>` footer).
+- **Phase 0 (Repo & Android Toolchain Setup):** Complete (`6f8ff3e`). Portable Temurin JDK 17 (`17.0.21.1`) and Android SDK (`platform-tools` / `adb` 37.0.3, `platforms;android-34`, `build-tools;34.0.0`) installed under `%LOCALAPPDATA%\Android\`; Shield TV ADB Wi-Fi connection verified (`SHIELD Android TV`, Android 11 / API 30).
+- **Phase 1 (Core Game Engine & Content Bank):** Complete (`476902c`). Gradle 8.7 / AGP 8.5.2 / Kotlin 1.9.24 Android project scaffolded (`minSdk = 26`, `compileSdk = 34`, `targetSdk = 34`), pure-Kotlin engine & unit tests.
+- **Phase 2 (Android TV UI & Interactive `DreamService`):** Complete (`56803b0`). 10-foot dark living-room UI, interactive `TvQuestDreamService`, `QuestPreviewActivity`, and Companion TV Launcher/Settings (`MainActivity` with `Build <sha>` footer).
 - **Phase 3 (Shield TV Sideload & Real-Device Verification):** Complete — verified live on Nvidia Shield TV (Android 11 / API 30); fixed 540dp TV vertical clipping on long 3-line riddles (`r03`).
-- **Phase 4 (Parent Admin Web App, 4-of-5 Quiz, 180-Question Bank, Remote Sync, Dual-Auth MCP & AI Generator Worker):** Complete — expanded built-in bank to 180 curated age 7–10 items (90 riddles + 90 trivia), added persistent seen-question history (`QuestionHistoryTracker`), upgraded Riddle/Trivia unlock to 4-of-5 correct (`QuizSessionEngine`, configurable), built and deployed Cloudflare Pages Parent Admin (`web/`) on the custom domain with KV (`TV_QUEST_CONFIG`), Cloudflare Access (`Nick only` PIN on `/` + `/oauth/authorize`, `AI bypass` on `/api/tv-config`, `/mcp`, and OAuth machine endpoints), dual-auth `/mcp` (PBKDF2-SHA256 static bearer token + OAuth 2.1 with PKCE S256, DCR, least-privilege scopes `tvquest:read`/`tvquest:write`, `aud` binding, and rotating refresh tokens), Shield TV async remote config sync (`RemoteConfigStore`), and scheduled Cloudflare Workers AI generator (`tv-quest-question-generator`, weekly cron `0 9 * * 0`) so fresh age 7–10 questions never run out.
-- **Tests:** 24/24 Android JUnit tests passing (`./gradlew.bat testDebugUnitTest assembleDebug`) + 4/4 MCP/OAuth 2.1 Node tests passing (`node --test web/test/mcp.test.mjs`).
+- **Phase 4 (Parent Admin Web App, 4-of-5 Quiz, 180-Question Bank, Remote Sync, Dual-Auth MCP & AI Generator Worker):** Complete (`5ef5857`, `34c214c`).
+  - Expanded built-in bank to 180 curated age 7–10 items (90 riddles + 90 trivia), added persistent seen-question history (`QuestionHistoryTracker`), and upgraded Riddle/Trivia unlock to 4-of-5 correct (`QuizSessionEngine`, configurable).
+  - Built and deployed Cloudflare Pages Parent Admin (`android-parent`, `web/`) on the custom domain with KV (`TV_QUEST_CONFIG`) and `Build <7-char sha>` footer.
+  - Wired Shield TV async remote config sync (`RemoteConfigStore` -> `/api/tv-config` with bearer token, 3.5s timeout, `SharedPreferences` cache, honest offline fallback).
+  - Added dual-auth `/mcp` endpoint (PBKDF2-SHA256 static bearer token + OAuth 2.1 with PKCE S256, DCR, least-privilege scopes `tvquest:read`/`tvquest:write`, `aud` binding, rotating refresh tokens) and 7 MCP tools (`get_config`, `list_questions`, `set_override`, `update_settings`, `toggle_question`, `add_custom_question`, `delete_custom_question`).
+  - Deployed scheduled Cloudflare Workers AI generator (`tv-quest-question-generator`, weekly cron `0 9 * * 0`, `@cf/meta/llama-3.1-8b-instruct`) appending deduplicated age 7–10 questions into `TV_QUEST_CONFIG`.
+- **Tests:** 24/24 Android JUnit tests passing + 4/4 MCP/OAuth 2.1 Node tests passing.
 
 ## Where work picks up next
 
-All 4 planned phases plus the dual-auth MCP endpoint and scheduled Workers AI question generator are complete and deployed. Ready for live verification in Edge/iPad and Gemini/Claude MCP clients (untested in Gemini until confirmed).
+All 4 planned phases plus the dual-auth MCP endpoint and scheduled Workers AI question generator are complete, committed, and deployed. Remaining live-device/client verification before sign-off:
+1. **Parent Admin UI (Edge / iPad Safari):** Open the custom domain, confirm Cloudflare Access PIN prompt, verify settings/curated questions/daily override controls and `Build <sha>` footer.
+2. **Shield TV Phase 4 verification:** Sideload the latest debug APK (with `tv.sync.url` and `tv.sync.token` in local gitignored `local.properties`), trigger a remote override or setting change from Parent Admin, and confirm the Shield TV picks it up on wake/preview (plus 4-of-5 quiz flow).
+3. **MCP clients:** Test static bearer token in Claude/Codex-style clients and OAuth 2.1 flow in Gemini (untested in Gemini until confirmed).
 
 ## Layout
 
@@ -45,10 +53,25 @@ All 4 planned phases plus the dual-auth MCP endpoint and scheduled Workers AI qu
 - `web/` — Cloudflare Pages Parent Admin web app + dual-auth MCP server (`web/build.mjs`, `web/mint-mcp-token.mjs`, `web/public/index.html`, `web/public/_worker.js`, `web/public/mcp.js`, `web/public/catalog.json`, `web/test/mcp.test.mjs`).
 - `workers/question-generator/` — Scheduled Cloudflare Worker (`tv-quest-question-generator`, weekly cron `0 9 * * 0`) using Workers AI (`@cf/meta/llama-3.1-8b-instruct`) to append deduplicated age 7–10 riddles & trivia into `TV_QUEST_CONFIG` KV.
 
-## MCP Auth & Instant OAuth Revocation
+## Deployment, Cloudflare & MCP Operations
 
-- **Mint/rotate static bearer token:** Run `node web/mint-mcp-token.mjs` (copies raw token to Windows clipboard without printing it and outputs `MCP_BEARER_HASH=pbkdf2$...` for Cloudflare Pages secrets).
+- **Cloudflare Pages (`android-parent`):** Auto-deploys from `master` (build command: `node web/build.mjs`, output dir: `web/dist`, KV binding: `TV_QUEST_CONFIG`, custom domain attached).
+  - Required Pages secrets: `TV_API_TOKEN` (shared with Shield TV `tv.sync.token`), `MCP_BEARER_HASH` (PBKDF2-SHA256 hash), `MCP_JWT_SECRET` (HMAC signing key for OAuth 2.1 tokens).
+- **Cloudflare Access layout on the custom domain:**
+  1. Whole host (blank path): owner-only One-time PIN policy (covers `/`, `/api/config`, `/oauth/authorize`).
+  2. `/api/tv-config` and `/mcp`: AI bypass policy (gated by server-side bearer/OAuth auth).
+  3. OAuth machine endpoints (`/.well-known/oauth-*`, `/oauth/token`, `/oauth/register`): AI bypass policy.
+- **Scheduled Worker (`tv-quest-question-generator`):** Configured in `workers/question-generator/wrangler.jsonc` (`0 9 * * 0`, Workers AI binding `AI`, KV binding `TV_QUEST_CONFIG`).
+- **Mint/rotate static MCP bearer token:** Run `node web/mint-mcp-token.mjs` (copies raw token to Windows clipboard without printing it and outputs `MCP_BEARER_HASH=pbkdf2$...` for Cloudflare Pages secrets).
 - **Instant OAuth revocation (without affecting static bearer token):** Rotate `MCP_JWT_SECRET` in Cloudflare Pages secrets for `android-parent` and/or delete `oauth:*` keys from KV namespace `TV_QUEST_CONFIG`. All OAuth access and refresh tokens are invalidated immediately while the static bearer token continues working unchanged.
+- **Build / test / sideload commands (PowerShell 5.1):**
+  - Android tests & debug APK:
+    `$env:JAVA_HOME = "$env:LOCALAPPDATA\Android\jdk-17"; $env:TV_QUEST_BUILD_DIR = "$env:LOCALAPPDATA\Android\builds\tv_quest"; .\gradlew.bat testDebugUnitTest assembleDebug`
+  - Sideload APK to Shield TV:
+    `& "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" connect <shield-ip>:5555; & "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" install -r "$env:LOCALAPPDATA\Android\builds\tv_quest\app\outputs\apk\debug\app-debug.apk"`
+  - Web build & MCP tests:
+    `node web/build.mjs; node --test web/test/mcp.test.mjs`
+- **Gitignored `local.properties` keys:** `sdk.dir` (Android SDK path), `tv.sync.url` (custom domain `/api/tv-config` URL), and `tv.sync.token` (matching `TV_API_TOKEN`). Without the `tv.sync.*` keys, the APK builds and runs in offline-only mode.
 
 ## Rules (do not regress)
 
@@ -78,4 +101,4 @@ All 4 planned phases plus the dual-auth MCP endpoint and scheduled Workers AI qu
 
 ## History
 
-- **2026-12-21:** Project initialized and plan approved.
+- **2026-12-21:** Project initialized and plan approved (`6f8ff3e`). Completed Phases 1–4 (`476902c`, `56803b0`, `5ef5857`) plus dual-auth MCP/OAuth 2.1 endpoint and scheduled Workers AI question generator (`34c214c`). Verified Phase 3 live on Shield TV (fixed 540dp vertical clipping on long 3-line riddles).
