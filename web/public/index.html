@@ -862,13 +862,21 @@
       try {
         const res = await fetch("/api/generate-gonzo", {
           method: "POST",
+          credentials: "same-origin",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ name, details }),
         });
-        const data = await res.json();
+        const rawText = await res.text();
+        let data = {};
+        try {
+          data = rawText ? JSON.parse(rawText) : {};
+        } catch {
+          data = { error: "HTTP " + res.status + ": " + rawText.slice(0, 140).replace(/\s+/g, " ") };
+        }
         if (!res.ok || !data.imageKey) {
-          showToast(data.error || "Generation failed (" + res.status + ")", true);
-          status.textContent = data.error || "Generation failed.";
+          const errMsg = data.error || "Generation failed (HTTP " + res.status + ")";
+          showToast(errMsg, true);
+          status.textContent = errMsg;
           btn.textContent = "✨ Try Again";
           return;
         }
@@ -878,8 +886,9 @@
         btn.textContent = "🔄 Regenerate";
         showToast("Generated " + name + "!");
       } catch (err) {
-        showToast("Network error generating Gonzo", true);
-        status.textContent = "Network error.";
+        const errMsg = String(err?.message || err);
+        showToast("Generate error: " + errMsg, true);
+        status.textContent = "Error: " + errMsg;
         btn.textContent = "✨ Try Again";
       } finally {
         btn.disabled = false;

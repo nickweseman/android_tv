@@ -197,78 +197,82 @@ async function serveGeneratedGonzoImage(env, imageKey) {
 }
 
 async function handleGenerateGonzo(request, env) {
-  if (request.method !== "POST") {
-    return jsonResponse({ error: "Method not allowed" }, 405);
-  }
-  if (!env.AI) {
-    return jsonResponse(
-      { error: "Workers AI binding (AI) is not attached to this Cloudflare Pages project yet." },
-      503
-    );
-  }
-  if (!env.TV_QUEST_CONFIG) {
-    return jsonResponse({ error: "KV storage (TV_QUEST_CONFIG) is not configured." }, 503);
-  }
-
-  let body;
   try {
-    body = await request.json();
-  } catch {
-    return jsonResponse({ error: "Invalid JSON body" }, 400);
-  }
+    if (request.method !== "POST") {
+      return jsonResponse({ error: "Method not allowed" }, 405);
+    }
+    if (!env.AI || typeof env.AI.run !== "function") {
+      return jsonResponse(
+        { error: "Workers AI binding (AI) is not attached to this Cloudflare Pages project yet." },
+        503
+      );
+    }
+    if (!env.TV_QUEST_CONFIG) {
+      return jsonResponse({ error: "KV storage (TV_QUEST_CONFIG) is not configured." }, 503);
+    }
 
-  const name = String(body?.name || "").trim().slice(0, 60);
-  const details = String(body?.details || "").trim().slice(0, 160);
-  if (!name) {
-    return jsonResponse({ error: "Character name is required" }, 400);
-  }
+    let body;
+    try {
+      body = await request.json();
+    } catch {
+      return jsonResponse({ error: "Invalid JSON body" }, 400);
+    }
 
-  const prompt =
-    `Bold 2D cel-shaded cartoon illustration of a white blocky inverted-L shaped character ` +
-    `(like a Greek capital Gamma: a tall vertical rectangular white pillar on the left and a ` +
-    `horizontal white rectangular bar extending to the right from the top-left corner), ` +
-    `styled as "${name}"${details ? `, ${details}` : ""}. ` +
-    `Thick clean black cartoon outlines, fun expressive cartoon face on the right end of the horizontal bar, ` +
-    `vibrant colors, centered in a square frame on a dark midnight-blue studio spotlight backdrop (#131D38), ` +
-    `kid-friendly Saturday-morning cartoon style, NO text, NO words, NO letters, NO name labels.`;
+    const name = String(body?.name || "").trim().slice(0, 60);
+    const details = String(body?.details || "").trim().slice(0, 160);
+    if (!name) {
+      return jsonResponse({ error: "Character name is required" }, 400);
+    }
 
-  let aiResult;
-  try {
-    aiResult = await env.AI.run("@cf/black-forest-labs/flux-1-schnell", {
-      prompt,
-      num_steps: 4,
+    const prompt =
+      `Bold 2D cel-shaded cartoon illustration of a white blocky inverted-L shaped character ` +
+      `(like a Greek capital Gamma: a tall vertical rectangular white pillar on the left and a ` +
+      `horizontal white rectangular bar extending to the right from the top-left corner), ` +
+      `styled as "${name}"${details ? `, ${details}` : ""}. ` +
+      `Thick clean black cartoon outlines, fun expressive cartoon face on the right end of the horizontal bar, ` +
+      `vibrant colors, centered in a square frame on a dark midnight-blue studio spotlight backdrop (#131D38), ` +
+      `kid-friendly Saturday-morning cartoon style, NO text, NO words, NO letters, NO name labels.`;
+
+    let aiResult;
+    try {
+      aiResult = await env.AI.run("@cf/black-forest-labs/flux-1-schnell", {
+        prompt,
+        steps: 4,
+      });
+    } catch (err) {
+      return jsonResponse({ error: "Workers AI error: " + String(err?.message || err) }, 502);
+    }
+
+    let b64 = "";
+    if (aiResult && typeof aiResult.image === "string" && aiResult.image.length > 0) {
+      b64 = aiResult.image;
+    } else if (aiResult instanceof Uint8Array) {
+      b64 = uint8ArrayToBase64(aiResult);
+    } else if (aiResult instanceof ArrayBuffer) {
+      b64 = uint8ArrayToBase64(new Uint8Array(aiResult));
+    } else if (aiResult && typeof aiResult.getReader === "function") {
+      const ab = await new Response(aiResult).arrayBuffer();
+      b64 = uint8ArrayToBase64(new Uint8Array(ab));
+    }
+
+    if (!b64) {
+      return jsonResponse({ error: "Image generator returned an empty response." }, 502);
+    }
+
+    const randBytes = new Uint8Array(3);
+    crypto.getRandomValues(randBytes);
+    const randHex = [...randBytes].map((b) => b.toString(16).padStart(2, "0")).join("");
+    const imageKey = `gen_${Date.now().toString(36)}${randHex}`;
+    await env.TV_QUEST_CONFIG.put(`gonzo_img:${imageKey}`, b64);
+
+    return jsonResponse({
+      ok: true,
+      imageKey,
+      previewUrl: `/api/gonzo-image/${imageKey}`,
     });
   } catch (err) {
-    return jsonResponse({ error: "Image generation failed: " + String(err?.message || err) }, 502);
+    return jsonResponse({ error: "Server error: " + String(err?.message || err) }, 500);
   }
-
-  let b64 = "";
-  if (aiResult && typeof aiResult.image === "string" && aiResult.image.length > 0) {
-    b64 = aiResult.image;
-  } else if (aiResult instanceof Uint8Array) {
-    b64 = uint8ArrayToBase64(aiResult);
-  } else if (aiResult instanceof ArrayBuffer) {
-    b64 = uint8ArrayToBase64(new Uint8Array(aiResult));
-  } else if (aiResult && typeof aiResult.getReader === "function") {
-    const ab = await new Response(aiResult).arrayBuffer();
-    b64 = uint8ArrayToBase64(new Uint8Array(ab));
-  }
-
-  if (!b64) {
-    return jsonResponse({ error: "Image generator returned an empty response." }, 502);
-  }
-
-  const randBytes = new Uint8Array(3);
-  crypto.getRandomValues(randBytes);
-  const randHex = [...randBytes].map((b) => b.toString(16).padStart(2, "0")).join("");
-  const imageKey = `gen_${Date.now().toString(36)}${randHex}`;
-  await env.TV_QUEST_CONFIG.put(`gonzo_img:${imageKey}`, b64);
-
-  return jsonResponse({
-    ok: true,
-    imageKey,
-    previewUrl: `/api/gonzo-image/${imageKey}`,
-  });
 }
 
 async function loadConfig(env) {
