@@ -2901,12 +2901,12 @@
     "id": "g28",
     "type": "GONZO",
     "category": "Gonzo Lore",
-    "prompt": "How many official Gonzos are there in total across all 7 rarity tiers?",
+    "prompt": "How many official Gonzos are there in total across all 8 rarity tiers?",
     "choices": [
-      "18",
-      "22",
-      "26",
-      "30"
+      "19",
+      "23",
+      "27",
+      "31"
     ],
     "correctIndex": 2,
     "imageKey": ""
@@ -3077,6 +3077,48 @@
       "Mythic"
     ],
     "correctIndex": 0,
+    "imageKey": ""
+  },
+  {
+    "id": "g41",
+    "type": "GONZO",
+    "category": "Origonzo Gonzos",
+    "prompt": "Which Gonzo is this?",
+    "choices": [
+      "Original Gonzo (OG)",
+      "Gonzo",
+      "OG",
+      "OG Gonzo"
+    ],
+    "correctIndex": 0,
+    "imageKey": ""
+  },
+  {
+    "id": "g42",
+    "type": "GONZO",
+    "category": "Gonzo Lore",
+    "prompt": "Which Gonzo rarity tier sits at the very bottom — even more common than Common Gonzos?",
+    "choices": [
+      "Rare Gonzos",
+      "Common Gonzos",
+      "Origonzo Gonzos",
+      "Epic Gonzos"
+    ],
+    "correctIndex": 2,
+    "imageKey": ""
+  },
+  {
+    "id": "g43",
+    "type": "GONZO",
+    "category": "Gonzo Lore",
+    "prompt": "Which Gonzo is the ONLY character in the Origonzo Gonzos tier?",
+    "choices": [
+      "Gonzo",
+      "Original Gonzo (OG)",
+      "Baby Gonzo",
+      "Oznog"
+    ],
+    "correctIndex": 1,
     "imageKey": ""
   }
 ]

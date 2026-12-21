@@ -127,6 +127,7 @@ const TOOL_DEFINITIONS = [
             "gonzo_rocky",
             "gonzo_evil",
             "gonzo_oznog",
+            "gonzo_origonzo",
             "gonzo_pizza",
           ],
         },

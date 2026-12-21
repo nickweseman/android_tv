@@ -8,9 +8,9 @@ import java.time.LocalDate
 class GonzoBankTest {
 
     @Test
-    fun builtInGonzoQuestionsAreValidAndCoverAllTwentyFiveOfficialImages() {
+    fun builtInGonzoQuestionsAreValidAndCoverAllTwentySixOfficialImages() {
         val questions = GonzoBank.questions
-        assertEquals(40, questions.size)
+        assertEquals(43, questions.size)
         assertEquals(questions.size, questions.map { it.id }.toSet().size)
 
         for (q in questions) {
@@ -23,14 +23,20 @@ class GonzoBankTest {
         }
 
         val usedKeys = questions.map { it.imageKey }.filter { it.isNotEmpty() }.toSet()
-        assertEquals(25, GonzoBank.IMAGE_KEYS.size)
+        assertEquals(26, GonzoBank.IMAGE_KEYS.size)
         assertEquals(GonzoBank.IMAGE_KEYS.toSet(), usedKeys)
 
         val totalQ = questions.first { it.id == "g28" }
-        assertEquals("26", totalQ.choices[totalQ.correctIndex])
+        assertEquals("27", totalQ.choices[totalQ.correctIndex])
 
         val crimsonTypeQ = questions.first { it.id == "g29" }
         assertEquals("Mythic", crimsonTypeQ.choices[crimsonTypeQ.correctIndex])
+
+        val origonzoTierQ = questions.first { it.id == "g42" }
+        assertEquals("Origonzo Gonzos", origonzoTierQ.choices[origonzoTierQ.correctIndex])
+
+        val origonzoCharQ = questions.first { it.id == "g43" }
+        assertEquals("Original Gonzo (OG)", origonzoCharQ.choices[origonzoCharQ.correctIndex])
     }
 
     @Test
@@ -67,7 +73,7 @@ class GonzoBankTest {
         assertEquals("gonzo_mrbeast", custom.imageKey)
 
         val pool = DailyChallengeSelector.activePoolFor(ChallengeType.GONZO, cfg)
-        assertEquals(41, pool.size)
+        assertEquals(44, pool.size)
         assertTrue(pool.any { it.id == "cg1" })
 
         val forced = DailyChallengeSelector.selectForDate(LocalDate.of(2026, 12, 21), cfg)

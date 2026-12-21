@@ -77,6 +77,7 @@ function mergeConfig(raw) {
     "gonzo_rocky",
     "gonzo_evil",
     "gonzo_oznog",
+    "gonzo_origonzo",
     "gonzo_pizza",
   ]);
   const isValidImageKey = (k) => builtInImageKeys.has(k) || /^gen_[a-z0-9]{6,32}$/.test(k);

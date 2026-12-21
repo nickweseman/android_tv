@@ -283,6 +283,8 @@ class QuestController(
         "gonzo_rocky" -> R.drawable.gonzo_rocky
         "gonzo_evil" -> R.drawable.gonzo_evil
         "gonzo_oznog" -> R.drawable.gonzo_oznog
+        // Origonzo Gonzos
+        "gonzo_origonzo" -> R.drawable.gonzo_origonzo
         // Fixed Pizza Gonzo (including existing custom KV image key)
         "gonzo_pizza", "gen_mxxvxh2g0a76dc" -> R.drawable.gonzo_pizza
         else -> null

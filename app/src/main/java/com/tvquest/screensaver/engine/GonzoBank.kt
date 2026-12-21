@@ -33,7 +33,9 @@ object GonzoBank {
         "gonzo_baby",
         "gonzo_rocky",
         "gonzo_evil",
-        "gonzo_oznog"
+        "gonzo_oznog",
+        // Origonzo Gonzos
+        "gonzo_origonzo"
     )
 
     val questions: List<MultipleChoiceQuestion> = listOf(
@@ -69,8 +71,8 @@ object GonzoBank {
             prompt = "Which Gonzo is this?",
             choices = listOf("MrBeast Gonzo", "Butt Gonzo", "Balls Gonzo", "Gaming Gonzo"),
             correctIndex = 2,
-            hint = "Count all the bouncing basketballs, soccer balls, and sports gear!",
-            funFact = "Game on! Balls Gonzo brings every sport to the party!",
+            hint = "Two silly cartoon spheres with a giant goofy smiley face!",
+            funFact = "Hehe! Balls Gonzo is one of the silliest Epic Gonzos!",
             imageKey = "gonzo_balls"
         ),
         MultipleChoiceQuestion(
@@ -80,7 +82,7 @@ object GonzoBank {
             prompt = "Which Gonzo is this?",
             choices = listOf("Butt Gonzo", "Lazy Gonzo", "Gunzo", "Balls Gonzo"),
             correctIndex = 0,
-            hint = "Look closely behind the bottom-left corner... and that sneaky grin!",
+            hint = "Two silly cartoon cheeks with a goofy smiley face and a little toot puff!",
             funFact = "Toot! Butt Gonzo is definitely the silliest Epic Gonzo!",
             imageKey = "gonzo_butt"
         ),
@@ -361,17 +363,17 @@ object GonzoBank {
         ),
 
         // ---------------------------------------------------------------------
-        // Rarity Order, Total Count & Type Lore Questions (g28 - g40)
+        // Rarity Order, Total Count & Type Lore Questions (g28 - g43)
         // ---------------------------------------------------------------------
         MultipleChoiceQuestion(
             id = "g28",
             type = ChallengeType.GONZO,
             category = "Gonzo Lore",
-            prompt = "How many official Gonzos are there in total across all 7 rarity tiers?",
-            choices = listOf("18", "22", "26", "30"),
+            prompt = "How many official Gonzos are there in total across all 8 rarity tiers?",
+            choices = listOf("19", "23", "27", "31"),
             correctIndex = 2,
-            hint = "Count them all: 1 God + 2 Angel + 3 Mythic + 3 Legendary + 7 Epic + 5 Rare + 5 Common!",
-            funFact = "There are 26 official Gonzos in total — from Common Gonzo all the way up to God Gonzo!"
+            hint = "Count them all: 1 God + 2 Angel + 3 Mythic + 3 Legendary + 7 Epic + 5 Rare + 5 Common + 1 Origonzo!",
+            funFact = "There are 27 official Gonzos in total — from Original Gonzo (OG) all the way up to God Gonzo!"
         ),
         MultipleChoiceQuestion(
             id = "g29",
@@ -401,7 +403,7 @@ object GonzoBank {
             choices = listOf("Angel Gonzos", "Mythic Gonzos", "Legendary Gonzos", "God Gonzos"),
             correctIndex = 3,
             hint = "There is only ONE Gonzo in this ultimate top tier!",
-            funFact = "From rarest to most common: God → Angel → Mythic → Legendary → Epic → Rare → Common!"
+            funFact = "From rarest to most common: God → Angel → Mythic → Legendary → Epic → Rare → Common → Origonzo!"
         ),
         MultipleChoiceQuestion(
             id = "g32",
@@ -490,8 +492,43 @@ object GonzoBank {
             prompt = "What type of Gonzo is Oznog?",
             choices = listOf("Common", "Rare", "Epic", "Mythic"),
             correctIndex = 0,
-            hint = "Oznog is in the starter tier with Gonzo, Baby Gonzo, Rocky Gonzo, and Evil Gonzo!",
+            hint = "Oznog is in the Common tier with Gonzo, Baby Gonzo, Rocky Gonzo, and Evil Gonzo!",
             funFact = "Oznog is a COMMON Gonzo — and its name is 'Gonzo' spelled backwards!"
+        ),
+
+        // ---------------------------------------------------------------------
+        // Origonzo Gonzos Picture & Lore Questions (g41 - g43)
+        // ---------------------------------------------------------------------
+        MultipleChoiceQuestion(
+            id = "g41",
+            type = ChallengeType.GONZO,
+            category = "Origonzo Gonzos",
+            prompt = "Which Gonzo is this?",
+            choices = listOf("Original Gonzo (OG)", "Gonzo", "OG", "OG Gonzo"),
+            correctIndex = 0,
+            hint = "It has a warm vintage cream finish, a classic smiley face, and a golden star — the one and only Origonzo!",
+            funFact = "That's Original Gonzo (OG) — the only character in the Origonzo Gonzos tier!",
+            imageKey = "gonzo_origonzo"
+        ),
+        MultipleChoiceQuestion(
+            id = "g42",
+            type = ChallengeType.GONZO,
+            category = "Gonzo Lore",
+            prompt = "Which Gonzo rarity tier sits at the very bottom — even more common than Common Gonzos?",
+            choices = listOf("Rare Gonzos", "Common Gonzos", "Origonzo Gonzos", "Epic Gonzos"),
+            correctIndex = 2,
+            hint = "Its name mixes 'Original' and 'Gonzo' — and it has just one character!",
+            funFact = "Origonzo Gonzos sit at the very bottom of the rarity chart, even more common than Common!"
+        ),
+        MultipleChoiceQuestion(
+            id = "g43",
+            type = ChallengeType.GONZO,
+            category = "Gonzo Lore",
+            prompt = "Which Gonzo is the ONLY character in the Origonzo Gonzos tier?",
+            choices = listOf("Gonzo", "Original Gonzo (OG)", "Baby Gonzo", "Oznog"),
+            correctIndex = 1,
+            hint = "It has 'Original' right in its name, plus (OG)!",
+            funFact = "Original Gonzo (OG) stands alone in the Origonzo Gonzos tier at the very bottom!"
         )
     )
 }
