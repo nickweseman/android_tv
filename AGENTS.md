@@ -32,16 +32,19 @@ Interactive Android TV screensaver ("TV Quest") for Nvidia Shield TV (Android 11
   - Fixed Simon Says chime consistency in `SoundEffects.kt`: pre-synthesized 48 kHz PCM buffers (native Android TV HDMI sample rate), instant track preemption on rapid D-pad presses (eliminating serial queue lag), and 4 distinct non-octave tones (`UP` E5, `RIGHT` C5, `DOWN` G4, `LEFT` D4).
   - Split seen/total question counters in `MainActivity.kt` (`📚 X/180 Questions Seen · 🌟 Y/43+ Gonzo Seen`) and Parent Admin `bankStats` so standard Riddles & Trivia and Gonzo Special questions are tracked separately.
   - Saved Shield TV LAN IP in gitignored `local.properties` (`shield.ip`) and sideloaded `Build 31e94be` debug APK onto Shield TV (`Success`).
-- **Tests:** 26/26 Android JUnit tests passing + 5/5 MCP/OAuth/AI-Gonzo Node tests passing.
+- **Mixed Simon Says in 5-Question Sessions (2026-12-21):**
+  - Extended `QuizSessionEngine` with `SessionItem` (`QuizQuestion` | `SimonRound`), `submitSimonResult(passed)`, and `QuizSessionEngine.buildMixedSessionItems(...)`.
+  - Wired `QuestController` so Riddle and Trivia sessions automatically mix **1 or 2 single-round D-pad Simon Says challenges** at random positions among the 5 challenges whenever `simonEnabled` is true (preserving pinned-first overrides at slot 0, using configured `simonRoundLengths` with gentle escalation, and keeping Gonzo Special sessions pure 6-question quizzes).
+  - Updated mixed-session progress bars (`Challenge X of 5 · Score: Y/5 (Need 4) · ✓ ✗ ● ○ ○`) and retry copy to seamlessly transition between multiple-choice questions and Simon Says rounds.
+- **Tests:** 29/29 Android JUnit tests passing + 5/5 MCP/OAuth/AI-Gonzo Node tests passing.
 
 ## Where work picks up next
 
-1. **Live verification of recent additions (2026-12-21, `Build 31e94be`):**
-   - **Shield TV (APK already sideloaded):** Confirm `Build 31e94be` footer and split tracker (`📚 X/180 Questions Seen · 🌟 Y/43+ Gonzo Seen`) on the main dashboard; test **"🌟 Gonzo TV Quest (Special)"** (all 27 Gonzos across 8 tiers including the new bottom **Origonzo Gonzos** tier with **Original Gonzo (OG)**, redesigned goofy smiley-face **Butt Gonzo** & **Balls Gonzo**, fixed **Pizza Gonzo**, and rarity/count/type questions); test **D-Pad Simon Says** chimes for UP/RIGHT/DOWN/LEFT tone consistency.
-   - **Parent Admin UI (Edge / iPad Safari):** Open the custom domain, confirm `Build 31e94be` (or latest) footer, confirm split `bankStats` (223 built-in catalog items), check updated Butt/Balls/Original/Pizza Gonzo thumbnails + rarity-grouped Gonzo picture picker (with `Origonzo Gonzos` below `Common Gonzos`), and verify settings/curated questions/daily override controls.
+1. **Live verification of recent additions (2026-12-21):**
+   - **Shield TV:** Confirm updated `Build <sha>` footer and split tracker (`📚 X/180 Questions Seen · 🌟 Y/43+ Gonzo Seen`); test a normal **Riddle** or **Trivia** 5-challenge session to verify **1 or 2 Simon Says rounds** appear at random positions with the shared `Challenge X of 5` score bar and proper pass/miss scoring; test **"🌟 Gonzo TV Quest (Special)"** (all 27 Gonzos across 8 tiers, pure 6-question session without Simon Says); test standalone **D-Pad Simon Says** chimes for UP/RIGHT/DOWN/LEFT tone consistency.
+   - **Parent Admin UI (Edge / iPad Safari):** Open the custom domain, confirm `Build <sha>` footer, confirm split `bankStats` (223 built-in catalog items), check updated Butt/Balls/Original/Pizza Gonzo thumbnails + rarity-grouped Gonzo picture picker (with `Origonzo Gonzos` below `Common Gonzos`), and verify settings/curated questions/daily override controls.
    - **MCP clients:** Test static bearer token in Claude/Codex-style clients and OAuth 2.1 flow in Gemini (untested in Gemini until confirmed).
 2. **Future Gonzo art:** **God Gonzo** is intentionally text-only for now so the user's son can draw him; once a drawing is ready, add it as `gonzo_god` in `drawable-nodpi/`, `web/public/gonzo/`, `GonzoBank.kt`, `QuestController.kt`, `index.html`, `_worker.js`, and `mcp.js`.
-3. **Known gap / next feature — Mix Simon Says into the 5-question session:** In the current Phase 4 4-of-5 quiz flow (`QuizSessionEngine` / `QuestController`), Simon Says never appears inside a 5-question session (it only runs when the whole day rotates to `SIMON_SAYS`). Update the 5-question session so that when Simon Says is enabled, **1 or 2 of the 5 challenges** in the session are Simon Says, placed at **random positions** among the riddle/trivia questions.
 
 ## Layout
 

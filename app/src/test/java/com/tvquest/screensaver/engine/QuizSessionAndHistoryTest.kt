@@ -62,4 +62,100 @@ class QuizSessionAndHistoryTest {
         assertEquals(5, recycled.size)
         assertEquals(5, recycled.map { it.id }.toSet().size)
     }
+
+    @Test
+    fun mixedSessionIncludesOneOrTwoSimonRoundsAtRandomPositions() {
+        val pool = ContentBank.riddles.take(20)
+        val simonCounts = mutableSetOf<Int>()
+        val simonPositions = mutableSetOf<Int>()
+
+        for (seed in 1L..60L) {
+            val items = QuizSessionEngine.buildMixedSessionItems(
+                totalCount = 5,
+                simonEnabled = true,
+                simonRoundLengths = listOf(3, 4, 5),
+                seed = seed,
+                hasPinnedFirst = false
+            ) { quizCount -> pool.take(quizCount) }
+
+            assertEquals(5, items.size)
+            val simonIndices = items.mapIndexedNotNull { idx, item ->
+                if (item is SessionItem.SimonRound) idx else null
+            }
+            assertTrue("Expected 1 or 2 Simon rounds, got ${simonIndices.size}", simonIndices.size in 1..2)
+            simonCounts.add(simonIndices.size)
+            simonPositions.addAll(simonIndices)
+
+            // Verify escalating lengths from simonRoundLengths
+            val simonItems = items.filterIsInstance<SessionItem.SimonRound>()
+            assertEquals(3, simonItems[0].sequence.size)
+            if (simonItems.size == 2) {
+                assertEquals(4, simonItems[1].sequence.size)
+            }
+        }
+
+        assertEquals("Expected both 1-Simon and 2-Simon sessions across seeds", setOf(1, 2), simonCounts)
+        assertTrue("Expected Simon rounds to appear across all 5 positions, saw $simonPositions", simonPositions.size == 5)
+    }
+
+    @Test
+    fun mixedSessionRespectsSimonDisabledAndPinnedFirst() {
+        val pool = ContentBank.trivia.take(10)
+
+        // When Simon Says is disabled, all 5 items must be quiz questions
+        val noSimon = QuizSessionEngine.buildMixedSessionItems(
+            totalCount = 5,
+            simonEnabled = false,
+            seed = 42L
+        ) { quizCount -> pool.take(quizCount) }
+        assertEquals(5, noSimon.size)
+        assertTrue(noSimon.all { it is SessionItem.QuizQuestion })
+
+        // When a first question is pinned, index 0 is never replaced by Simon Says
+        val pinned = pool.first()
+        for (seed in 1L..30L) {
+            val items = QuizSessionEngine.buildMixedSessionItems(
+                totalCount = 5,
+                simonEnabled = true,
+                seed = seed,
+                hasPinnedFirst = true
+            ) { quizCount -> pool.take(quizCount) }
+            assertEquals(5, items.size)
+            val first = items[0]
+            assertTrue("Index 0 must remain the pinned QuizQuestion", first is SessionItem.QuizQuestion && first.question.id == pinned.id)
+        }
+    }
+
+    @Test
+    fun mixedSessionEngineScoresQuizAndSimonRoundsTogether() {
+        val questions = ContentBank.riddles.take(3)
+        val items = listOf(
+            SessionItem.QuizQuestion(questions[0]),
+            SessionItem.SimonRound(listOf(DpadDirection.UP, DpadDirection.RIGHT, DpadDirection.DOWN), roundNumber = 1),
+            SessionItem.QuizQuestion(questions[1]),
+            SessionItem.QuizQuestion(questions[2]),
+            SessionItem.SimonRound(listOf(DpadDirection.LEFT, DpadDirection.UP, DpadDirection.RIGHT, DpadDirection.DOWN), roundNumber = 2)
+        )
+
+        // Pass with 4/5 (miss first Simon round, nail everything else including final Simon round)
+        val passEngine = QuizSessionEngine.fromItems(items, requiredCorrect = 4)
+        assertTrue(passEngine.hasSimonItems)
+        assertEquals(QuizSessionState.IN_PROGRESS, passEngine.submitAnswer(questions[0].correctIndex).sessionState)
+        assertEquals(QuizSessionState.IN_PROGRESS, passEngine.submitSimonResult(passed = false).sessionState)
+        assertEquals(QuizSessionState.IN_PROGRESS, passEngine.submitAnswer(questions[1].correctIndex).sessionState)
+        assertEquals(QuizSessionState.IN_PROGRESS, passEngine.submitAnswer(questions[2].correctIndex).sessionState)
+        val finalPass = passEngine.submitSimonResult(passed = true)
+        assertEquals(4, finalPass.correctCount)
+        assertEquals(QuizSessionState.PASSED, finalPass.sessionState)
+
+        // Fail with 3/5 (miss one quiz + final Simon round)
+        val failEngine = QuizSessionEngine.fromItems(items, requiredCorrect = 4)
+        failEngine.submitAnswer((questions[0].correctIndex + 1) % 4)
+        failEngine.submitSimonResult(passed = true)
+        failEngine.submitAnswer(questions[1].correctIndex)
+        failEngine.submitAnswer(questions[2].correctIndex)
+        val finalFail = failEngine.submitSimonResult(passed = false)
+        assertEquals(3, finalFail.correctCount)
+        assertEquals(QuizSessionState.FAILED_RETRY, finalFail.sessionState)
+    }
 }

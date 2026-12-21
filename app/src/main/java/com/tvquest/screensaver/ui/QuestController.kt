@@ -26,8 +26,10 @@ import com.tvquest.screensaver.engine.DpadDirection
 import com.tvquest.screensaver.engine.MultipleChoiceQuestion
 import com.tvquest.screensaver.engine.QuestConfig
 import com.tvquest.screensaver.engine.QuestionHistoryTracker
+import com.tvquest.screensaver.engine.QuizAnswerOutcome
 import com.tvquest.screensaver.engine.QuizSessionEngine
 import com.tvquest.screensaver.engine.QuizSessionState
+import com.tvquest.screensaver.engine.SessionItem
 import com.tvquest.screensaver.engine.SimonInputResult
 import com.tvquest.screensaver.engine.SimonSaysEngine
 import com.tvquest.screensaver.engine.SimonState
@@ -58,6 +60,7 @@ class QuestController(
     private val handler = Handler(Looper.getMainLooper())
     private var activeConfig: QuestConfig = remoteStore.loadCached()
     private var activeQuizSession: QuizSessionEngine? = null
+    private var activeSessionBaseType: ChallengeType = ChallengeType.RIDDLE
     private var destroyed = false
 
     private lateinit var rootFrame: FrameLayout
@@ -181,6 +184,7 @@ class QuestController(
     private fun renderDailyState(today: LocalDate) {
         handler.removeCallbacksAndMessages(null)
         starfield.clearConfetti()
+        activeQuizSession = null
         if (tracker.isUnlockedOn(today)) {
             isBonusMode = false
             showChillMode(today)
@@ -229,6 +233,7 @@ class QuestController(
         pinnedFirst: MultipleChoiceQuestion?,
         today: LocalDate
     ) {
+        activeSessionBaseType = type
         val pool = DailyChallengeSelector.activePoolFor(type, activeConfig)
         val count = if (type == ChallengeType.GONZO) {
             minOf(6, pool.size.coerceAtLeast(1))
@@ -240,15 +245,93 @@ class QuestController(
         } else {
             activeConfig.requiredCorrect.coerceIn(1, count)
         }
-        val batch = historyTracker.pickUnseenBatch(
-            pool = pool,
-            count = count,
-            seed = System.nanoTime(),
-            pinnedFirst = pinnedFirst
-        )
-        val session = QuizSessionEngine(questions = batch, requiredCorrect = required)
+        val allowSimonMix = (type == ChallengeType.RIDDLE || type == ChallengeType.TRIVIA) &&
+            activeConfig.simonEnabled
+        val seed = System.nanoTime()
+        val items = if (allowSimonMix) {
+            QuizSessionEngine.buildMixedSessionItems(
+                totalCount = count,
+                simonEnabled = true,
+                simonRoundLengths = activeConfig.simonRoundLengths,
+                seed = seed,
+                hasPinnedFirst = pinnedFirst != null
+            ) { quizCount ->
+                historyTracker.pickUnseenBatch(
+                    pool = pool,
+                    count = quizCount,
+                    seed = seed xor 0x517CC1B727220A95L,
+                    pinnedFirst = pinnedFirst
+                )
+            }
+        } else {
+            historyTracker.pickUnseenBatch(
+                pool = pool,
+                count = count,
+                seed = seed,
+                pinnedFirst = pinnedFirst
+            ).map { SessionItem.QuizQuestion(it) }
+        }
+        val session = QuizSessionEngine.fromItems(items = items, requiredCorrect = required)
         activeQuizSession = session
-        showMultipleChoice(session, today)
+        showCurrentSessionItem(session, today)
+    }
+
+    private fun showCurrentSessionItem(session: QuizSessionEngine, today: LocalDate) {
+        when (val item = session.currentItem) {
+            is SessionItem.QuizQuestion -> showMultipleChoice(session, item.question, today)
+            is SessionItem.SimonRound -> showSimonSaysInternal(
+                rounds = listOf(item.sequence),
+                today = today,
+                session = session
+            )
+        }
+    }
+
+    private fun formatSessionProgressSubtitle(session: QuizSessionEngine): String {
+        val progressSymbols = buildString {
+            for (i in 0 until session.totalQuestions) {
+                if (i > 0) append(" ")
+                append(
+                    when {
+                        i < session.answeredResults.size -> if (session.answeredResults[i]) "✓" else "✗"
+                        i == session.currentIndex -> "●"
+                        else -> "○"
+                    }
+                )
+            }
+        }
+        val label = if (session.hasSimonItems) "Challenge" else "Question"
+        return "$label ${session.currentIndex + 1} of ${session.totalQuestions}   ·   " +
+            "Score: ${session.correctCount}/${session.totalQuestions} (Need ${session.requiredCorrect})   ·   $progressSymbols"
+    }
+
+    private fun handleSessionOutcome(
+        session: QuizSessionEngine,
+        outcome: QuizAnswerOutcome,
+        today: LocalDate,
+        lastFunFact: String
+    ) {
+        when (outcome.sessionState) {
+            QuizSessionState.IN_PROGRESS -> showCurrentSessionItem(session, today)
+            QuizSessionState.PASSED -> {
+                activeQuizSession = null
+                onChallengeWon(
+                    today = today,
+                    funFact = "You scored ${outcome.correctCount} out of ${outcome.totalQuestions}! $lastFunFact"
+                )
+            }
+            QuizSessionState.FAILED_RETRY -> {
+                activeQuizSession = null
+                showQuizRetryScreen(
+                    type = activeSessionBaseType,
+                    correctCount = outcome.correctCount,
+                    totalQuestions = outcome.totalQuestions,
+                    requiredCorrect = outcome.requiredCorrect,
+                    hadSimon = session.hasSimonItems,
+                    today = today
+                )
+            }
+        }
     }
 
     private fun resolveGonzoDrawable(imageKey: String): Int? = when (imageKey) {
@@ -347,11 +430,14 @@ class QuestController(
     // -------------------------------------------------------------------------
     // Riddle Vault & Brainy Trivia (5-Question Session, Need 4/5 to Unlock)
     // -------------------------------------------------------------------------
-    private fun showMultipleChoice(session: QuizSessionEngine, today: LocalDate) {
+    private fun showMultipleChoice(
+        session: QuizSessionEngine,
+        question: MultipleChoiceQuestion,
+        today: LocalDate
+    ) {
         screenMode = ScreenMode.QUESTION
         contentContainer.removeAllViews()
 
-        val question = session.currentQuestion
         val accentColor = when (question.type) {
             ChallengeType.RIDDLE -> Color.parseColor("#38BDF8")
             ChallengeType.TRIVIA -> Color.parseColor("#A78BFA")
@@ -411,22 +497,8 @@ class QuestController(
             }
         }
 
-        val progressSymbols = buildString {
-            for (i in 0 until session.totalQuestions) {
-                if (i > 0) append(" ")
-                append(
-                    when {
-                        i < session.answeredResults.size -> if (session.answeredResults[i]) "✓" else "✗"
-                        i == session.currentIndex -> "●"
-                        else -> "○"
-                    }
-                )
-            }
-        }
-
         val subtitle = TextView(context).apply {
-            text = "Question ${session.currentIndex + 1} of ${session.totalQuestions}   ·   " +
-                "Score: ${session.correctCount}/${session.totalQuestions} (Need ${session.requiredCorrect})   ·   $progressSymbols"
+            text = formatSessionProgressSubtitle(session)
             setTextColor(accentColor)
             textSize = 14f
             setTypeface(null, Typeface.BOLD)
@@ -629,20 +701,12 @@ class QuestController(
 
                     val delayMs = if (outcome.isCorrect) 1150L else 1700L
                     handler.postDelayed({
-                        when (outcome.sessionState) {
-                            QuizSessionState.IN_PROGRESS -> showMultipleChoice(session, today)
-                            QuizSessionState.PASSED -> onChallengeWon(
-                                today = today,
-                                funFact = "You scored ${outcome.correctCount} out of ${outcome.totalQuestions}! ${question.funFact}"
-                            )
-                            QuizSessionState.FAILED_RETRY -> showQuizRetryScreen(
-                                type = question.type,
-                                correctCount = outcome.correctCount,
-                                totalQuestions = outcome.totalQuestions,
-                                requiredCorrect = outcome.requiredCorrect,
-                                today = today
-                            )
-                        }
+                        handleSessionOutcome(
+                            session = session,
+                            outcome = outcome,
+                            today = today,
+                            lastFunFact = question.funFact
+                        )
                     }, delayMs)
                 }
 
@@ -687,10 +751,13 @@ class QuestController(
         correctCount: Int,
         totalQuestions: Int,
         requiredCorrect: Int,
+        hadSimon: Boolean,
         today: LocalDate
     ) {
         screenMode = ScreenMode.QUESTION
         contentContainer.removeAllViews()
+        val unitLabel = if (hadSimon) "challenges" else "questions"
+        val unitTitle = if (hadSimon) "Challenges" else "Questions"
 
         val page = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
@@ -728,7 +795,7 @@ class QuestController(
         })
 
         card.addView(TextView(context).apply {
-            text = "You need at least $requiredCorrect out of $totalQuestions right to unlock TV for today. Ready for $totalQuestions brand-new questions?"
+            text = "You need at least $requiredCorrect out of $totalQuestions right to unlock TV for today. Ready for $totalQuestions brand-new $unitLabel?"
             setTextColor(Color.parseColor("#E2E8F0"))
             textSize = 20f
             gravity = Gravity.CENTER
@@ -742,7 +809,7 @@ class QuestController(
         })
 
         val retryBtn = Button(context).apply {
-            text = "▶  Try $totalQuestions Fresh Questions! (OK)"
+            text = "▶  Try $totalQuestions Fresh $unitTitle! (OK)"
             isAllCaps = false
             textSize = 20f
             setTypeface(null, Typeface.BOLD)
@@ -777,12 +844,21 @@ class QuestController(
     }
 
     // -------------------------------------------------------------------------
-    // D-Pad Simon Says (3 Escalating Rounds: 3, 4, 5 steps)
+    // D-Pad Simon Says (Standalone 3-round or Mixed 1-round inside Quiz Session)
     // -------------------------------------------------------------------------
     private fun showSimonSays(challenge: DailyChallenge.SimonChallenge, today: LocalDate) {
+        activeQuizSession = null
+        showSimonSaysInternal(rounds = challenge.rounds, today = today, session = null)
+    }
+
+    private fun showSimonSaysInternal(
+        rounds: List<List<DpadDirection>>,
+        today: LocalDate,
+        session: QuizSessionEngine?
+    ) {
         screenMode = ScreenMode.SIMON
         contentContainer.removeAllViews()
-        val engine = SimonSaysEngine(challenge.rounds)
+        val engine = SimonSaysEngine(rounds)
         simonEngine = engine
 
         val page = LinearLayout(context).apply {
@@ -797,8 +873,29 @@ class QuestController(
 
         page.addView(buildHeader("D-PAD SIMON SAYS", Color.parseColor("#34D399"), today))
 
+        if (session != null) {
+            val sessionProgress = TextView(context).apply {
+                text = formatSessionProgressSubtitle(session)
+                setTextColor(Color.parseColor("#34D399"))
+                textSize = 14f
+                setTypeface(null, Typeface.BOLD)
+                gravity = Gravity.CENTER
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply {
+                    topMargin = dp(6)
+                }
+            }
+            page.addView(sessionProgress)
+        }
+
         val statusTitle = TextView(context).apply {
-            text = "Round 1 of ${engine.totalRounds} — Watch the pattern!"
+            text = if (session != null) {
+                "Watch the ${engine.currentSequence.size}-step pattern!"
+            } else {
+                "Round 1 of ${engine.totalRounds} — Watch the pattern!"
+            }
             setTextColor(Color.parseColor("#F8FAFC"))
             textSize = 22f
             setTypeface(null, Typeface.BOLD)
@@ -807,7 +904,7 @@ class QuestController(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply {
-                topMargin = dp(10)
+                topMargin = if (session != null) dp(4) else dp(10)
             }
         }
         simonSubStatus = statusTitle
@@ -963,7 +1060,12 @@ class QuestController(
         val roundNum = engine.currentRoundIndex + 1
         val seq = engine.currentSequence
 
-        simonSubStatus?.text = "Round $roundNum of ${engine.totalRounds} — Watch closely!"
+        val isMixedSession = activeQuizSession != null
+        simonSubStatus?.text = if (isMixedSession) {
+            "Watch the ${seq.size}-step pattern closely!"
+        } else {
+            "Round $roundNum of ${engine.totalRounds} — Watch closely!"
+        }
         simonCenterStatus?.text = "WATCH"
         simonCenterStatus?.setTextColor(Color.parseColor("#FBBF24"))
         simonDotsText?.text = formatProgressDots(0, seq.size)
@@ -980,7 +1082,11 @@ class QuestController(
         handler.postDelayed({
             if (screenMode == ScreenMode.SIMON && engine.state == SimonState.SHOWING_SEQUENCE) {
                 engine.onSequenceShown()
-                simonSubStatus?.text = "Round $roundNum of ${engine.totalRounds} — Your turn!"
+                simonSubStatus?.text = if (isMixedSession) {
+                    "Your turn — repeat the ${seq.size} arrows!"
+                } else {
+                    "Round $roundNum of ${engine.totalRounds} — Your turn!"
+                }
                 simonCenterStatus?.text = "GO!"
                 simonCenterStatus?.setTextColor(Color.parseColor("#34D399"))
             }
@@ -1015,26 +1121,66 @@ class QuestController(
                 simonPads[direction]?.let { UiHelpers.shakeView(it) }
                 simonCenterStatus?.text = "OOPS!"
                 simonCenterStatus?.setTextColor(Color.parseColor("#FB7185"))
-                simonSubStatus?.text = "Almost! Watch Round ${engine.currentRoundIndex + 1} again..."
                 simonDotsText?.text = formatProgressDots(0, engine.currentSequence.size)
-                handler.postDelayed({
-                    engine.retryCurrentRound()
-                    playCurrentSimonSequence(today)
-                }, 1250L)
+                val session = activeQuizSession
+                if (session != null) {
+                    val outcome = session.submitSimonResult(passed = false)
+                    simonSubStatus?.text = if (outcome.sessionState == QuizSessionState.IN_PROGRESS) {
+                        "Nice try! Next challenge coming up..."
+                    } else {
+                        "Nice try! Checking your final score..."
+                    }
+                    handler.postDelayed({
+                        handleSessionOutcome(
+                            session = session,
+                            outcome = outcome,
+                            today = today,
+                            lastFunFact = "Great effort on the D-pad Simon Says challenge!"
+                        )
+                    }, 1350L)
+                } else {
+                    simonSubStatus?.text = "Almost! Watch Round ${engine.currentRoundIndex + 1} again..."
+                    handler.postDelayed({
+                        engine.retryCurrentRound()
+                        playCurrentSimonSequence(today)
+                    }, 1250L)
+                }
             }
             is SimonInputResult.GameWon -> {
                 flashSimonPad(direction, 260L)
                 simonDotsText?.text = formatProgressDots(engine.currentSequence.size, engine.currentSequence.size)
-                simonCenterStatus?.text = "WIN! ★"
-                simonCenterStatus?.setTextColor(Color.parseColor("#FBBF24"))
-                sounds.playVictory()
-                starfield.burstConfetti()
-                handler.postDelayed({
-                    onChallengeWon(
-                        today = today,
-                        funFact = "Awesome memory! You nailed all 3 rounds of D-pad Simon Says!"
-                    )
-                }, 650L)
+                val session = activeQuizSession
+                if (session != null) {
+                    val outcome = session.submitSimonResult(passed = true)
+                    simonCenterStatus?.text = if (outcome.sessionState == QuizSessionState.PASSED) "WIN! ★" else "NICE! ★"
+                    simonCenterStatus?.setTextColor(Color.parseColor("#FBBF24"))
+                    simonSubStatus?.text = "Awesome memory! You nailed that Simon Says round!"
+                    if (outcome.sessionState == QuizSessionState.PASSED) {
+                        sounds.playVictory()
+                        starfield.burstConfetti()
+                    } else {
+                        handler.postDelayed({ sounds.playRoundCleared() }, 180L)
+                    }
+                    handler.postDelayed({
+                        handleSessionOutcome(
+                            session = session,
+                            outcome = outcome,
+                            today = today,
+                            lastFunFact = "Awesome memory! You crushed the D-pad Simon Says round!"
+                        )
+                    }, 1050L)
+                } else {
+                    simonCenterStatus?.text = "WIN! ★"
+                    simonCenterStatus?.setTextColor(Color.parseColor("#FBBF24"))
+                    sounds.playVictory()
+                    starfield.burstConfetti()
+                    handler.postDelayed({
+                        onChallengeWon(
+                            today = today,
+                            funFact = "Awesome memory! You nailed all ${engine.totalRounds} rounds of D-pad Simon Says!"
+                        )
+                    }, 650L)
+                }
             }
         }
     }
