@@ -4,20 +4,28 @@ Interactive Android TV screensaver ("TV Quest") for Nvidia Shield TV (Android 11
 
 ## Status (as of 2026-12-21)
 
-- **Phase 0 (Repo & Android Toolchain Setup):** Complete — repository initialized on `master`, day-one files created, portable Temurin JDK 17 (`17.0.21.1`) and Android SDK (`platform-tools` / `adb` 37.0.3, `platforms;android-34`, `build-tools;34.0.0`) installed under `%LOCALAPPDATA%\Android\`, and public GitHub repo `android_tv` created.
-- **Tests:** Not yet created (Phase 1).
+- **Phase 0 (Repo & Android Toolchain Setup):** Complete (commit `6f8ff3e`). Portable Temurin JDK 17 (`17.0.21.1`) and Android SDK (`platform-tools` / `adb` 37.0.3, `platforms;android-34`, `build-tools;34.0.0`) installed under `%LOCALAPPDATA%\Android\`; Shield TV ADB Wi-Fi connection verified (`SHIELD Android TV`, Android 11 / API 30).
+- **Phase 1 (Core Game Engine & Content Bank):** Complete — Gradle 8.7 / AGP 8.5.2 / Kotlin 1.9.24 Android project scaffolded (`minSdk = 26`, `compileSdk = 34`, `targetSdk = 34`), 70 curated age 7–10 riddles (35) & trivia (35), deterministic daily challenge selector, 3-round D-pad Simon Says state machine, and daily unlock/streak tracker with relock support.
+- **Tests:** 17/17 passing (`./gradlew.bat testDebugUnitTest`).
 
 ## Where work picks up next
 
-Begin **Phase 1 — Core Game Engine & Content Bank** (scaffold Gradle/Kotlin project, build daily rotating challenge engine + 60+ curated age 7–10 riddles/trivia + D-pad Simon Says state machine + daily unlock/streak tracker, and pass full JUnit test suite) after user sign-off.
+Begin **Phase 2 — Android TV UI & Interactive `DreamService`** (10-foot dark living-room UI for Riddle Vault, Brainy Trivia, D-pad Simon Says, celebration confetti, Chill Mode unlocked clock, and Companion TV Launcher/Settings screen with `Build <sha>` footer) after user sign-off.
 
 ## Layout
 
 - `SPEC.md` — Product specification, phases, exit criteria, and approved decisions.
 - `AGENTS.md` — Project state, environment notes, and phase handoff.
 - `CLAUDE.md` — Points to `@AGENTS.md`.
-- `.gitattributes` — Enforces LF line endings (`* text=auto eol=lf`).
-- `.gitignore` — Excludes Gradle/Android build outputs, keystores, local properties, and local agent configs.
+- `build.gradle.kts`, `settings.gradle.kts`, `gradle.properties`, `gradlew` / `gradlew.bat` — Gradle 8.7 wrapper & root build config.
+- `app/build.gradle.kts` — Android application module (`com.tvquest.screensaver`, `BuildConfig.BUILD_SHA` from git HEAD).
+- `app/src/main/java/com/tvquest/screensaver/engine/`:
+  - `ChallengeModels.kt` — `ChallengeType`, `DpadDirection`, `MultipleChoiceQuestion`, `DailyChallenge`.
+  - `ContentBank.kt` — 70 curated age 7–10 items (35 riddles with hints, 35 trivia questions with fun facts).
+  - `DailyChallengeSelector.kt` — Deterministic local-date rotation (`RIDDLE -> TRIVIA -> SIMON_SAYS`) without bank repeats + bonus challenge generator.
+  - `SimonSaysEngine.kt` — Pure-Kotlin 3-round D-pad Simon Says state machine (lengths 3, 4, 5; current-round retry on mistake).
+  - `UnlockStreakTracker.kt` — Pure-Kotlin daily unlock & streak tracker with `UnlockStorage` abstraction and streak-preserving `relockToday`.
+- `app/src/test/java/com/tvquest/screensaver/engine/` — JUnit test suite (`ContentBankTest`, `DailyChallengeSelectorTest`, `SimonSaysEngineTest`, `UnlockStreakTrackerTest`).
 
 ## Rules (do not regress)
 
