@@ -17,8 +17,8 @@ Interactive Android TV screensaver ("TV Quest") for Nvidia Shield TV (Android 11
 - **Gonzo TV Quest (Special) & Parent Portal Gonzo Support (2026-12-21):**
   - Added 8 cartoon Gonzo character illustrations (`res/drawable-nodpi/gonzo_*` and `web/public/gonzo/`) + 10 built-in Epic Gonzo questions (`GonzoBank.kt`: 8 "Which Gonzo is this?" picture rounds + 2 Epic-tier lore questions).
   - Added **"🌟 Gonzo TV Quest (Special)"** button to `MainActivity`, side-by-side cartoon picture card in `QuestController` (6-question special session, 4/6 to win, 540dp-safe layout), and `ChallengeType.GONZO` + `imageKey` support in `QuestConfig` / `DailyChallengeSelector`.
-  - Updated Cloudflare Pages Parent Admin (`web/`) and MCP server (`web/public/mcp.js`) with a **`+ New Gonzo Question`** creator, live Gonzo character picture picker, `🌟 Gonzo Special` bank tab with thumbnails, and `GONZO` override/MCP tool support.
-- **Tests:** 26/26 Android JUnit tests passing + 4/4 MCP/OAuth 2.1 Node tests passing.
+  - Updated Cloudflare Pages Parent Admin (`web/`) and MCP server (`web/public/mcp.js`) with a **`+ New Gonzo Question`** creator, live Gonzo character picture picker (including **"✨ Generate for me"** via Workers AI `@cf/black-forest-labs/flux-1-schnell` saved to `TV_QUEST_CONFIG` KV and synced/cached on Shield TV via `/api/tv-config?image=<key>`), `🌟 Gonzo Special` bank tab with thumbnails, and `GONZO` override/MCP tool support.
+- **Tests:** 26/26 Android JUnit tests passing + 5/5 MCP/OAuth/AI-Gonzo Node tests passing.
 
 ## Where work picks up next
 

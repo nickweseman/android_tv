@@ -1,6 +1,7 @@
 package com.tvquest.screensaver.ui
 
 import android.content.Context
+import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.graphics.Typeface
 import android.os.Handler
@@ -350,10 +351,22 @@ class QuestController(
         page.addView(buildHeader(badgeTitle, accentColor, today))
 
         val drawableRes = resolveGonzoDrawable(question.imageKey)
+        val cachedBitmap = if (drawableRes == null && question.imageKey.startsWith("gen_")) {
+            remoteStore.cachedGonzoImageFile(question.imageKey)?.let { file ->
+                try {
+                    BitmapFactory.decodeFile(file.absolutePath)
+                } catch (_: Exception) {
+                    null
+                }
+            }
+        } else {
+            null
+        }
+        val hasArt = drawableRes != null || cachedBitmap != null
 
         // Prompt Card (with side-by-side cartoon art when imageKey is present)
         val promptCard = LinearLayout(context).apply {
-            orientation = if (drawableRes != null) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
+            orientation = if (hasArt) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
             gravity = Gravity.CENTER
             setPadding(dp(24), dp(12), dp(24), dp(12))
             background = UiHelpers.roundedBox(
@@ -390,15 +403,15 @@ class QuestController(
             setTextColor(accentColor)
             textSize = 14f
             setTypeface(null, Typeface.BOLD)
-            gravity = if (drawableRes != null) Gravity.START else Gravity.CENTER
+            gravity = if (hasArt) Gravity.START else Gravity.CENTER
         }
 
         val promptText = TextView(context).apply {
             text = question.prompt
             setTextColor(Color.parseColor("#F8FAFC"))
-            textSize = if (drawableRes != null) 28f else 23f
+            textSize = if (hasArt) 28f else 23f
             setTypeface(null, Typeface.BOLD)
-            gravity = if (drawableRes != null) Gravity.START else Gravity.CENTER
+            gravity = if (hasArt) Gravity.START else Gravity.CENTER
             setLineSpacing(dp(2).toFloat(), 1.04f)
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
@@ -408,7 +421,7 @@ class QuestController(
             }
         }
 
-        if (drawableRes != null) {
+        if (hasArt) {
             val imgFrame = FrameLayout(context).apply {
                 setPadding(dp(3), dp(3), dp(3), dp(3))
                 background = UiHelpers.roundedBox(
@@ -423,7 +436,11 @@ class QuestController(
                 }
             }
             val artView = ImageView(context).apply {
-                setImageResource(drawableRes)
+                if (drawableRes != null) {
+                    setImageResource(drawableRes)
+                } else if (cachedBitmap != null) {
+                    setImageBitmap(cachedBitmap)
+                }
                 scaleType = ImageView.ScaleType.CENTER_CROP
                 layoutParams = FrameLayout.LayoutParams(
                     FrameLayout.LayoutParams.MATCH_PARENT,

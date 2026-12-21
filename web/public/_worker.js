@@ -50,7 +50,7 @@ function mergeConfig(raw) {
     ? [...new Set(src.disabledQuestionIds.filter((x) => typeof x === "string" && x.trim().length > 0))]
     : [];
 
-  const validImageKeys = new Set([
+  const builtInImageKeys = new Set([
     "",
     "gonzo_basic",
     "gonzo_gunzo",
@@ -61,6 +61,7 @@ function mergeConfig(raw) {
     "gonzo_mrbeast",
     "gonzo_67",
   ]);
+  const isValidImageKey = (k) => builtInImageKeys.has(k) || /^gen_[a-z0-9]{6,32}$/.test(k);
   const normalizeType = (t) => {
     const up = String(t || "").toUpperCase();
     if (up === "TRIVIA") return "TRIVIA";
@@ -82,7 +83,7 @@ function mergeConfig(raw) {
             correctIndex: Number.isInteger(Number(q.correctIndex)) ? Number(q.correctIndex) : 0,
             hint: String(q.hint || "Think carefully!").trim() || "Think carefully!",
             funFact: String(q.funFact || "Great job solving this custom quest!").trim() || "Great job solving this custom quest!",
-            imageKey: validImageKeys.has(rawImg) ? rawImg : "",
+            imageKey: isValidImageKey(rawImg) ? rawImg : "",
             enabled: q.enabled !== false,
           };
         })
@@ -157,6 +158,119 @@ function jsonResponse(data, status = 200) {
   });
 }
 
+function base64ToUint8Array(b64) {
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return bytes;
+}
+
+function uint8ArrayToBase64(bytes) {
+  let bin = "";
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    bin += String.fromCharCode(...bytes.subarray(i, i + chunk));
+  }
+  return btoa(bin);
+}
+
+function isGeneratedImageKey(key) {
+  return typeof key === "string" && /^gen_[a-z0-9]{6,32}$/.test(key);
+}
+
+async function serveGeneratedGonzoImage(env, imageKey) {
+  if (!isGeneratedImageKey(imageKey) || !env.TV_QUEST_CONFIG) {
+    return jsonResponse({ error: "Not found" }, 404);
+  }
+  const b64 = await env.TV_QUEST_CONFIG.get(`gonzo_img:${imageKey}`, "text");
+  if (!b64) {
+    return jsonResponse({ error: "Not found" }, 404);
+  }
+  const bytes = base64ToUint8Array(b64);
+  return new Response(bytes, {
+    status: 200,
+    headers: {
+      "Content-Type": "image/jpeg",
+      "Cache-Control": "public, max-age=31536000, immutable",
+    },
+  });
+}
+
+async function handleGenerateGonzo(request, env) {
+  if (request.method !== "POST") {
+    return jsonResponse({ error: "Method not allowed" }, 405);
+  }
+  if (!env.AI) {
+    return jsonResponse(
+      { error: "Workers AI binding (AI) is not attached to this Cloudflare Pages project yet." },
+      503
+    );
+  }
+  if (!env.TV_QUEST_CONFIG) {
+    return jsonResponse({ error: "KV storage (TV_QUEST_CONFIG) is not configured." }, 503);
+  }
+
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return jsonResponse({ error: "Invalid JSON body" }, 400);
+  }
+
+  const name = String(body?.name || "").trim().slice(0, 60);
+  const details = String(body?.details || "").trim().slice(0, 160);
+  if (!name) {
+    return jsonResponse({ error: "Character name is required" }, 400);
+  }
+
+  const prompt =
+    `Bold 2D cel-shaded cartoon illustration of a white blocky inverted-L shaped character ` +
+    `(like a Greek capital Gamma: a tall vertical rectangular white pillar on the left and a ` +
+    `horizontal white rectangular bar extending to the right from the top-left corner), ` +
+    `styled as "${name}"${details ? `, ${details}` : ""}. ` +
+    `Thick clean black cartoon outlines, fun expressive cartoon face on the right end of the horizontal bar, ` +
+    `vibrant colors, centered in a square frame on a dark midnight-blue studio spotlight backdrop (#131D38), ` +
+    `kid-friendly Saturday-morning cartoon style, NO text, NO words, NO letters, NO name labels.`;
+
+  let aiResult;
+  try {
+    aiResult = await env.AI.run("@cf/black-forest-labs/flux-1-schnell", {
+      prompt,
+      num_steps: 4,
+    });
+  } catch (err) {
+    return jsonResponse({ error: "Image generation failed: " + String(err?.message || err) }, 502);
+  }
+
+  let b64 = "";
+  if (aiResult && typeof aiResult.image === "string" && aiResult.image.length > 0) {
+    b64 = aiResult.image;
+  } else if (aiResult instanceof Uint8Array) {
+    b64 = uint8ArrayToBase64(aiResult);
+  } else if (aiResult instanceof ArrayBuffer) {
+    b64 = uint8ArrayToBase64(new Uint8Array(aiResult));
+  } else if (aiResult && typeof aiResult.getReader === "function") {
+    const ab = await new Response(aiResult).arrayBuffer();
+    b64 = uint8ArrayToBase64(new Uint8Array(ab));
+  }
+
+  if (!b64) {
+    return jsonResponse({ error: "Image generator returned an empty response." }, 502);
+  }
+
+  const randBytes = new Uint8Array(3);
+  crypto.getRandomValues(randBytes);
+  const randHex = [...randBytes].map((b) => b.toString(16).padStart(2, "0")).join("");
+  const imageKey = `gen_${Date.now().toString(36)}${randHex}`;
+  await env.TV_QUEST_CONFIG.put(`gonzo_img:${imageKey}`, b64);
+
+  return jsonResponse({
+    ok: true,
+    imageKey,
+    previewUrl: `/api/gonzo-image/${imageKey}`,
+  });
+}
+
 async function loadConfig(env) {
   if (!env.TV_QUEST_CONFIG) {
     return mergeConfig(DEFAULT_CONFIG);
@@ -207,8 +321,24 @@ export default {
       if (!timingSafeEqualHex(actualHash, expectedHash)) {
         return jsonResponse({ error: "Unauthorized" }, 401);
       }
+      const imageParam = url.searchParams.get("image");
+      if (imageParam) {
+        return serveGeneratedGonzoImage(env, imageParam.trim());
+      }
       const cfg = await loadConfig(env);
       return jsonResponse(cfg, 200);
+    }
+
+    // Parent Admin AI Gonzo Generator & Image Serving (protected by Cloudflare Access on whole host)
+    if (url.pathname === "/api/generate-gonzo") {
+      return handleGenerateGonzo(request, env);
+    }
+    if (url.pathname.startsWith("/api/gonzo-image/")) {
+      if (request.method !== "GET") {
+        return jsonResponse({ error: "Method not allowed" }, 405);
+      }
+      const imageKey = url.pathname.slice("/api/gonzo-image/".length).trim();
+      return serveGeneratedGonzoImage(env, imageKey);
     }
 
     // Parent Admin API (protected by Cloudflare Access on whole host)

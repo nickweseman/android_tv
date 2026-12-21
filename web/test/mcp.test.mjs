@@ -285,3 +285,80 @@ test("expired and wrong-audience JWTs are rejected on /mcp", async () => {
   });
   assert.equal((await callMcp(env, wrongAudJwt, { jsonrpc: "2.0", id: 2, method: "initialize" })).status, 401);
 });
+
+test("AI Gonzo generator saves image to KV and serves it to Parent Portal and Shield TV", async () => {
+  const tvToken = "tv_sync_secret_token_12345";
+  const tvHash = crypto.createHash("sha256").update(tvToken).digest("hex");
+  const fakeJpeg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10]);
+  const env = {
+    ...makeEnv(),
+    TV_SYNC_TOKEN_HASH: tvHash,
+    AI: {
+      async run(model, input) {
+        assert.equal(model, "@cf/black-forest-labs/flux-1-schnell");
+        assert.ok(input.prompt.includes("Pizza Gonzo"));
+        return { image: fakeJpeg.toString("base64") };
+      },
+    },
+  };
+
+  // 1. Generate cartoon Gonzo
+  const genRes = await worker.fetch(
+    new Request(`${ORIGIN}/api/generate-gonzo`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: "Pizza Gonzo", details: "holding a pepperoni slice" }),
+    }),
+    env
+  );
+  assert.equal(genRes.status, 200);
+  const genData = await genRes.json();
+  assert.match(genData.imageKey, /^gen_[a-z0-9]{6,32}$/);
+  assert.equal(genData.previewUrl, `/api/gonzo-image/${genData.imageKey}`);
+
+  // 2. Parent Portal preview endpoint serves the JPEG
+  const previewRes = await worker.fetch(new Request(`${ORIGIN}${genData.previewUrl}`), env);
+  assert.equal(previewRes.status, 200);
+  assert.equal(previewRes.headers.get("Content-Type"), "image/jpeg");
+  assert.deepEqual(Buffer.from(await previewRes.arrayBuffer()), fakeJpeg);
+
+  // 3. Shield TV endpoint requires bearer token, then serves the JPEG
+  const unauthTv = await worker.fetch(new Request(`${ORIGIN}/api/tv-config?image=${genData.imageKey}`), env);
+  assert.equal(unauthTv.status, 401);
+
+  const authTv = await worker.fetch(
+    new Request(`${ORIGIN}/api/tv-config?image=${genData.imageKey}`, {
+      headers: { Authorization: `Bearer ${tvToken}` },
+    }),
+    env
+  );
+  assert.equal(authTv.status, 200);
+  assert.equal(authTv.headers.get("Content-Type"), "image/jpeg");
+  assert.deepEqual(Buffer.from(await authTv.arrayBuffer()), fakeJpeg);
+
+  // 4. Saving a custom GONZO question preserves the generated imageKey
+  const saveRes = await worker.fetch(
+    new Request(`${ORIGIN}/api/config`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        customQuestions: [
+          {
+            id: "cg_pizza",
+            type: "GONZO",
+            category: "Epic Gonzos",
+            prompt: "Which Gonzo is this?",
+            choices: ["Pizza Gonzo", "Gunzo", "Lazy Gonzo", "67 Gonzo"],
+            correctIndex: 0,
+            imageKey: genData.imageKey,
+            enabled: true,
+          },
+        ],
+      }),
+    }),
+    env
+  );
+  assert.equal(saveRes.status, 200);
+  const saved = await saveRes.json();
+  assert.equal(saved.customQuestions[0].imageKey, genData.imageKey);
+});

@@ -382,21 +382,40 @@
             <input type="text" id="cqCategory" placeholder="e.g. Epic Gonzos, Family Fun, Space" value="Parent Pick" />
           </div>
         </div>
-        <div id="gonzoImageWrap" class="gonzo-preview-row" style="display: none;">
-          <img id="gonzoPreviewImg" class="gonzo-preview-img" src="/gonzo/gonzo_basic.png" alt="Gonzo preview" />
-          <div class="field" style="flex:1;margin-bottom:0;">
-            <label for="cqImageKey">Optional Gonzo Cartoon Picture (shown on TV)</label>
-            <select id="cqImageKey">
-              <option value="">No Picture (Text-only Gonzo question)</option>
-              <option value="gonzo_basic">Gonzo (Classic Basic)</option>
-              <option value="gonzo_gunzo">Gunzo</option>
-              <option value="gonzo_balls">Balls Gonzo</option>
-              <option value="gonzo_butt">Butt Gonzo</option>
-              <option value="gonzo_lazy">Lazy Gonzo</option>
-              <option value="gonzo_gaming">Gaming Gonzo</option>
-              <option value="gonzo_mrbeast">MrBeast Gonzo</option>
-              <option value="gonzo_67">67 Gonzo</option>
-            </select>
+        <div id="gonzoImageWrap" class="gonzo-preview-row" style="display: none; flex-direction: column; align-items: stretch;">
+          <div style="display:flex;align-items:center;gap:14px;">
+            <img id="gonzoPreviewImg" class="gonzo-preview-img" src="/gonzo/gonzo_basic.png" alt="Gonzo preview" />
+            <div class="field" style="flex:1;margin-bottom:0;">
+              <label for="cqImageKey">Optional Gonzo Cartoon Picture (shown on TV)</label>
+              <select id="cqImageKey">
+                <option value="">No Picture (Text-only Gonzo question)</option>
+                <option value="__generate__">✨ Generate for me (AI Cartoon)...</option>
+                <option value="gonzo_basic">Gonzo (Classic Basic)</option>
+                <option value="gonzo_gunzo">Gunzo</option>
+                <option value="gonzo_balls">Balls Gonzo</option>
+                <option value="gonzo_butt">Butt Gonzo</option>
+                <option value="gonzo_lazy">Lazy Gonzo</option>
+                <option value="gonzo_gaming">Gaming Gonzo</option>
+                <option value="gonzo_mrbeast">MrBeast Gonzo</option>
+                <option value="gonzo_67">67 Gonzo</option>
+              </select>
+            </div>
+          </div>
+          <div id="gonzoGenPanel" style="display:none;margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,0.08);">
+            <div class="grid-2" style="margin-bottom:8px;">
+              <div class="field" style="margin-bottom:0;">
+                <label for="gonzoGenName">Gonzo Character Name</label>
+                <input type="text" id="gonzoGenName" placeholder="e.g. Pizza Gonzo, Ninja Gonzo, Astronaut Gonzo" />
+              </div>
+              <div class="field" style="margin-bottom:0;">
+                <label for="gonzoGenDetails">Optional Extra Details</label>
+                <input type="text" id="gonzoGenDetails" placeholder="e.g. wearing a chef hat and holding pepperoni pizza" />
+              </div>
+            </div>
+            <div class="btn-row" style="align-items:center;">
+              <button type="button" class="gold" id="btnGenGonzo">✨ Generate Cartoon Gonzo</button>
+              <span id="gonzoGenStatus" class="subtitle"></span>
+            </div>
           </div>
         </div>
         <div class="field">
@@ -506,14 +525,28 @@
       gonzo_67: "/gonzo/gonzo_67.png",
     };
 
+    let generatedGonzoKey = "";
+
+    function gonzoImgUrlForKey(key) {
+      if (!key) return "";
+      if (GONZO_IMG_URLS[key]) return GONZO_IMG_URLS[key];
+      if (/^gen_[a-z0-9]{6,32}$/.test(key)) return "/api/gonzo-image/" + key;
+      return "";
+    }
+
     function syncGonzoPickerUi() {
       const isGonzo = document.getElementById("cqType").value === "GONZO";
       const wrap = document.getElementById("gonzoImageWrap");
       wrap.style.display = isGonzo ? "flex" : "none";
       const key = document.getElementById("cqImageKey").value;
+      const genPanel = document.getElementById("gonzoGenPanel");
+      genPanel.style.display = isGonzo && key === "__generate__" ? "block" : "none";
+
+      const effectiveKey = key === "__generate__" ? generatedGonzoKey : key;
+      const url = gonzoImgUrlForKey(effectiveKey);
       const img = document.getElementById("gonzoPreviewImg");
-      if (key && GONZO_IMG_URLS[key]) {
-        img.src = GONZO_IMG_URLS[key];
+      if (url) {
+        img.src = url;
         img.style.display = "block";
       } else {
         img.style.display = "none";
@@ -675,10 +708,11 @@
         body.appendChild(ans);
 
         row.appendChild(chk);
-        if (q.imageKey && GONZO_IMG_URLS[q.imageKey]) {
+        const thumbUrl = gonzoImgUrlForKey(q.imageKey);
+        if (thumbUrl) {
           const thumb = document.createElement("img");
           thumb.className = "gonzo-thumb";
-          thumb.src = GONZO_IMG_URLS[q.imageKey];
+          thumb.src = thumbUrl;
           thumb.alt = q.imageKey;
           row.appendChild(thumb);
         }
@@ -795,6 +829,11 @@
       document.getElementById("cqType").value = "GONZO";
       document.getElementById("cqCategory").value = "Epic Gonzos";
       document.getElementById("cqImageKey").value = "";
+      generatedGonzoKey = "";
+      document.getElementById("gonzoGenName").value = "";
+      document.getElementById("gonzoGenDetails").value = "";
+      document.getElementById("gonzoGenStatus").textContent = "";
+      document.getElementById("btnGenGonzo").textContent = "✨ Generate Cartoon Gonzo";
       syncGonzoPickerUi();
       document.getElementById("cqPrompt").focus();
     });
@@ -806,6 +845,46 @@
       syncGonzoPickerUi();
     });
     document.getElementById("cqImageKey").addEventListener("change", syncGonzoPickerUi);
+
+    document.getElementById("btnGenGonzo").addEventListener("click", async () => {
+      const name = document.getElementById("gonzoGenName").value.trim();
+      const details = document.getElementById("gonzoGenDetails").value.trim();
+      if (!name) {
+        showToast("Enter a Gonzo character name first!", true);
+        document.getElementById("gonzoGenName").focus();
+        return;
+      }
+      const btn = document.getElementById("btnGenGonzo");
+      const status = document.getElementById("gonzoGenStatus");
+      btn.disabled = true;
+      btn.textContent = "✨ Generating...";
+      status.textContent = "Drawing cartoon " + name + " with Workers AI (~3s)...";
+      try {
+        const res = await fetch("/api/generate-gonzo", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name, details }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.imageKey) {
+          showToast(data.error || "Generation failed (" + res.status + ")", true);
+          status.textContent = data.error || "Generation failed.";
+          btn.textContent = "✨ Try Again";
+          return;
+        }
+        generatedGonzoKey = data.imageKey;
+        syncGonzoPickerUi();
+        status.textContent = "Saved! Ready to attach (" + data.imageKey + ")";
+        btn.textContent = "🔄 Regenerate";
+        showToast("Generated " + name + "!");
+      } catch (err) {
+        showToast("Network error generating Gonzo", true);
+        status.textContent = "Network error.";
+        btn.textContent = "✨ Try Again";
+      } finally {
+        btn.disabled = false;
+      }
+    });
 
     document.getElementById("btnAddCustom").addEventListener("click", async () => {
       const prompt = document.getElementById("cqPrompt").value.trim();
@@ -819,8 +898,21 @@
         showToast("Please fill in the prompt and all 4 choices.", true);
         return;
       }
-      const next = structuredClone(config);
       const qType = document.getElementById("cqType").value;
+      const selectedImg = document.getElementById("cqImageKey").value;
+      let finalImageKey = "";
+      if (qType === "GONZO") {
+        if (selectedImg === "__generate__") {
+          if (!generatedGonzoKey) {
+            showToast("Click 'Generate Cartoon Gonzo' first (or choose another picture option).", true);
+            return;
+          }
+          finalImageKey = generatedGonzoKey;
+        } else {
+          finalImageKey = selectedImg;
+        }
+      }
+      const next = structuredClone(config);
       const id = (qType === "GONZO" ? "cg" : "c") + Date.now().toString(36);
       next.customQuestions.unshift({
         id,
@@ -831,13 +923,16 @@
         correctIndex: Number(document.getElementById("cqCorrect").value),
         hint: document.getElementById("cqHint").value.trim() || "Think carefully!",
         funFact: document.getElementById("cqFact").value.trim() || "Nice work solving this custom quest!",
-        imageKey: qType === "GONZO" ? document.getElementById("cqImageKey").value : "",
+        imageKey: finalImageKey,
         enabled: true,
       });
       if (await saveConfig(next, qType === "GONZO" ? "Gonzo question added!" : "Custom question added!")) {
         document.getElementById("cqPrompt").value = "";
-        ["cqA", "cqB", "cqC", "cqD", "cqHint", "cqFact"].forEach((k) => { document.getElementById(k).value = ""; });
+        ["cqA", "cqB", "cqC", "cqD", "cqHint", "cqFact", "gonzoGenName", "gonzoGenDetails"].forEach((k) => { document.getElementById(k).value = ""; });
         document.getElementById("cqImageKey").value = "";
+        generatedGonzoKey = "";
+        document.getElementById("gonzoGenStatus").textContent = "";
+        document.getElementById("btnGenGonzo").textContent = "✨ Generate Cartoon Gonzo";
         syncGonzoPickerUi();
         document.getElementById("customForm").style.display = "none";
       }

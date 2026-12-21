@@ -8,9 +8,11 @@ import com.tvquest.screensaver.engine.OverrideMode
 import com.tvquest.screensaver.engine.QuestConfig
 import com.tvquest.screensaver.engine.UnlockStreakTracker
 import java.io.BufferedReader
+import java.io.File
 import java.io.InputStreamReader
 import java.net.HttpURLConnection
 import java.net.URL
+import java.net.URLEncoder
 import java.time.LocalDate
 import java.util.concurrent.Executors
 
@@ -22,8 +24,15 @@ data class RemoteSyncResult(
 
 class RemoteConfigStore(context: Context) {
 
-    private val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    private val appContext = context.applicationContext
+    private val prefs = appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
     private val mainHandler = Handler(Looper.getMainLooper())
+
+    fun cachedGonzoImageFile(imageKey: String): File? {
+        if (!GENERATED_IMAGE_KEY_REGEX.matches(imageKey)) return null
+        val file = File(File(appContext.cacheDir, GONZO_CACHE_DIR), "$imageKey.jpg")
+        return if (file.isFile && file.length() > 0L) file else null
+    }
 
     fun isConfigured(): Boolean {
         return BuildConfig.REMOTE_CONFIG_URL.isNotBlank() && BuildConfig.REMOTE_CONFIG_TOKEN.isNotBlank()
@@ -115,12 +124,55 @@ class RemoteConfigStore(context: Context) {
                 .putLong(KEY_LAST_SYNC_MS, System.currentTimeMillis())
                 .apply()
 
+            prefetchGeneratedGonzoImages(parsed)
+
             RemoteSyncResult(true, parsed, "Synced with Parent Admin")
         } catch (e: Exception) {
             prefs.edit().putBoolean(KEY_LAST_SYNC_OK, false).apply()
             RemoteSyncResult(false, loadCached(), "Offline — using cached settings")
         } finally {
             conn?.disconnect()
+        }
+    }
+
+    private fun prefetchGeneratedGonzoImages(config: QuestConfig) {
+        val keys = config.customQuestions
+            .map { it.imageKey }
+            .filter { GENERATED_IMAGE_KEY_REGEX.matches(it) }
+            .distinct()
+        if (keys.isEmpty()) return
+
+        val cacheDir = File(appContext.cacheDir, GONZO_CACHE_DIR)
+        if (!cacheDir.exists()) cacheDir.mkdirs()
+
+        for (key in keys) {
+            val target = File(cacheDir, "$key.jpg")
+            if (target.isFile && target.length() > 0L) continue
+            var imgConn: HttpURLConnection? = null
+            try {
+                val sep = if (BuildConfig.REMOTE_CONFIG_URL.contains("?")) "&" else "?"
+                val encoded = URLEncoder.encode(key, "UTF-8")
+                val url = URL("${BuildConfig.REMOTE_CONFIG_URL}${sep}image=$encoded")
+                imgConn = (url.openConnection() as HttpURLConnection).apply {
+                    requestMethod = "GET"
+                    connectTimeout = 5000
+                    readTimeout = 5000
+                    useCaches = false
+                    setRequestProperty("Authorization", "Bearer ${BuildConfig.REMOTE_CONFIG_TOKEN}")
+                }
+                if (imgConn.responseCode in 200..299) {
+                    val bytes = imgConn.inputStream.use { it.readBytes() }
+                    if (bytes.isNotEmpty()) {
+                        val tmp = File(cacheDir, "$key.tmp")
+                        tmp.writeBytes(bytes)
+                        tmp.renameTo(target)
+                    }
+                }
+            } catch (_: Exception) {
+                // Non-fatal: will retry on next sync
+            } finally {
+                imgConn?.disconnect()
+            }
         }
     }
 
@@ -131,6 +183,8 @@ class RemoteConfigStore(context: Context) {
         private const val KEY_LAST_SYNC_MS = "last_sync_ms"
         private const val KEY_LAST_OVERRIDE_STAMP = "last_override_stamp"
         private const val KEY_LAST_CONFIG_UPDATED_AT = "last_config_updated_at"
+        private const val GONZO_CACHE_DIR = "gonzo_images"
+        private val GENERATED_IMAGE_KEY_REGEX = Regex("^gen_[a-z0-9]{6,32}$")
 
         private val executor = Executors.newSingleThreadExecutor()
     }
