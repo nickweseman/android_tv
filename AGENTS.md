@@ -18,10 +18,11 @@ Interactive Android TV screensaver ("TV Quest") for Nvidia Shield TV (Android 11
 
 ## Where work picks up next
 
-All 4 planned phases plus the dual-auth MCP endpoint and scheduled Workers AI question generator are complete, committed, and deployed. Remaining live-device/client verification before sign-off:
-1. **Parent Admin UI (Edge / iPad Safari):** Open the custom domain, confirm Cloudflare Access PIN prompt, verify settings/curated questions/daily override controls and `Build <sha>` footer.
-2. **Shield TV Phase 4 verification:** Sideload the latest debug APK (with `tv.sync.url` and `tv.sync.token` in local gitignored `local.properties`), trigger a remote override or setting change from Parent Admin, and confirm the Shield TV picks it up on wake/preview (plus 4-of-5 quiz flow).
-3. **MCP clients:** Test static bearer token in Claude/Codex-style clients and OAuth 2.1 flow in Gemini (untested in Gemini until confirmed).
+1. **Known gap / next change — Mix Simon Says into the 5-question session:** In the current Phase 4 4-of-5 quiz flow (`QuizSessionEngine` / `QuestController`), Simon Says never appears inside a 5-question session (it only runs when the whole day rotates to `SIMON_SAYS`). Update the 5-question session so that when Simon Says is enabled, **1 or 2 of the 5 challenges** in the session are Simon Says, placed at **random positions** among the riddle/trivia questions.
+2. **Live verification before final sign-off:**
+   - **Parent Admin UI (Edge / iPad Safari):** Open the custom domain, confirm Cloudflare Access PIN prompt, verify settings/curated questions/daily override controls and `Build <sha>` footer.
+   - **Shield TV Phase 4 verification:** Sideload the latest debug APK (with `tv.sync.url` and `tv.sync.token` in local gitignored `local.properties`), trigger a remote override or setting change from Parent Admin, and confirm the Shield TV picks it up on wake/preview (plus the updated 5-question session with random Simon Says).
+   - **MCP clients:** Test static bearer token in Claude/Codex-style clients and OAuth 2.1 flow in Gemini (untested in Gemini until confirmed).
 
 ## Layout
 
