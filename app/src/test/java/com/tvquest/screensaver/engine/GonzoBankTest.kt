@@ -40,6 +40,19 @@ class GonzoBankTest {
     }
 
     @Test
+    fun rosterHasEveryOfficialGonzoAndGalleryShowsThemAll() {
+        val official = GonzoRoster.officialTiers.flatMap { it.gonzos }
+        assertEquals(8, GonzoRoster.officialTiers.size)
+        assertEquals(27, official.size)
+        assertEquals(GonzoBank.IMAGE_KEYS, official.map { it.imageKey }.filter { it.isNotEmpty() })
+        assertEquals(listOf("God Gonzo"), official.filter { it.imageKey.isEmpty() }.map { it.name })
+        assertEquals(
+            (GonzoRoster.officialTiers + GonzoRoster.bonusTier).toSet(),
+            GonzoRoster.galleryRows.flatten().toSet()
+        )
+    }
+
+    @Test
     fun questConfigParsesCustomGonzoQuestionWithImageKeyAndOverride() {
         val json = """
             {

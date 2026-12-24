@@ -17,13 +17,18 @@ class DailyChallengeSelectorTest {
     }
 
     @Test
-    fun cyclesAcrossAllThreeChallengeTypesInThreeConsecutiveDays() {
+    fun cyclesAcrossAllFourChallengeTypesInFourConsecutiveDays() {
         val start = LocalDate.of(2026, 12, 21)
-        val types = (0L..2L).map { offset ->
+        val types = (0L..3L).map { offset ->
             DailyChallengeSelector.selectForDate(start.plusDays(offset)).type
         }
         assertEquals(
-            setOf(ChallengeType.RIDDLE, ChallengeType.TRIVIA, ChallengeType.SIMON_SAYS),
+            setOf(
+                ChallengeType.RIDDLE,
+                ChallengeType.TRIVIA,
+                ChallengeType.SIMON_SAYS,
+                ChallengeType.MEMORY_MATCH
+            ),
             types.toSet()
         )
     }

@@ -6,6 +6,18 @@ import kotlin.random.Random
 object DailyChallengeSelector {
 
     val SIMON_ROUND_LENGTHS: List<Int> = listOf(3, 4, 5)
+    const val SIMON_ROUNDS_PER_GAME = 3
+    val SIMON_STEP_RANGE: IntRange = 2..12
+
+    /** Every Simon Says game is exactly 3 rounds, whatever length list the parent config holds. */
+    fun normalizeSimonLengths(lengths: List<Int>): List<Int> {
+        val out = lengths.filter { it in SIMON_STEP_RANGE }.take(SIMON_ROUNDS_PER_GAME).toMutableList()
+        if (out.isEmpty()) return SIMON_ROUND_LENGTHS
+        while (out.size < SIMON_ROUNDS_PER_GAME) {
+            out.add((out.last() + 1).coerceAtMost(SIMON_STEP_RANGE.last))
+        }
+        return out
+    }
 
     fun selectForDate(date: LocalDate): DailyChallenge = selectForDate(date, QuestConfig.DEFAULT)
 
@@ -31,7 +43,7 @@ object DailyChallengeSelector {
             }
             val forcedType = activeOverride.forceType
             if (forcedType != null) {
-                return buildChallengeForType(forcedType, epochDay, riddles, trivia, gonzos, config.simonRoundLengths)
+                return buildChallengeForType(forcedType, epochDay, riddles, trivia, gonzos, config)
             }
         }
 
@@ -40,7 +52,7 @@ object DailyChallengeSelector {
         val cycle = Math.floorDiv(epochDay, enabledTypes.size.toLong())
         val chosenType = enabledTypes[slot]
 
-        return buildChallengeForType(chosenType, cycle, riddles, trivia, gonzos, config.simonRoundLengths, epochDay)
+        return buildChallengeForType(chosenType, cycle, riddles, trivia, gonzos, config, epochDay)
     }
 
     fun selectBonus(
@@ -62,6 +74,7 @@ object DailyChallengeSelector {
                 seed = seed,
                 rounds = generateSimonRounds(seed, config.simonRoundLengths)
             )
+            ChallengeType.MEMORY_MATCH -> DailyChallenge.MatchChallenge(seed = seed, pairs = config.matchPairs)
         }
     }
 
@@ -71,7 +84,7 @@ object DailyChallengeSelector {
     ): List<List<DpadDirection>> {
         val rng = Random(seed)
         val directions = DpadDirection.entries
-        val lengths = if (roundLengths.isEmpty()) SIMON_ROUND_LENGTHS else roundLengths
+        val lengths = normalizeSimonLengths(roundLengths)
         return lengths.map { length ->
             val steps = mutableListOf<DpadDirection>()
             repeat(length) {
@@ -93,7 +106,7 @@ object DailyChallengeSelector {
             ChallengeType.RIDDLE -> activeRiddles(config)
             ChallengeType.TRIVIA -> activeTrivia(config)
             ChallengeType.GONZO -> activeGonzos(config)
-            ChallengeType.SIMON_SAYS -> emptyList()
+            ChallengeType.SIMON_SAYS, ChallengeType.MEMORY_MATCH -> emptyList()
         }
     }
 
@@ -121,7 +134,7 @@ object DailyChallengeSelector {
         riddles: List<MultipleChoiceQuestion>,
         trivia: List<MultipleChoiceQuestion>,
         gonzos: List<MultipleChoiceQuestion>,
-        simonLengths: List<Int>,
+        config: QuestConfig,
         epochDayForSeed: Long = cycleIndex
     ): DailyChallenge {
         return when (type) {
@@ -141,9 +154,13 @@ object DailyChallengeSelector {
                 val seed = epochDayForSeed * 31_337L + 7_919L
                 DailyChallenge.SimonChallenge(
                     seed = seed,
-                    rounds = generateSimonRounds(seed, simonLengths)
+                    rounds = generateSimonRounds(seed, config.simonRoundLengths)
                 )
             }
+            ChallengeType.MEMORY_MATCH -> DailyChallenge.MatchChallenge(
+                seed = epochDayForSeed * 31_337L + 104_729L,
+                pairs = config.matchPairs
+            )
         }
     }
 }

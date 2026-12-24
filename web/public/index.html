@@ -295,6 +295,7 @@
             <option value="RIDDLE">Riddle Vault</option>
             <option value="TRIVIA">Brainy Trivia</option>
             <option value="SIMON_SAYS">D-Pad Simon Says</option>
+            <option value="MEMORY_MATCH">Memory Match</option>
             <option value="GONZO">🌟 Gonzo TV Quest (Special)</option>
           </select>
         </div>
@@ -326,6 +327,10 @@
           <label class="switch"><input type="checkbox" id="chkSimon" /> <strong>D-Pad Simon Says</strong></label>
           <span class="subtitle">Remote arrow memory</span>
         </div>
+        <div class="toggle-row">
+          <label class="switch"><input type="checkbox" id="chkMatch" /> <strong>Memory Match</strong></label>
+          <span class="subtitle">Find the Gonzo pairs</span>
+        </div>
       </section>
 
       <section class="card" style="margin-bottom: 0;">
@@ -341,11 +346,24 @@
           </select>
         </div>
         <div class="field">
-          <label for="simonDifficulty">Simon Says Rounds</label>
+          <label for="simonDifficulty">Simon Says Difficulty (always 3 rounds)</label>
           <select id="simonDifficulty">
             <option value="2,3,4">Easy (2 → 3 → 4 steps)</option>
             <option value="3,4,5">Normal (3 → 4 → 5 steps)</option>
             <option value="4,5,6">Challenge (4 → 5 → 6 steps)</option>
+            <option value="5,6,7">Hard (5 → 6 → 7 steps)</option>
+            <option value="6,7,8">Expert (6 → 7 → 8 steps)</option>
+            <option value="7,8,9">Master (7 → 8 → 9 steps)</option>
+            <option value="8,10,12">Legend (8 → 10 → 12 steps)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="matchDifficulty">Memory Match Difficulty</label>
+          <select id="matchDifficulty">
+            <option value="4">Easy (4 pairs)</option>
+            <option value="6">Normal (6 pairs)</option>
+            <option value="9">Hard (9 pairs)</option>
+            <option value="12">Expert (12 pairs)</option>
           </select>
         </div>
         <div class="toggle-row">
@@ -645,7 +663,7 @@
       const qSel = document.getElementById("forceQuestion");
       const prevVal = qSel.value;
       qSel.innerHTML = '<option value="">Any active question of selected type</option>';
-      if (typeSel === "SIMON_SAYS") {
+      if (typeSel === "SIMON_SAYS" || typeSel === "MEMORY_MATCH") {
         qSel.disabled = true;
       } else {
         qSel.disabled = false;
@@ -665,6 +683,8 @@
       document.getElementById("chkRiddle").checked = config.enabledTypes.riddle;
       document.getElementById("chkTrivia").checked = config.enabledTypes.trivia;
       document.getElementById("chkSimon").checked = config.enabledTypes.simonSays;
+      document.getElementById("chkMatch").checked = config.enabledTypes.memoryMatch;
+      document.getElementById("matchDifficulty").value = String(config.matchPairs || 6);
       document.getElementById("chkSound").checked = config.soundEnabled;
 
       const key = (config.simonRoundLengths || [3, 4, 5]).join(",");
@@ -844,7 +864,7 @@
     document.getElementById("btnForceChallenge").addEventListener("click", async () => {
       const next = structuredClone(config);
       const forceType = document.getElementById("forceType").value;
-      const forceQuestionId = forceType === "SIMON_SAYS" ? "" : document.getElementById("forceQuestion").value;
+      const forceQuestionId = forceType === "SIMON_SAYS" || forceType === "MEMORY_MATCH" ? "" : document.getElementById("forceQuestion").value;
       next.override = {
         mode: "force_challenge",
         date: localTodayIso(),
@@ -859,12 +879,14 @@
       const riddle = document.getElementById("chkRiddle").checked;
       const trivia = document.getElementById("chkTrivia").checked;
       const simonSays = document.getElementById("chkSimon").checked;
-      if (!riddle && !trivia && !simonSays) {
+      const memoryMatch = document.getElementById("chkMatch").checked;
+      if (!riddle && !trivia && !simonSays && !memoryMatch) {
         showToast("Keep at least one challenge type enabled!", true);
         return;
       }
       const next = structuredClone(config);
-      next.enabledTypes = { riddle, trivia, simonSays };
+      next.enabledTypes = { riddle, trivia, simonSays, memoryMatch };
+      next.matchPairs = Number(document.getElementById("matchDifficulty").value);
       const [qTotal, qReq] = document.getElementById("quizRequirement").value.split(":").map(Number);
       next.questionsPerSession = qTotal;
       next.requiredCorrect = qReq;

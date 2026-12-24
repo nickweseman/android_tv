@@ -37,6 +37,16 @@ class QuestPreviewActivity : AppCompatActivity() {
         return super.dispatchKeyEvent(event)
     }
 
+    override fun onResume() {
+        super.onResume()
+        isInForeground = true
+    }
+
+    override fun onPause() {
+        isInForeground = false
+        super.onPause()
+    }
+
     override fun onDestroy() {
         controller?.destroy()
         controller = null
@@ -45,5 +55,9 @@ class QuestPreviewActivity : AppCompatActivity() {
 
     companion object {
         const val EXTRA_BONUS_TYPE = "extra_bonus_type"
+
+        /** Read by [WakeQuestService] so it doesn't restart a quest that is already showing. */
+        var isInForeground = false
+            private set
     }
 }

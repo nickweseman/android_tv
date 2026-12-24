@@ -362,3 +362,36 @@ test("AI Gonzo generator saves image to KV and serves it to Parent Portal and Sh
   const saved = await saveRes.json();
   assert.equal(saved.customQuestions[0].imageKey, genData.imageKey);
 });
+
+test("Simon Says lengths accept harder levels and always normalize to 3 rounds", async () => {
+  const env = makeEnv();
+  const save = async (simonRoundLengths) => {
+    const res = await callMcp(env, STATIC_BEARER, {
+      jsonrpc: "2.0",
+      id: 1,
+      method: "tools/call",
+      params: { name: "update_settings", arguments: { simonRoundLengths } },
+    });
+    return JSON.parse((await res.json()).result.content[0].text).config.simonRoundLengths;
+  };
+  assert.deepEqual(await save([8, 10, 12]), [8, 10, 12]);
+  assert.deepEqual(await save([6]), [6, 7, 8]);
+  assert.deepEqual(await save([1, 13]), [3, 4, 5]);
+});
+
+test("Memory Match settings save and bad board sizes fall back to 6 pairs", async () => {
+  const env = makeEnv();
+  const save = async (args) => {
+    const res = await callMcp(env, STATIC_BEARER, {
+      jsonrpc: "2.0",
+      id: 1,
+      method: "tools/call",
+      params: { name: "update_settings", arguments: args },
+    });
+    return JSON.parse((await res.json()).result.content[0].text).config;
+  };
+  const saved = await save({ memoryMatch: false, matchPairs: 12 });
+  assert.equal(saved.enabledTypes.memoryMatch, false);
+  assert.equal(saved.matchPairs, 12);
+  assert.equal((await save({ matchPairs: 5 })).matchPairs, 6);
+});

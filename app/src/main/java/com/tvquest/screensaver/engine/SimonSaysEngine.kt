@@ -33,6 +33,9 @@ class SimonSaysEngine(
     var inputProgress: Int = 0
         private set
 
+    var roundsCleared: Int = 0
+        private set
+
     val totalRounds: Int
         get() = rounds.size
 
@@ -62,6 +65,7 @@ class SimonSaysEngine(
         inputProgress++
 
         return if (inputProgress == currentSequence.size) {
+            roundsCleared++
             if (currentRoundIndex == rounds.lastIndex) {
                 state = SimonState.WON
                 SimonInputResult.GameWon
@@ -85,6 +89,18 @@ class SimonSaysEngine(
             inputProgress = 0
             state = SimonState.SHOWING_SEQUENCE
         }
+    }
+
+    /**
+     * Leaves a missed round behind instead of replaying it.
+     * Returns false when the missed round was the last one, so the game is over.
+     */
+    fun skipMissedRound(): Boolean {
+        if (state != SimonState.MISTAKE_RETRY || currentRoundIndex == rounds.lastIndex) return false
+        currentRoundIndex++
+        inputProgress = 0
+        state = SimonState.SHOWING_SEQUENCE
+        return true
     }
 
     fun advanceToNextRound() {

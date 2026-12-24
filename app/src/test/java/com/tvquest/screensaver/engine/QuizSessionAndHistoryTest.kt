@@ -64,38 +64,26 @@ class QuizSessionAndHistoryTest {
     }
 
     @Test
-    fun mixedSessionIncludesOneOrTwoSimonRoundsAtRandomPositions() {
+    fun mixedSessionAlwaysHasOneThreeRoundSimonGameAtRandomPositions() {
         val pool = ContentBank.riddles.take(20)
-        val simonCounts = mutableSetOf<Int>()
         val simonPositions = mutableSetOf<Int>()
 
         for (seed in 1L..60L) {
             val items = QuizSessionEngine.buildMixedSessionItems(
                 totalCount = 5,
                 simonEnabled = true,
-                simonRoundLengths = listOf(3, 4, 5),
-                seed = seed,
-                hasPinnedFirst = false
+                simonRoundLengths = listOf(7, 8, 9),
+                seed = seed
             ) { quizCount -> pool.take(quizCount) }
 
             assertEquals(5, items.size)
-            val simonIndices = items.mapIndexedNotNull { idx, item ->
-                if (item is SessionItem.SimonRound) idx else null
-            }
-            assertTrue("Expected 1 or 2 Simon rounds, got ${simonIndices.size}", simonIndices.size in 1..2)
-            simonCounts.add(simonIndices.size)
-            simonPositions.addAll(simonIndices)
-
-            // Verify escalating lengths from simonRoundLengths
-            val simonItems = items.filterIsInstance<SessionItem.SimonRound>()
-            assertEquals(3, simonItems[0].sequence.size)
-            if (simonItems.size == 2) {
-                assertEquals(4, simonItems[1].sequence.size)
-            }
+            val games = items.filterIsInstance<SessionItem.SimonGame>()
+            assertEquals(1, games.size)
+            assertEquals(listOf(7, 8, 9), games.single().rounds.map { it.size })
+            simonPositions.add(items.indexOf(games.single()))
         }
 
-        assertEquals("Expected both 1-Simon and 2-Simon sessions across seeds", setOf(1, 2), simonCounts)
-        assertTrue("Expected Simon rounds to appear across all 5 positions, saw $simonPositions", simonPositions.size == 5)
+        assertEquals(setOf(0, 1, 2, 3, 4), simonPositions)
     }
 
     @Test
@@ -131,13 +119,13 @@ class QuizSessionAndHistoryTest {
         val questions = ContentBank.riddles.take(3)
         val items = listOf(
             SessionItem.QuizQuestion(questions[0]),
-            SessionItem.SimonRound(listOf(DpadDirection.UP, DpadDirection.RIGHT, DpadDirection.DOWN), roundNumber = 1),
+            SessionItem.SimonGame(listOf(listOf(DpadDirection.UP, DpadDirection.RIGHT, DpadDirection.DOWN))),
             SessionItem.QuizQuestion(questions[1]),
             SessionItem.QuizQuestion(questions[2]),
-            SessionItem.SimonRound(listOf(DpadDirection.LEFT, DpadDirection.UP, DpadDirection.RIGHT, DpadDirection.DOWN), roundNumber = 2)
+            SessionItem.SimonGame(listOf(listOf(DpadDirection.LEFT, DpadDirection.UP, DpadDirection.RIGHT, DpadDirection.DOWN)))
         )
 
-        // Pass with 4/5 (miss first Simon round, nail everything else including final Simon round)
+        // Pass with 4/5 (miss first Simon game, nail everything else including final Simon game)
         val passEngine = QuizSessionEngine.fromItems(items, requiredCorrect = 4)
         assertTrue(passEngine.hasSimonItems)
         assertEquals(QuizSessionState.IN_PROGRESS, passEngine.submitAnswer(questions[0].correctIndex).sessionState)
@@ -148,7 +136,7 @@ class QuizSessionAndHistoryTest {
         assertEquals(4, finalPass.correctCount)
         assertEquals(QuizSessionState.PASSED, finalPass.sessionState)
 
-        // Fail with 3/5 (miss one quiz + final Simon round)
+        // Fail with 3/5 (miss one quiz + final Simon game)
         val failEngine = QuizSessionEngine.fromItems(items, requiredCorrect = 4)
         failEngine.submitAnswer((questions[0].correctIndex + 1) % 4)
         failEngine.submitSimonResult(passed = true)

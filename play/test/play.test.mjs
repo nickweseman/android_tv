@@ -1,0 +1,85 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import * as G from "../public/engine.js";
+import worker from "../public/_worker.js";
+import { parseQuestions, parseRoster } from "../build.mjs";
+
+const questions = parseQuestions();
+const settings = (raw) => G.normalizeSettings(raw);
+
+test("content matches the TV app and every question has a hint", () => {
+  assert.equal(questions.length, 223);
+  assert.ok(questions.every((q) => q.hint && q.funFact && q.choices.length === 4 && q.choices[q.correctIndex]));
+  const official = parseRoster().filter((t) => t.name !== "Bonus");
+  assert.equal(official.flatMap((t) => t.gonzos).length, 27);
+});
+
+test("daily challenge rotates through all 4 games and obeys a forced one", () => {
+  const days = ["2026-12-21", "2026-12-22", "2026-12-23", "2026-12-24"];
+  assert.equal(new Set(days.map((d) => G.dailyChallenge(d, settings()).type)).size, 4);
+  const forced = settings({ override: { mode: "force_challenge", date: days[0], forceType: "GONZO", forceQuestionId: "g01" } });
+  assert.deepEqual(G.dailyChallenge(days[0], forced), { type: "GONZO", questionId: "g01" });
+  assert.notEqual(G.dailyChallenge(days[1], forced).type, "GONZO");
+});
+
+test("quiz sessions hold exactly one 3-round Simon game; Gonzo sessions hold none", () => {
+  const s = settings({ simonRoundLengths: [8, 10, 12] });
+  for (let i = 0; i < 50; i++) {
+    const session = G.buildSession("TRIVIA", questions, s, [], "t01");
+    assert.equal(session.items.length, 5);
+    assert.equal(session.items[0].question?.id, "t01");
+    const simon = session.items.filter((x) => x.kind === "simon");
+    assert.deepEqual(simon.map((x) => x.rounds.map((r) => r.length)), [[8, 10, 12]]);
+  }
+  const gonzo = G.buildSession("GONZO", questions, s, []);
+  assert.ok(gonzo.items.length === 6 && gonzo.items.every((x) => x.kind === "question"));
+  assert.ok(G.buildSession("RIDDLE", questions, settings({ enabledTypes: { simonSays: false } }), []).items.every((x) => x.question));
+});
+
+test("questions don't repeat until the pool is used up", () => {
+  const pool = questions.slice(0, 7);
+  const first = G.pickUnseen(pool, 5, []);
+  const seen = first.picked.map((q) => q.id);
+  const second = G.pickUnseen(pool, 5, seen);
+  assert.equal(new Set(second.picked.map((q) => q.id)).size, 5);
+  assert.ok(second.picked.slice(0, 2).every((q) => !seen.includes(q.id)));
+  assert.deepEqual(second.seen, []);
+});
+
+test("streak grows on consecutive days, ignores repeats and resets after a gap", () => {
+  let p = G.recordSolve({ lastSolved: "", streak: 0, total: 0 }, "2026-12-31");
+  p = G.recordSolve(p, "2026-12-31");
+  p = G.recordSolve(p, "2027-01-01");
+  assert.deepEqual([p.streak, p.total], [2, 2]);
+  assert.equal(G.streakOn(p, "2027-01-02"), 2);
+  assert.equal(G.streakOn(p, "2027-01-03"), 0);
+  assert.equal(G.recordSolve(p, "2027-01-05").streak, 1);
+});
+
+test("Memory Match: misses stay up until hidden, pairs win, too many misses lose", () => {
+  assert.equal(new Set(G.dealCards(9, [..."abcdefghijkl"])).size, 9);
+  const win = new G.MemoryMatch(["a", "b", "a", "b"]);
+  assert.deepEqual([0, 0, 2, 1].map((i) => win.flip(i)), ["first", "ignored", "pair", "first"]);
+  assert.equal(win.flip(3), "pair");
+  assert.ok(win.isOver);
+  const lose = new G.MemoryMatch(["a", "b", "a", "b"]);
+  for (let i = 0; i < lose.maxMisses; i++) {
+    lose.flip(0);
+    assert.equal(lose.flip(1), "miss");
+    assert.equal(lose.flip(2), "ignored");
+    lose.hideMiss();
+  }
+  assert.ok(lose.isOver && lose.pairsFound === 0);
+});
+
+test("worker serves only game settings, read-only", async () => {
+  const kv = new Map([["config_v1", { matchPairs: 9, secret: "x" }], ["gonzo_img:gen_abc123", btoa("jpg")]]);
+  const env = { TV_QUEST_CONFIG: { get: async (k) => kv.get(k) ?? null }, ASSETS: { fetch: async () => new Response("page") } };
+  const call = (path, method = "GET") => worker.fetch(new Request(`https://example.test${path}`, { method }), env);
+  assert.deepEqual(await (await call("/api/settings")).json(), { matchPairs: 9 });
+  assert.equal((await call("/api/settings", "PUT")).status, 405);
+  assert.equal((await call("/api/config")).status, 404);
+  assert.equal(await (await call("/api/gonzo-image/gen_abc123")).text(), "jpg");
+  assert.equal((await call("/api/gonzo-image/gen_missing1")).status, 404);
+  assert.equal((await call("/")).headers.get("Cache-Control"), "no-cache");
+});

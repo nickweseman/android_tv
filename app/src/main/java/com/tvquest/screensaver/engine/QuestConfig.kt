@@ -23,6 +23,8 @@ data class QuestConfig(
     val riddleEnabled: Boolean = true,
     val triviaEnabled: Boolean = true,
     val simonEnabled: Boolean = true,
+    val matchEnabled: Boolean = true,
+    val matchPairs: Int = MemoryMatchEngine.DEFAULT_PAIRS,
     val simonRoundLengths: List<Int> = DailyChallengeSelector.SIMON_ROUND_LENGTHS,
     val questionsPerSession: Int = 5,
     val requiredCorrect: Int = 4,
@@ -37,6 +39,7 @@ data class QuestConfig(
         if (riddleEnabled) list.add(ChallengeType.RIDDLE)
         if (triviaEnabled) list.add(ChallengeType.TRIVIA)
         if (simonEnabled) list.add(ChallengeType.SIMON_SAYS)
+        if (matchEnabled) list.add(ChallengeType.MEMORY_MATCH)
         return if (list.isEmpty()) listOf(ChallengeType.RIDDLE) else list
     }
 
@@ -55,7 +58,8 @@ data class QuestConfig(
                 var riddle = et?.optBoolean("riddle", true) ?: true
                 val trivia = et?.optBoolean("trivia", true) ?: true
                 val simon = et?.optBoolean("simonSays", true) ?: true
-                if (!riddle && !trivia && !simon) {
+                val match = et?.optBoolean("memoryMatch", true) ?: true
+                if (!riddle && !trivia && !simon && !match) {
                     riddle = true
                 }
 
@@ -80,6 +84,10 @@ data class QuestConfig(
                     riddleEnabled = riddle,
                     triviaEnabled = trivia,
                     simonEnabled = simon,
+                    matchEnabled = match,
+                    matchPairs = MemoryMatchEngine.normalizePairs(
+                        root.optInt("matchPairs", MemoryMatchEngine.DEFAULT_PAIRS)
+                    ),
                     simonRoundLengths = simonLengths,
                     questionsPerSession = questionsPerSession,
                     requiredCorrect = requiredCorrect,
@@ -95,13 +103,8 @@ data class QuestConfig(
         }
 
         private fun parseSimonLengths(arr: JSONArray?): List<Int> {
-            if (arr == null || arr.length() == 0) return DailyChallengeSelector.SIMON_ROUND_LENGTHS
-            val out = mutableListOf<Int>()
-            for (i in 0 until arr.length()) {
-                val v = arr.optInt(i, -1)
-                if (v in 2..8) out.add(v)
-            }
-            return if (out.isEmpty()) DailyChallengeSelector.SIMON_ROUND_LENGTHS else out
+            if (arr == null) return DailyChallengeSelector.SIMON_ROUND_LENGTHS
+            return DailyChallengeSelector.normalizeSimonLengths(List(arr.length()) { arr.optInt(it, -1) })
         }
 
         private fun parseCustomQuestions(arr: JSONArray?): List<MultipleChoiceQuestion> {
@@ -160,6 +163,7 @@ data class QuestConfig(
                 "RIDDLE" -> ChallengeType.RIDDLE
                 "TRIVIA" -> ChallengeType.TRIVIA
                 "SIMON_SAYS" -> ChallengeType.SIMON_SAYS
+                "MEMORY_MATCH" -> ChallengeType.MEMORY_MATCH
                 "GONZO" -> ChallengeType.GONZO
                 else -> null
             }

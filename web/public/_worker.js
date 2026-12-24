@@ -8,7 +8,9 @@ const DEFAULT_CONFIG = {
     riddle: true,
     trivia: true,
     simonSays: true,
+    memoryMatch: true,
   },
+  matchPairs: 6,
   simonRoundLengths: [3, 4, 5],
   questionsPerSession: 5,
   requiredCorrect: 4,
@@ -25,6 +27,17 @@ const DEFAULT_CONFIG = {
   updatedAt: "",
 };
 
+// Every Simon Says game is exactly 3 rounds of 2-12 steps (matches the TV app).
+function normalizeSimonLengths(raw) {
+  const out = (Array.isArray(raw) ? raw : [])
+    .map((n) => Number(n))
+    .filter((n) => Number.isInteger(n) && n >= 2 && n <= 12)
+    .slice(0, 3);
+  if (out.length === 0) return [3, 4, 5];
+  while (out.length < 3) out.push(Math.min(out[out.length - 1] + 1, 12));
+  return out;
+}
+
 function mergeConfig(raw) {
   const src = raw && typeof raw === "object" ? raw : {};
   const et = src.enabledTypes && typeof src.enabledTypes === "object" ? src.enabledTypes : {};
@@ -32,19 +45,13 @@ function mergeConfig(raw) {
     riddle: et.riddle !== false,
     trivia: et.trivia !== false,
     simonSays: et.simonSays !== false,
+    memoryMatch: et.memoryMatch !== false,
   };
-  if (!enabledTypes.riddle && !enabledTypes.trivia && !enabledTypes.simonSays) {
+  if (!Object.values(enabledTypes).some(Boolean)) {
     enabledTypes.riddle = true;
   }
 
-  let simonRoundLengths = Array.isArray(src.simonRoundLengths)
-    ? src.simonRoundLengths
-        .map((n) => Number(n))
-        .filter((n) => Number.isInteger(n) && n >= 2 && n <= 8)
-    : [3, 4, 5];
-  if (simonRoundLengths.length === 0) {
-    simonRoundLengths = [3, 4, 5];
-  }
+  const simonRoundLengths = normalizeSimonLengths(src.simonRoundLengths);
 
   const disabledQuestionIds = Array.isArray(src.disabledQuestionIds)
     ? [...new Set(src.disabledQuestionIds.filter((x) => typeof x === "string" && x.trim().length > 0))]
@@ -140,6 +147,7 @@ function mergeConfig(raw) {
     version: 1,
     enabledTypes,
     simonRoundLengths,
+    matchPairs: [4, 6, 9, 12].includes(Number(src.matchPairs)) ? Number(src.matchPairs) : 6,
     questionsPerSession,
     requiredCorrect,
     soundEnabled: src.soundEnabled !== false,

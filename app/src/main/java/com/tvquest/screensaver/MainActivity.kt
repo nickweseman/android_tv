@@ -1,8 +1,10 @@
 package com.tvquest.screensaver
 
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.Typeface
+import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
 import android.view.Gravity
@@ -41,12 +43,14 @@ class MainActivity : AppCompatActivity() {
     private lateinit var syncStatusLine: TextView
     private lateinit var soundButton: Button
     private lateinit var playTodayButton: Button
+    private lateinit var wakeButton: Button
 
     private var nextBonusIndex = 0
     private val bonusCycle = listOf(
         ChallengeType.RIDDLE,
         ChallengeType.TRIVIA,
-        ChallengeType.SIMON_SAYS
+        ChallengeType.SIMON_SAYS,
+        ChallengeType.MEMORY_MATCH
     )
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -54,6 +58,7 @@ class MainActivity : AppCompatActivity() {
         storage = SharedPrefsUnlockStorage(this)
         tracker = UnlockStreakTracker(storage)
         remoteStore = RemoteConfigStore(this)
+        WakeQuestService.start(this)
 
         val root = FrameLayout(this).apply {
             layoutParams = ViewGroup.LayoutParams(
@@ -91,7 +96,7 @@ class MainActivity : AppCompatActivity() {
         mainLayout.addView(title)
 
         val tagline = TextView(this).apply {
-            text = "Daily Riddle, Trivia & D-Pad Simon Says Screensaver"
+            text = "Daily Riddle, Trivia, Simon Says & Memory Match Screensaver"
             setTextColor(Color.parseColor("#94A3B8"))
             textSize = 18f
             layoutParams = LinearLayout.LayoutParams(
@@ -230,17 +235,19 @@ class MainActivity : AppCompatActivity() {
         }
         actionsCol.addView(playTodayButton)
 
+        val gonzoAccent = Color.parseColor("#F472B6")
         actionsCol.addView(
-            createMenuButton(
-                "🌟  Gonzo TV Quest (Special)",
-                topMarginDp = 8,
-                accentStroke = Color.parseColor("#F472B6")
-            ) {
-                val intent = Intent(this, QuestPreviewActivity::class.java).apply {
-                    putExtra(QuestPreviewActivity.EXTRA_BONUS_TYPE, ChallengeType.GONZO.name)
+            buttonRow(
+                createMenuButton("🌟  Gonzo Quest", accentStroke = gonzoAccent) {
+                    startActivity(
+                        Intent(this, QuestPreviewActivity::class.java)
+                            .putExtra(QuestPreviewActivity.EXTRA_BONUS_TYPE, ChallengeType.GONZO.name)
+                    )
+                },
+                createMenuButton("🖼  All Gonzos", accentStroke = gonzoAccent) {
+                    startActivity(Intent(this, GonzoGalleryActivity::class.java))
                 }
-                startActivity(intent)
-            }
+            )
         )
 
         actionsCol.addView(
@@ -250,7 +257,7 @@ class MainActivity : AppCompatActivity() {
         )
 
         actionsCol.addView(
-            createMenuButton("★  Try a Bonus Challenge (Riddle / Trivia / Simon)", topMarginDp = 8) {
+            createMenuButton("★  Try a Bonus Challenge (All 4 Games)", topMarginDp = 8) {
                 val type = bonusCycle[nextBonusIndex % bonusCycle.size]
                 nextBonusIndex++
                 val intent = Intent(this, QuestPreviewActivity::class.java).apply {
@@ -269,23 +276,23 @@ class MainActivity : AppCompatActivity() {
             }
         )
 
-        soundButton = createMenuButton("🔊  Sound Effects: ON", topMarginDp = 8) {
+        soundButton = createMenuButton("🔊  Sound: ON") {
             storage.isSoundEnabled = !storage.isSoundEnabled
             refreshStatus()
         }
-        actionsCol.addView(soundButton)
-
-        actionsCol.addView(
-            createMenuButton("☁  Sync Parent Settings Now", topMarginDp = 8) {
-                syncStatusLine.text = "☁  Syncing with Parent Admin..."
-                remoteStore.syncAsync(storage) { result ->
-                    val today = LocalDate.now()
-                    remoteStore.applyPendingOverride(result.config, today, tracker)
-                    refreshStatus()
-                    Toast.makeText(this, result.message, Toast.LENGTH_SHORT).show()
-                }
+        val syncButton = createMenuButton("☁  Sync Now") {
+            syncStatusLine.text = "☁  Syncing with Parent Admin..."
+            remoteStore.syncAsync(storage) { result ->
+                val today = LocalDate.now()
+                remoteStore.applyPendingOverride(result.config, today, tracker)
+                refreshStatus()
+                Toast.makeText(this, result.message, Toast.LENGTH_SHORT).show()
             }
-        )
+        }
+        actionsCol.addView(buttonRow(soundButton, syncButton))
+
+        wakeButton = createMenuButton("", topMarginDp = 8) { openOverlaySettings() }
+        actionsCol.addView(wakeButton)
 
         columns.addView(actionsCol)
         mainLayout.addView(columns)
@@ -342,6 +349,7 @@ class MainActivity : AppCompatActivity() {
             ChallengeType.RIDDLE -> "Riddle Vault"
             ChallengeType.TRIVIA -> "Brainy Trivia"
             ChallengeType.SIMON_SAYS -> "D-Pad Simon Says"
+            ChallengeType.MEMORY_MATCH -> "Memory Match"
             ChallengeType.GONZO -> "Gonzo TV Quest (Special)"
         }
         val seenIds = storage.loadSeenIds()
@@ -356,7 +364,11 @@ class MainActivity : AppCompatActivity() {
         val standardSeen = seenIds.count { it in standardIds }
         val gonzoSeen = seenIds.count { it in gonzoIds }
 
-        todayQuestLine.text = "Today's Challenge: $modeLabel (${cfg.requiredCorrect}/${cfg.questionsPerSession} to unlock)"
+        todayQuestLine.text = "Today's Challenge: $modeLabel" + when (todayChallenge.type) {
+            ChallengeType.RIDDLE, ChallengeType.TRIVIA ->
+                " (${cfg.requiredCorrect}/${cfg.questionsPerSession} to unlock)"
+            else -> ""
+        }
         streakSummary.text = "🔥 $effectiveStreak-Day Streak  ·  ${state.totalSolved} Unlocked"
         progressSummary.text = "📚 $standardSeen/${standardIds.size} Questions Seen  ·  🌟 $gonzoSeen/${gonzoIds.size} Gonzo Seen"
 
@@ -373,10 +385,45 @@ class MainActivity : AppCompatActivity() {
             else -> "☁  Waiting to sync with Parent Admin"
         }
 
-        soundButton.text = if (storage.isSoundEnabled) {
-            "🔊  Sound Effects: ON"
+        wakeButton.text = if (Settings.canDrawOverlays(this)) {
+            "⏰  Quest on TV Wake-up: ON"
         } else {
-            "🔇  Sound Effects: OFF"
+            "⏰  Turn On Quest at TV Wake-up"
+        }
+
+        soundButton.text = if (storage.isSoundEnabled) {
+            "🔊  Sound: ON"
+        } else {
+            "🔇  Sound: OFF"
+        }
+    }
+
+    /** Some TV builds have no such screen; the toast gives the manual path. */
+    private fun openOverlaySettings() {
+        try {
+            startActivity(
+                Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName"))
+            )
+        } catch (_: ActivityNotFoundException) {
+            Toast.makeText(
+                this,
+                "Open Settings → Apps → Special app access → Display over other apps → TV Quest",
+                Toast.LENGTH_LONG
+            ).show()
+        }
+    }
+
+    private fun buttonRow(left: Button, right: Button): LinearLayout {
+        return LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(8) }
+            addView(left, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            addView(right, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                marginStart = dp(8)
+            })
         }
     }
 

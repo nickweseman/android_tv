@@ -15,7 +15,8 @@ class QuestConfigTest {
         val json = """
             {
               "version": 1,
-              "enabledTypes": { "riddle": true, "trivia": false, "simonSays": true },
+              "enabledTypes": { "riddle": true, "trivia": false, "simonSays": true, "memoryMatch": false },
+              "matchPairs": 9,
               "simonRoundLengths": [2, 3, 4],
               "soundEnabled": false,
               "disabledQuestionIds": ["r01", "r02"],
@@ -55,6 +56,7 @@ class QuestConfigTest {
         val cfg = QuestConfig.fromJson(json)
         assertEquals(listOf(ChallengeType.RIDDLE, ChallengeType.SIMON_SAYS), cfg.enabledChallengeTypes())
         assertEquals(listOf(2, 3, 4), cfg.simonRoundLengths)
+        assertEquals(9, cfg.matchPairs)
         assertFalse(cfg.soundEnabled)
         assertEquals(setOf("r01", "r02"), cfg.disabledQuestionIds)
         assertEquals(1, cfg.customQuestions.size)
@@ -71,7 +73,7 @@ class QuestConfigTest {
     fun malformedJsonAndAllDisabledFallbackSafely() {
         assertEquals(QuestConfig.DEFAULT, QuestConfig.fromJson("{not valid json"))
 
-        val allOff = QuestConfig.fromJson("""{"enabledTypes":{"riddle":false,"trivia":false,"simonSays":false}}""")
+        val allOff = QuestConfig.fromJson("""{"enabledTypes":{"riddle":false,"trivia":false,"simonSays":false,"memoryMatch":false}}""")
         assertEquals(listOf(ChallengeType.RIDDLE), allOff.enabledChallengeTypes())
     }
 
@@ -106,6 +108,7 @@ class QuestConfigTest {
             riddleEnabled = false,
             triviaEnabled = false,
             simonEnabled = true,
+            matchEnabled = false,
             simonRoundLengths = listOf(2, 3, 4)
         )
         val simon = DailyChallengeSelector.selectForDate(today, simonEasyCfg)
@@ -119,6 +122,7 @@ class QuestConfigTest {
             riddleEnabled = true,
             triviaEnabled = false,
             simonEnabled = false,
+            matchEnabled = false,
             disabledQuestionIds = setOf("r01", "r02", "r03")
         )
         val start = LocalDate.of(2026, 1, 1)

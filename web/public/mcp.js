@@ -47,7 +47,7 @@ const TOOL_DEFINITIONS = [
       properties: {
         mode: { type: "string", enum: ["none", "unlock_today", "lock_today", "force_challenge"] },
         date: { type: "string", description: "Local YYYY-MM-DD date (defaults to America/Chicago today)" },
-        forceType: { type: "string", enum: ["", "RIDDLE", "TRIVIA", "SIMON_SAYS", "GONZO"] },
+        forceType: { type: "string", enum: ["", "RIDDLE", "TRIVIA", "SIMON_SAYS", "MEMORY_MATCH", "GONZO"] },
         forceQuestionId: { type: "string", description: "Optional specific question ID when forcing a riddle/trivia" },
       },
       required: ["mode"],
@@ -57,16 +57,18 @@ const TOOL_DEFINITIONS = [
   {
     name: "update_settings",
     description:
-      "Update TV Quest game settings (enabled challenge types, questionsPerSession, requiredCorrect, simonRoundLengths, soundEnabled).",
+      "Update TV Quest game settings (enabled challenge types, questionsPerSession, requiredCorrect, simonRoundLengths, matchPairs, soundEnabled).",
     inputSchema: {
       type: "object",
       properties: {
         riddle: { type: "boolean" },
         trivia: { type: "boolean" },
         simonSays: { type: "boolean" },
+        memoryMatch: { type: "boolean" },
+        matchPairs: { type: "integer", enum: [4, 6, 9, 12] },
         questionsPerSession: { type: "integer", minimum: 1, maximum: 10 },
         requiredCorrect: { type: "integer", minimum: 1, maximum: 10 },
-        simonRoundLengths: { type: "array", items: { type: "integer", minimum: 2, maximum: 8 } },
+        simonRoundLengths: { type: "array", description: "Steps in each of the 3 rounds, e.g. [7, 8, 9]", items: { type: "integer", minimum: 2, maximum: 12 }, minItems: 3, maxItems: 3 },
         soundEnabled: { type: "boolean" },
       },
       additionalProperties: false,
@@ -849,6 +851,8 @@ async function executeMcpTool(name, args, auth, deps) {
     if (typeof args?.riddle === "boolean") next.enabledTypes.riddle = args.riddle;
     if (typeof args?.trivia === "boolean") next.enabledTypes.trivia = args.trivia;
     if (typeof args?.simonSays === "boolean") next.enabledTypes.simonSays = args.simonSays;
+    if (typeof args?.memoryMatch === "boolean") next.enabledTypes.memoryMatch = args.memoryMatch;
+    if (typeof args?.matchPairs === "number") next.matchPairs = args.matchPairs;
     if (typeof args?.questionsPerSession === "number") next.questionsPerSession = args.questionsPerSession;
     if (typeof args?.requiredCorrect === "number") next.requiredCorrect = args.requiredCorrect;
     if (Array.isArray(args?.simonRoundLengths)) next.simonRoundLengths = args.simonRoundLengths;

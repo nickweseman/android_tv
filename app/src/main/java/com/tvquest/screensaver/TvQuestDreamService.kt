@@ -10,6 +10,7 @@ class TvQuestDreamService : DreamService() {
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
+        WakeQuestService.start(this)
         isInteractive = true
         isFullscreen = true
         isScreenBright = true

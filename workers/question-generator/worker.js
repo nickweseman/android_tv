@@ -110,6 +110,7 @@ export async function generateAndAppendQuestions(env) {
 
   if (validNew.length > 0) {
     const nextConfig = {
+      ...stored,
       version: 1,
       enabledTypes: stored.enabledTypes || { riddle: true, trivia: true, simonSays: true },
       simonRoundLengths: stored.simonRoundLengths || [3, 4, 5],

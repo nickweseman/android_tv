@@ -15,7 +15,6 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
-import com.tvquest.screensaver.R
 import com.tvquest.screensaver.audio.SoundEffects
 import com.tvquest.screensaver.data.RemoteConfigStore
 import com.tvquest.screensaver.data.SharedPrefsUnlockStorage
@@ -23,6 +22,8 @@ import com.tvquest.screensaver.engine.ChallengeType
 import com.tvquest.screensaver.engine.DailyChallenge
 import com.tvquest.screensaver.engine.DailyChallengeSelector
 import com.tvquest.screensaver.engine.DpadDirection
+import com.tvquest.screensaver.engine.MatchFlipResult
+import com.tvquest.screensaver.engine.MemoryMatchEngine
 import com.tvquest.screensaver.engine.MultipleChoiceQuestion
 import com.tvquest.screensaver.engine.QuestConfig
 import com.tvquest.screensaver.engine.QuestionHistoryTracker
@@ -38,6 +39,7 @@ import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlin.concurrent.thread
 
 class QuestController(
     private val context: Context,
@@ -48,6 +50,7 @@ class QuestController(
     private enum class ScreenMode {
         QUESTION,
         SIMON,
+        MATCH,
         CELEBRATION,
         CHILL
     }
@@ -216,6 +219,7 @@ class QuestController(
                 today = today
             )
             is DailyChallenge.SimonChallenge -> showSimonSays(challenge, today)
+            is DailyChallenge.MatchChallenge -> showMemoryMatch(challenge, today)
             is DailyChallenge.GonzoChallenge -> startQuizSession(
                 type = ChallengeType.GONZO,
                 pinnedFirst = if (activeConfig.activeOverrideFor(today)?.forceQuestionId?.isNotEmpty() == true) {
@@ -279,8 +283,8 @@ class QuestController(
     private fun showCurrentSessionItem(session: QuizSessionEngine, today: LocalDate) {
         when (val item = session.currentItem) {
             is SessionItem.QuizQuestion -> showMultipleChoice(session, item.question, today)
-            is SessionItem.SimonRound -> showSimonSaysInternal(
-                rounds = listOf(item.sequence),
+            is SessionItem.SimonGame -> showSimonSaysInternal(
+                rounds = item.rounds,
                 today = today,
                 session = session
             )
@@ -332,45 +336,6 @@ class QuestController(
                 )
             }
         }
-    }
-
-    private fun resolveGonzoDrawable(imageKey: String): Int? = when (imageKey) {
-        // Angel Gonzos
-        "gonzo_super" -> R.drawable.gonzo_super
-        "gonzo_omega" -> R.drawable.gonzo_omega
-        // Mythic Gonzos
-        "gonzo_crimson" -> R.drawable.gonzo_crimson
-        "gonzo_minecraft" -> R.drawable.gonzo_minecraft
-        "gonzo_pensal" -> R.drawable.gonzo_pensal
-        // Legendary Gonzos
-        "gonzo_origami" -> R.drawable.gonzo_origami
-        "gonzo_gorilla" -> R.drawable.gonzo_gorilla
-        "gonzo_no" -> R.drawable.gonzo_no
-        // Epic Gonzos
-        "gonzo_gunzo" -> R.drawable.gonzo_gunzo
-        "gonzo_balls" -> R.drawable.gonzo_balls
-        "gonzo_butt" -> R.drawable.gonzo_butt
-        "gonzo_lazy" -> R.drawable.gonzo_lazy
-        "gonzo_gaming" -> R.drawable.gonzo_gaming
-        "gonzo_mrbeast" -> R.drawable.gonzo_mrbeast
-        "gonzo_67" -> R.drawable.gonzo_67
-        // Rare Gonzos
-        "gonzo_muscular" -> R.drawable.gonzo_muscular
-        "gonzo_chef" -> R.drawable.gonzo_chef
-        "gonzo_snacking" -> R.drawable.gonzo_snacking
-        "gonzo_og" -> R.drawable.gonzo_og
-        "gonzo_og_gonzo" -> R.drawable.gonzo_og_gonzo
-        // Common Gonzos
-        "gonzo_basic" -> R.drawable.gonzo_basic
-        "gonzo_baby" -> R.drawable.gonzo_baby
-        "gonzo_rocky" -> R.drawable.gonzo_rocky
-        "gonzo_evil" -> R.drawable.gonzo_evil
-        "gonzo_oznog" -> R.drawable.gonzo_oznog
-        // Origonzo Gonzos
-        "gonzo_origonzo" -> R.drawable.gonzo_origonzo
-        // Fixed Pizza Gonzo (including existing custom KV image key)
-        "gonzo_pizza", "gen_mxxvxh2g0a76dc" -> R.drawable.gonzo_pizza
-        else -> null
     }
 
     // -------------------------------------------------------------------------
@@ -442,13 +407,14 @@ class QuestController(
             ChallengeType.RIDDLE -> Color.parseColor("#38BDF8")
             ChallengeType.TRIVIA -> Color.parseColor("#A78BFA")
             ChallengeType.GONZO -> Color.parseColor("#F472B6")
-            ChallengeType.SIMON_SAYS -> Color.parseColor("#34D399")
+            ChallengeType.SIMON_SAYS, ChallengeType.MEMORY_MATCH -> Color.parseColor("#34D399")
         }
         val badgeTitle = when (question.type) {
             ChallengeType.RIDDLE -> "RIDDLE VAULT · ${question.category.uppercase(Locale.US)}"
             ChallengeType.TRIVIA -> "BRAINY TRIVIA · ${question.category.uppercase(Locale.US)}"
             ChallengeType.GONZO -> "EPIC GONZO QUEST · ${question.category.uppercase(Locale.US)}"
             ChallengeType.SIMON_SAYS -> "D-PAD SIMON SAYS"
+            ChallengeType.MEMORY_MATCH -> "MEMORY MATCH"
         }
 
         val page = LinearLayout(context).apply {
@@ -463,7 +429,7 @@ class QuestController(
 
         page.addView(buildHeader(badgeTitle, accentColor, today))
 
-        val drawableRes = resolveGonzoDrawable(question.imageKey)
+        val drawableRes = GonzoArt.drawableFor(question.imageKey)
         val cachedBitmap = if (drawableRes == null && question.imageKey.startsWith("gen_")) {
             remoteStore.cachedGonzoImageFile(question.imageKey)?.let { file ->
                 try {
@@ -606,6 +572,32 @@ class QuestController(
             gravity = Gravity.CENTER
         }
 
+        // Free hint: asking for it never costs a point
+        val hintButton = Button(context).apply {
+            id = View.generateViewId()
+            text = "💡  Hint (free)"
+            isAllCaps = false
+            textSize = 14f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(Color.parseColor("#FDE68A"))
+            setPadding(dp(18), dp(4), dp(18), dp(4))
+            minHeight = dp(34)
+            minimumHeight = dp(34)
+            isFocusable = true
+            isFocusableInTouchMode = false
+            background = UiHelpers.focusableButtonBackground(
+                context,
+                focusedStroke = Color.parseColor("#FBBF24"),
+                radiusDp = 12
+            )
+            setOnClickListener {
+                if (answered) return@setOnClickListener
+                feedbackBanner.text = "💡 ${question.hint}"
+                feedbackBanner.visibility = View.VISIBLE
+                buttons[0].requestFocus()
+            }
+        }
+
         for (rowIdx in 0..1) {
             val row = LinearLayout(context).apply {
                 orientation = LinearLayout.HORIZONTAL
@@ -647,6 +639,7 @@ class QuestController(
                 btn.setOnClickListener {
                     if (answered || !btn.isEnabled) return@setOnClickListener
                     answered = true
+                    hintButton.visibility = View.INVISIBLE
                     historyTracker.markSeen(question.id)
                     val outcome = session.submitAnswer(choiceIndex)
 
@@ -725,13 +718,20 @@ class QuestController(
         buttons[2].nextFocusUpId = ids[0]
         buttons[3].nextFocusLeftId = ids[2]
         buttons[3].nextFocusUpId = ids[1]
+        buttons[2].nextFocusDownId = hintButton.id
+        buttons[3].nextFocusDownId = hintButton.id
+        hintButton.nextFocusUpId = ids[2]
 
         page.addView(gridContainer)
 
         val footerHint = TextView(context).apply {
-            text = "Use the D-pad arrows to pick an answer, then press OK"
+            text = "Pick an answer with the arrows and press OK. Stuck? Go down for a hint."
             setTextColor(Color.parseColor("#64748B"))
             textSize = 14f
+            setPadding(0, 0, dp(18), 0)
+        }
+        page.addView(LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
@@ -739,8 +739,9 @@ class QuestController(
             ).apply {
                 topMargin = dp(6)
             }
-        }
-        page.addView(footerHint)
+            addView(footerHint)
+            addView(hintButton, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(34)))
+        })
 
         contentContainer.addView(page)
         buttons[0].post { buttons[0].requestFocus() }
@@ -844,7 +845,7 @@ class QuestController(
     }
 
     // -------------------------------------------------------------------------
-    // D-Pad Simon Says (Standalone 3-round or Mixed 1-round inside Quiz Session)
+    // D-Pad Simon Says (always 3 rounds, standalone or as one challenge inside a quiz session)
     // -------------------------------------------------------------------------
     private fun showSimonSays(challenge: DailyChallenge.SimonChallenge, today: LocalDate) {
         activeQuizSession = null
@@ -891,11 +892,7 @@ class QuestController(
         }
 
         val statusTitle = TextView(context).apply {
-            text = if (session != null) {
-                "Watch the ${engine.currentSequence.size}-step pattern!"
-            } else {
-                "Round 1 of ${engine.totalRounds} — Watch the pattern!"
-            }
+            text = "Round 1 of ${engine.totalRounds} — Watch the pattern!"
             setTextColor(Color.parseColor("#F8FAFC"))
             textSize = 22f
             setTypeface(null, Typeface.BOLD)
@@ -1060,12 +1057,7 @@ class QuestController(
         val roundNum = engine.currentRoundIndex + 1
         val seq = engine.currentSequence
 
-        val isMixedSession = activeQuizSession != null
-        simonSubStatus?.text = if (isMixedSession) {
-            "Watch the ${seq.size}-step pattern closely!"
-        } else {
-            "Round $roundNum of ${engine.totalRounds} — Watch closely!"
-        }
+        simonSubStatus?.text = "Round $roundNum of ${engine.totalRounds} — Watch all ${seq.size} steps!"
         simonCenterStatus?.text = "WATCH"
         simonCenterStatus?.setTextColor(Color.parseColor("#FBBF24"))
         simonDotsText?.text = formatProgressDots(0, seq.size)
@@ -1082,11 +1074,7 @@ class QuestController(
         handler.postDelayed({
             if (screenMode == ScreenMode.SIMON && engine.state == SimonState.SHOWING_SEQUENCE) {
                 engine.onSequenceShown()
-                simonSubStatus?.text = if (isMixedSession) {
-                    "Your turn — repeat the ${seq.size} arrows!"
-                } else {
-                    "Round $roundNum of ${engine.totalRounds} — Your turn!"
-                }
+                simonSubStatus?.text = "Round $roundNum of ${engine.totalRounds} — Your turn!"
                 simonCenterStatus?.text = "GO!"
                 simonCenterStatus?.setTextColor(Color.parseColor("#34D399"))
             }
@@ -1124,20 +1112,15 @@ class QuestController(
                 simonDotsText?.text = formatProgressDots(0, engine.currentSequence.size)
                 val session = activeQuizSession
                 if (session != null) {
-                    val outcome = session.submitSimonResult(passed = false)
-                    simonSubStatus?.text = if (outcome.sessionState == QuizSessionState.IN_PROGRESS) {
-                        "Nice try! Next challenge coming up..."
+                    val missedRound = engine.currentRoundIndex + 1
+                    if (missedRound < engine.totalRounds) {
+                        simonSubStatus?.text = "Missed Round $missedRound! Get ready for Round ${missedRound + 1}..."
+                        handler.postDelayed({
+                            if (engine.skipMissedRound()) playCurrentSimonSequence(today)
+                        }, 1350L)
                     } else {
-                        "Nice try! Checking your final score..."
+                        finishSessionSimonGame(session, engine, today)
                     }
-                    handler.postDelayed({
-                        handleSessionOutcome(
-                            session = session,
-                            outcome = outcome,
-                            today = today,
-                            lastFunFact = "Great effort on the D-pad Simon Says challenge!"
-                        )
-                    }, 1350L)
                 } else {
                     simonSubStatus?.text = "Almost! Watch Round ${engine.currentRoundIndex + 1} again..."
                     handler.postDelayed({
@@ -1151,24 +1134,7 @@ class QuestController(
                 simonDotsText?.text = formatProgressDots(engine.currentSequence.size, engine.currentSequence.size)
                 val session = activeQuizSession
                 if (session != null) {
-                    val outcome = session.submitSimonResult(passed = true)
-                    simonCenterStatus?.text = if (outcome.sessionState == QuizSessionState.PASSED) "WIN! ★" else "NICE! ★"
-                    simonCenterStatus?.setTextColor(Color.parseColor("#FBBF24"))
-                    simonSubStatus?.text = "Awesome memory! You nailed that Simon Says round!"
-                    if (outcome.sessionState == QuizSessionState.PASSED) {
-                        sounds.playVictory()
-                        starfield.burstConfetti()
-                    } else {
-                        handler.postDelayed({ sounds.playRoundCleared() }, 180L)
-                    }
-                    handler.postDelayed({
-                        handleSessionOutcome(
-                            session = session,
-                            outcome = outcome,
-                            today = today,
-                            lastFunFact = "Awesome memory! You crushed the D-pad Simon Says round!"
-                        )
-                    }, 1050L)
+                    finishSessionSimonGame(session, engine, today)
                 } else {
                     simonCenterStatus?.text = "WIN! ★"
                     simonCenterStatus?.setTextColor(Color.parseColor("#FBBF24"))
@@ -1185,11 +1151,189 @@ class QuestController(
         }
     }
 
+    /** Scores a finished 3-round game as one session challenge, then moves the session on. */
+    private fun finishSessionSimonGame(session: QuizSessionEngine, engine: SimonSaysEngine, today: LocalDate) {
+        val cleared = engine.roundsCleared
+        val passed = cleared >= QuizSessionEngine.SIMON_ROUNDS_TO_PASS
+        val outcome = session.submitSimonResult(passed)
+        val won = outcome.sessionState == QuizSessionState.PASSED
+        val score = "You cleared $cleared of ${engine.totalRounds} rounds"
+        simonSubStatus?.text = if (passed) {
+            "$score — point earned!"
+        } else {
+            "$score — you need ${QuizSessionEngine.SIMON_ROUNDS_TO_PASS} for the point."
+        }
+        if (passed) {
+            simonCenterStatus?.text = if (won) "WIN! ★" else "NICE! ★"
+            simonCenterStatus?.setTextColor(Color.parseColor("#FBBF24"))
+        }
+        if (won) {
+            sounds.playVictory()
+            starfield.burstConfetti()
+        } else if (passed) {
+            handler.postDelayed({ sounds.playRoundCleared() }, 180L)
+        }
+        handler.postDelayed({
+            handleSessionOutcome(
+                session = session,
+                outcome = outcome,
+                today = today,
+                lastFunFact = "$score of D-pad Simon Says!"
+            )
+        }, 1700L)
+    }
+
     private fun formatProgressDots(completed: Int, total: Int): String {
         return buildString {
             for (i in 0 until total) {
                 if (i > 0) append(" ")
                 append(if (i < completed) "●" else "○")
+            }
+        }
+    }
+
+    // -------------------------------------------------------------------------
+    // Memory Match (find every Gonzo pair before running out of misses)
+    // -------------------------------------------------------------------------
+    private fun showMemoryMatch(challenge: DailyChallenge.MatchChallenge, today: LocalDate) {
+        screenMode = ScreenMode.MATCH
+        activeQuizSession = null
+        contentContainer.removeAllViews()
+        val engine = MemoryMatchEngine(MemoryMatchEngine.dealCards(challenge.seed, challenge.pairs))
+        val columns = MemoryMatchEngine.columnsFor(engine.totalPairs)
+        val accent = Color.parseColor("#34D399")
+
+        val page = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            setPadding(dp(48), dp(22), dp(48), dp(18))
+            clipChildren = false
+            clipToPadding = false
+            layoutParams = FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT
+            )
+        }
+        page.addView(buildHeader("MEMORY MATCH", accent, today))
+
+        val status = TextView(context).apply {
+            setTextColor(Color.parseColor("#F8FAFC"))
+            textSize = 20f
+            setTypeface(null, Typeface.BOLD)
+            gravity = Gravity.CENTER
+            setPadding(0, dp(8), 0, dp(4))
+        }
+        page.addView(status)
+        fun showScore(prefix: String) {
+            status.text = "$prefix   ·   Pairs ${engine.pairsFound}/${engine.totalPairs}" +
+                "   ·   Misses left: ${engine.maxMisses - engine.misses}"
+        }
+        showScore("Find all the matching Gonzos!")
+
+        val grid = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            clipChildren = false
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f)
+        }
+        val cardSize = dp(if (engine.totalPairs == 4) 150 else if (columns > 7) 96 else 112)
+        val faces = mutableListOf<ImageView>()
+        val backs = mutableListOf<TextView>()
+        fun refreshCards() {
+            for (i in engine.cards.indices) {
+                val up = engine.isFaceUp(i)
+                faces[i].visibility = if (up) View.VISIBLE else View.INVISIBLE
+                backs[i].visibility = if (up) View.INVISIBLE else View.VISIBLE
+            }
+        }
+
+        var firstCardView: View? = null
+        for (rowCards in engine.cards.indices.chunked(columns)) {
+            val row = LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER
+                clipChildren = false
+            }
+            for (index in rowCards) {
+                val face = ImageView(context).apply {
+                    scaleType = ImageView.ScaleType.CENTER_CROP
+                    visibility = View.INVISIBLE
+                }
+                val back = TextView(context).apply {
+                    text = "★"
+                    textSize = 34f
+                    setTextColor(Color.parseColor("#F472B6"))
+                    gravity = Gravity.CENTER
+                }
+                faces.add(face)
+                backs.add(back)
+                val card = FrameLayout(context).apply {
+                    setPadding(dp(5), dp(5), dp(5), dp(5))
+                    isFocusable = true
+                    isClickable = true
+                    background = UiHelpers.focusableButtonBackground(context, focusedStroke = Color.WHITE, radiusDp = 14)
+                    UiHelpers.attachTvFocusScale(this, 1.06f)
+                    addView(back)
+                    addView(face)
+                    setOnClickListener {
+                        val result = engine.flip(index)
+                        if (result is MatchFlipResult.Ignored) return@setOnClickListener
+                        refreshCards()
+                        when (result) {
+                            is MatchFlipResult.Pair -> {
+                                if (result.won) {
+                                    showScore("You found them all!")
+                                    sounds.playVictory()
+                                    starfield.burstConfetti()
+                                    handler.postDelayed({
+                                        onChallengeWon(
+                                            today = today,
+                                            funFact = "You matched all ${engine.totalPairs} pairs with ${engine.misses} ${if (engine.misses == 1) "miss" else "misses"}!"
+                                        )
+                                    }, 1100L)
+                                } else {
+                                    showScore("It's a match!")
+                                    sounds.playRoundCleared()
+                                }
+                            }
+                            is MatchFlipResult.Miss -> {
+                                showScore(if (result.lost) "Out of misses! Here comes a fresh board..." else "Not a match!")
+                                sounds.playWrong()
+                                handler.postDelayed({
+                                    if (result.lost) {
+                                        showMemoryMatch(challenge.copy(seed = System.nanoTime()), today)
+                                    } else {
+                                        engine.hideMiss()
+                                        refreshCards()
+                                    }
+                                }, if (result.lost) 2000L else 1000L)
+                            }
+                            else -> sounds.playDirectionTone(DpadDirection.UP)
+                        }
+                    }
+                }
+                if (firstCardView == null) firstCardView = card
+                row.addView(card, LinearLayout.LayoutParams(cardSize, cardSize).apply {
+                    setMargins(dp(4), dp(4), dp(4), dp(4))
+                })
+            }
+            grid.addView(row)
+        }
+        page.addView(grid)
+        page.addView(TextView(context).apply {
+            text = "Move with the arrows and press OK to flip a card"
+            setTextColor(Color.parseColor("#94A3B8"))
+            textSize = 14f
+            gravity = Gravity.CENTER
+        })
+
+        contentContainer.addView(page)
+        firstCardView?.let { view -> view.post { view.requestFocus() } }
+
+        thread(name = "memory-match-art") {
+            for ((key, indices) in engine.cards.indices.groupBy { engine.cards[it] }) {
+                val bitmap = GonzoArt.decodeTile(context.resources, key)
+                handler.post { indices.forEach { faces[it].setImageBitmap(bitmap) } }
             }
         }
     }

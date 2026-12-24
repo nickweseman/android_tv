@@ -10,10 +10,9 @@ enum class QuizSessionState {
 
 sealed class SessionItem {
     data class QuizQuestion(val question: MultipleChoiceQuestion) : SessionItem()
-    data class SimonRound(
-        val sequence: List<DpadDirection>,
-        val roundNumber: Int = 1
-    ) : SessionItem()
+
+    /** One session challenge: a full 3-round Simon Says game worth a single point. */
+    data class SimonGame(val rounds: List<List<DpadDirection>>) : SessionItem()
 }
 
 data class QuizAnswerOutcome(
@@ -58,7 +57,7 @@ class QuizSessionEngine private constructor(
         get() = items.size
 
     val hasSimonItems: Boolean
-        get() = items.any { it is SessionItem.SimonRound }
+        get() = items.any { it is SessionItem.SimonGame }
 
     val state: QuizSessionState
         get() = when {
@@ -83,8 +82,8 @@ class QuizSessionEngine private constructor(
 
     fun submitSimonResult(passed: Boolean): QuizAnswerOutcome {
         check(state == QuizSessionState.IN_PROGRESS) { "Session already finished ($state)" }
-        check(currentItem is SessionItem.SimonRound) {
-            "Current session item at index $currentIndex is not a SimonRound"
+        check(currentItem is SessionItem.SimonGame) {
+            "Current session item at index $currentIndex is not a SimonGame"
         }
         return recordOutcome(isCorrect = passed, correctIndex = -1)
     }
@@ -113,24 +112,12 @@ class QuizSessionEngine private constructor(
             requiredCorrect: Int = 4
         ): QuizSessionEngine = QuizSessionEngine(items, requiredCorrect, Unit)
 
-        /**
-         * Determines how many Simon Says rounds to mix into a riddle/trivia session.
-         * For sessions of 3+ items (including the default 5-question session), randomly picks
-         * 1 or 2 Simon Says rounds when Simon Says is enabled.
-         */
-        fun mixedSimonCount(
-            totalCount: Int,
-            simonEnabled: Boolean,
-            rng: Random
-        ): Int {
-            if (!simonEnabled || totalCount <= 1) return 0
-            if (totalCount == 2) return 1
-            return rng.nextInt(1, 3) // 1 or 2
-        }
+        /** Rounds (out of 3) a kid must clear for a mixed-in Simon Says game to score its point. */
+        const val SIMON_ROUNDS_TO_PASS = 2
 
         /**
-         * Builds a mixed session of [totalCount] items by interleaving 1–2 [SessionItem.SimonRound]
-         * items at random positions among the selected riddle/trivia questions.
+         * Builds a mixed session of [totalCount] items: exactly one 3-round [SessionItem.SimonGame] at a
+         * random position, the rest riddle/trivia questions. One-item sessions stay a plain question.
          * When [hasPinnedFirst] is true, index 0 is always preserved for the pinned first question.
          */
         fun buildMixedSessionItems(
@@ -141,45 +128,20 @@ class QuizSessionEngine private constructor(
             hasPinnedFirst: Boolean = false,
             pickQuizQuestions: (Int) -> List<MultipleChoiceQuestion>
         ): List<SessionItem> {
-            val rng = Random(seed)
-            val simonCount = mixedSimonCount(totalCount, simonEnabled, rng)
-            val quizCount = (totalCount - simonCount).coerceAtLeast(1)
-            val quizQuestions = pickQuizQuestions(quizCount)
-            if (simonCount == 0) {
-                return quizQuestions.map { SessionItem.QuizQuestion(it) }
+            val includeSimon = simonEnabled && totalCount > 1
+            val quizCount = if (includeSimon) totalCount - 1 else totalCount.coerceAtLeast(1)
+            val items: MutableList<SessionItem> = pickQuizQuestions(quizCount)
+                .map { SessionItem.QuizQuestion(it) }
+                .toMutableList()
+            if (includeSimon) {
+                val firstSlot = if (hasPinnedFirst && items.isNotEmpty()) 1 else 0
+                val slot = Random(seed).nextInt(firstSlot, items.size + 1)
+                items.add(
+                    slot,
+                    SessionItem.SimonGame(DailyChallengeSelector.generateSimonRounds(seed, simonRoundLengths))
+                )
             }
-
-            val finalSize = quizQuestions.size + simonCount
-            val startSlot = if (hasPinnedFirst && finalSize > 1) 1 else 0
-            val candidateSlots = (startSlot until finalSize).toMutableList()
-            candidateSlots.shuffle(rng)
-            val simonSlots = candidateSlots.take(simonCount).sorted().toSet()
-
-            val lengths = if (simonRoundLengths.isEmpty()) {
-                DailyChallengeSelector.SIMON_ROUND_LENGTHS
-            } else {
-                simonRoundLengths
-            }
-
-            val result = mutableListOf<SessionItem>()
-            var quizIdx = 0
-            var simonIdx = 0
-            for (slot in 0 until finalSize) {
-                if (slot in simonSlots) {
-                    val stepLen = lengths[simonIdx % lengths.size]
-                    val simonSeed = seed xor ((simonIdx + 1).toLong() * 0x9E3779B97F4A7C15UL.toLong())
-                    val sequence = DailyChallengeSelector.generateSimonRounds(
-                        seed = simonSeed,
-                        roundLengths = listOf(stepLen)
-                    ).first()
-                    result.add(SessionItem.SimonRound(sequence = sequence, roundNumber = simonIdx + 1))
-                    simonIdx++
-                } else {
-                    result.add(SessionItem.QuizQuestion(quizQuestions[quizIdx]))
-                    quizIdx++
-                }
-            }
-            return result
+            return items
         }
     }
 }

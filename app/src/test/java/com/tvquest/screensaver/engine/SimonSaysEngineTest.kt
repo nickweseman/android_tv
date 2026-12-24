@@ -1,6 +1,7 @@
 package com.tvquest.screensaver.engine
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -79,5 +80,33 @@ class SimonSaysEngineTest {
         engine.retryCurrentRound()
         assertEquals(SimonState.SHOWING_SEQUENCE, engine.state)
         assertEquals(1, engine.currentRoundIndex)
+    }
+
+    @Test
+    fun skippingMissedRoundsStillPlaysAllThreeAndCountsClears() {
+        val engine = SimonSaysEngine(sampleRounds)
+        fun wrong(d: DpadDirection) = DpadDirection.entries.first { it != d }
+
+        engine.onSequenceShown()
+        engine.submitInput(wrong(sampleRounds[0][0]))
+        assertTrue(engine.skipMissedRound())
+        engine.onSequenceShown()
+        sampleRounds[1].forEach { engine.submitInput(it) }
+        engine.advanceToNextRound()
+        engine.onSequenceShown()
+        engine.submitInput(wrong(sampleRounds[2][0]))
+
+        assertEquals(2, engine.currentRoundIndex)
+        assertFalse(engine.skipMissedRound())
+        assertEquals(1, engine.roundsCleared)
+    }
+
+    @Test
+    fun simonLengthsAlwaysNormalizeToThreeRounds() {
+        assertEquals(listOf(8, 10, 12), DailyChallengeSelector.normalizeSimonLengths(listOf(8, 10, 12)))
+        assertEquals(listOf(6, 7, 8), DailyChallengeSelector.normalizeSimonLengths(listOf(6)))
+        assertEquals(listOf(12, 12, 12), DailyChallengeSelector.normalizeSimonLengths(listOf(12)))
+        assertEquals(listOf(2, 3, 4), DailyChallengeSelector.normalizeSimonLengths(listOf(2, 3, 4, 5)))
+        assertEquals(listOf(3, 4, 5), DailyChallengeSelector.normalizeSimonLengths(listOf(1, 13)))
     }
 }

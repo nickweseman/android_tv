@@ -2,7 +2,7 @@
 
 Interactive Android TV screensaver ("TV Quest") for Nvidia Shield TV (Android 11) where kids (ages 7–10) solve a daily rotating riddle, trivia question, or D-pad Simon Says mini-game to unlock TV time for the day and build a daily streak.
 
-## Status (as of 2026-12-21)
+## Status (as of 2026-12-23)
 
 - **Phase 0 (Repo & Android Toolchain Setup):** Complete (`6f8ff3e`). Portable Temurin JDK 17 (`17.0.21.1`) and Android SDK (`platform-tools` / `adb` 37.0.3, `platforms;android-34`, `build-tools;34.0.0`) installed under `%LOCALAPPDATA%\Android\`; Shield TV ADB Wi-Fi connection verified (`SHIELD Android TV`, Android 11 / API 30).
 - **Phase 1 (Core Game Engine & Content Bank):** Complete (`476902c`). Gradle 8.7 / AGP 8.5.2 / Kotlin 1.9.24 Android project scaffolded (`minSdk = 26`, `compileSdk = 34`, `targetSdk = 34`), pure-Kotlin engine & unit tests.
@@ -32,18 +32,23 @@ Interactive Android TV screensaver ("TV Quest") for Nvidia Shield TV (Android 11
   - Fixed Simon Says chime consistency in `SoundEffects.kt`: pre-synthesized 48 kHz PCM buffers (native Android TV HDMI sample rate), instant track preemption on rapid D-pad presses (eliminating serial queue lag), and 4 distinct non-octave tones (`UP` E5, `RIGHT` C5, `DOWN` G4, `LEFT` D4).
   - Split seen/total question counters in `MainActivity.kt` (`📚 X/180 Questions Seen · 🌟 Y/43+ Gonzo Seen`) and Parent Admin `bankStats` so standard Riddles & Trivia and Gonzo Special questions are tracked separately.
   - Saved Shield TV LAN IP in gitignored `local.properties` (`shield.ip`) and sideloaded `Build 31e94be` debug APK onto Shield TV (`Success`).
-- **Mixed Simon Says in 5-Question Sessions (2026-12-21):**
-  - Extended `QuizSessionEngine` with `SessionItem` (`QuizQuestion` | `SimonRound`), `submitSimonResult(passed)`, and `QuizSessionEngine.buildMixedSessionItems(...)`.
-  - Wired `QuestController` so Riddle and Trivia sessions automatically mix **1 or 2 single-round D-pad Simon Says challenges** at random positions among the 5 challenges whenever `simonEnabled` is true (preserving pinned-first overrides at slot 0, using configured `simonRoundLengths` with gentle escalation, and keeping Gonzo Special sessions pure 6-question quizzes).
-  - Updated mixed-session progress bars (`Challenge X of 5 · Score: Y/5 (Need 4) · ✓ ✗ ● ○ ○`) and retry copy to seamlessly transition between multiple-choice questions and Simon Says rounds.
-- **Tests:** 29/29 Android JUnit tests passing + 5/5 MCP/OAuth/AI-Gonzo Node tests passing.
+- **Four games, free hints, wake-up quest & browser version (2026-12-23):**
+  - **Simon Says is always 3 rounds** (`DailyChallengeSelector.normalizeSimonLengths`). Standalone replays a missed round. Inside a Riddle/Trivia session there is exactly one Simon game: it plays all 3 rounds once and needs 2 clears (`SIMON_ROUNDS_TO_PASS`) for its one point. Gonzo Special sessions stay pure 6-question quizzes.
+  - **Harder Simon levels** in Parent Admin: Hard 5-6-7, Expert 6-7-8, Master 7-8-9, Legend 8-10-12 (2-12 steps allowed). TV builds before this one drop any round over 8 steps.
+  - **Memory Match** is the fourth game and joins the daily rotation (`enabledTypes.memoryMatch`, `matchPairs` 4/6/9/12). Misses allowed are twice the pair count; running out deals a fresh board.
+  - **Free hint button** on every riddle, trivia and Gonzo question. It never costs a point.
+  - **All Gonzos gallery** (`GonzoGalleryActivity`, data in `GonzoRoster.kt`): every Gonzo by tier on one screen.
+  - **Quest at TV wake-up** (`WakeQuestService`, `BootReceiver`): opens the quest on `ACTION_SCREEN_ON` or boot if today isn't solved. Needs "Display over other apps". Home still leaves the quest.
+  - **Browser version** (`play/`): all four games plus Gonzo and the gallery. Reads parent settings, never writes them. Streaks live in that browser and are separate from the TV.
+- **Tests:** 35/35 Android JUnit tests + 7/7 web/MCP Node tests + 7/7 browser-version Node tests passing.
 
 ## Where work picks up next
 
-1. **Live verification of recent additions (2026-12-21):**
-   - **Shield TV:** Confirm updated `Build <sha>` footer and split tracker (`📚 X/180 Questions Seen · 🌟 Y/43+ Gonzo Seen`); test a normal **Riddle** or **Trivia** 5-challenge session to verify **1 or 2 Simon Says rounds** appear at random positions with the shared `Challenge X of 5` score bar and proper pass/miss scoring; test **"🌟 Gonzo TV Quest (Special)"** (all 27 Gonzos across 8 tiers, pure 6-question session without Simon Says); test standalone **D-Pad Simon Says** chimes for UP/RIGHT/DOWN/LEFT tone consistency.
-   - **Parent Admin UI (Edge / iPad Safari):** Open the custom domain, confirm `Build <sha>` footer, confirm split `bankStats` (223 built-in catalog items), check updated Butt/Balls/Original/Pizza Gonzo thumbnails + rarity-grouped Gonzo picture picker (with `Origonzo Gonzos` below `Common Gonzos`), and verify settings/curated questions/daily override controls.
-   - **MCP clients:** Test static bearer token in Claude/Codex-style clients and OAuth 2.1 flow in Gemini (untested in Gemini until confirmed).
+1. **Install on the Shield and verify live (nothing from 2026-12-23 has run on the real TV yet):**
+   - Sideload the current build, then grant the wake-up permission: `adb shell appops set com.tvquest.screensaver SYSTEM_ALERT_WINDOW allow`. Open TV Quest once so the service starts.
+   - Let the TV sleep, wake it with the remote, and confirm the quest beats the home screen. Repeat after a reboot, and confirm it stays away once today is solved.
+   - Check the menu, gallery, hint button, 3-round Simon Says and Memory Match from the couch.
+   - Still unconfirmed from 2026-12-21: Simon chime consistency, and MCP over OAuth in Gemini.
 2. **Future Gonzo art:** **God Gonzo** is intentionally text-only for now so the user's son can draw him; once a drawing is ready, add it as `gonzo_god` in `drawable-nodpi/`, `web/public/gonzo/`, `GonzoBank.kt`, `QuestController.kt`, `index.html`, `_worker.js`, and `mcp.js`.
 
 ## Layout
@@ -56,6 +61,8 @@ Interactive Android TV screensaver ("TV Quest") for Nvidia Shield TV (Android 11
 - `app/src/main/java/com/tvquest/screensaver/`:
   - `MainActivity.kt` — Companion TV Launcher & Settings dashboard (`Build <sha>` footer, status, preview, bonus cycle, relock, sound toggle, Dream settings shortcut).
   - `TvQuestDreamService.kt` — Interactive `DreamService` (`isInteractive = true`, `isFullscreen = true`, `isScreenBright = true`).
+  - `WakeQuestService.kt` / `BootReceiver.kt` — Foreground service that opens an unsolved quest when the TV wakes or boots.
+  - `GonzoGalleryActivity.kt` — All Gonzos by tier on one screen.
   - `QuestPreviewActivity.kt` — Fullscreen preview/bonus host sharing `QuestController`.
   - `data/SharedPrefsUnlockStorage.kt` — `SharedPreferences`-backed `UnlockStorage`, `QuestionHistoryStorage`, and sound preference.
   - `data/RemoteConfigStore.kt` — Async `HttpURLConnection` sync with Parent Admin `/api/tv-config` (3.5s timeout, `SharedPreferences` JSON cache, deduplicated daily override application, AI-generated Gonzo image prefetch/cache in `cacheDir/gonzo_images/`, honest offline fallback).
@@ -71,9 +78,12 @@ Interactive Android TV screensaver ("TV Quest") for Nvidia Shield TV (Android 11
   - `QuestionHistoryTracker.kt` — Persistent seen-question history tracker ensuring zero repeats until a pool is exhausted.
   - `QuizSessionEngine.kt` — Configurable multi-question unlock session engine (default 4 of 5 correct to unlock).
   - `DailyChallengeSelector.kt` — Deterministic local-date rotation + remote config/override filtering & custom question support.
+  - `MemoryMatchEngine.kt` — Pure-Kotlin Memory Match rules and dealing.
+  - `GonzoRoster.kt` — Every Gonzo by tier, for the gallery.
   - `SimonSaysEngine.kt` — Pure-Kotlin 3-round D-pad Simon Says state machine (configurable round lengths; current-round retry on mistake).
   - `UnlockStreakTracker.kt` — Pure-Kotlin daily unlock & streak tracker with `UnlockStorage` abstraction and streak-preserving `relockToday`.
 - `app/src/test/java/com/tvquest/screensaver/engine/` — JUnit test suite (`ContentBankTest`, `DailyChallengeSelectorTest`, `GonzoBankTest`, `QuestConfigTest`, `QuizSessionAndHistoryTest`, `SimonSaysEngineTest`, `UnlockStreakTrackerTest`).
+- `play/` — Browser version (`build.mjs` reads the Kotlin question bank; `public/engine.js` rules, `public/app.js` UI, `public/_worker.js` read-only API, `test/play.test.mjs`).
 - `web/` — Cloudflare Pages Parent Admin web app + dual-auth MCP server (`web/build.mjs`, `web/mint-mcp-token.mjs`, `web/public/index.html`, `web/public/_worker.js`, `web/public/mcp.js`, `web/public/catalog.json`, `web/public/gonzo/`, `web/test/mcp.test.mjs`).
 - `workers/question-generator/` — Scheduled Cloudflare Worker (`tv-quest-question-generator`, weekly cron `0 9 * * 0`) using Workers AI (`@cf/meta/llama-3.1-8b-instruct`) to append deduplicated age 7–10 riddles & trivia into `TV_QUEST_CONFIG` KV.
 
@@ -82,7 +92,8 @@ Interactive Android TV screensaver ("TV Quest") for Nvidia Shield TV (Android 11
 - **Cloudflare Pages (`android-parent`):** Auto-deploys from `master` (build command: `node web/build.mjs`, output dir: `web/dist`, KV binding: `TV_QUEST_CONFIG`, Workers AI binding: `AI`, custom domain attached).
   - Required Pages secrets: `TV_SYNC_TOKEN_HASH` (SHA-256 hex of Shield TV `tv.sync.token`), `MCP_BEARER_HASH` (PBKDF2-SHA256 hash), `MCP_JWT_SECRET` (HMAC signing key for OAuth 2.1 tokens).
   - Endpoints: `/api/config` (GET/PUT), `/api/generate-gonzo` (POST, Workers AI `flux-1-schnell` → KV `gonzo_img:<key>`), `/api/gonzo-image/<key>` (GET, behind Access PIN), `/api/tv-config` (GET config JSON or `?image=<key>` JPEG, bearer-authenticated), `/mcp` + OAuth 2.1 endpoints.
-- **Cloudflare Access layout on the custom domain:**
+- **Cloudflare Pages (`tv-quest-play`):** Browser version. Auto-deploys from `master` (build command: `node play/build.mjs`, output dir: `play/dist`, KV binding: `TV_QUEST_CONFIG`, own custom domain). Owner-only Access covers the custom domain and its `pages.dev` addresses.
+- **Cloudflare Access layout on the Parent Admin custom domain:**
   1. Whole host (blank path): owner-only One-time PIN policy (covers `/`, `/api/config`, `/oauth/authorize`).
   2. `/api/tv-config` and `/mcp`: AI bypass policy (gated by server-side bearer/OAuth auth).
   3. OAuth machine endpoints (`/.well-known/oauth-*`, `/oauth/token`, `/oauth/register`): AI bypass policy.
@@ -91,11 +102,13 @@ Interactive Android TV screensaver ("TV Quest") for Nvidia Shield TV (Android 11
 - **Instant OAuth revocation (without affecting static bearer token):** Rotate `MCP_JWT_SECRET` in Cloudflare Pages secrets for `android-parent` and/or delete `oauth:*` keys from KV namespace `TV_QUEST_CONFIG`. All OAuth access and refresh tokens are invalidated immediately while the static bearer token continues working unchanged.
 - **Build / test / sideload commands (PowerShell 5.1):**
   - Android tests & debug APK:
-    `$env:JAVA_HOME = "$env:LOCALAPPDATA\Android\jdk-17"; $env:TV_QUEST_BUILD_DIR = "$env:LOCALAPPDATA\Android\builds\tv_quest"; .\gradlew.bat testDebugUnitTest assembleDebug`
+    `$t = "$env:USERPROFILE\android-toolchain"; $env:JAVA_HOME = "$t\jdk-17"; $env:GRADLE_USER_HOME = "$t\gradle-home"; $env:TV_QUEST_BUILD_DIR = "$t\builds\tv_quest"; & "$t\gradle-8.7\bin\gradle.bat" testDebugUnitTest assembleDebug`
   - Sideload APK to Shield TV:
-    `& "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" connect <shield-ip>:5555; & "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" install -r "$env:LOCALAPPDATA\Android\builds\tv_quest\app\outputs\apk\debug\app-debug.apk"`
+    `$t = "$env:USERPROFILE\android-toolchain"; & "$t\sdk\platform-tools\adb.exe" connect <shield-ip>:5555; & "$t\sdk\platform-tools\adb.exe" install -r "$t\builds\tv_quest\app\outputs\apk\debug\app-debug.apk"`
   - Web build & MCP tests:
     `node web/build.mjs; node --test web/test/mcp.test.mjs`
+  - Browser version build & tests:
+    `node play/build.mjs; node --test play/test/play.test.mjs`
 - **Gitignored `local.properties` keys:** `sdk.dir` (Android SDK path), `tv.sync.url` (custom domain `/api/tv-config` URL), `tv.sync.token` (matching `TV_API_TOKEN`), and `shield.ip` (local LAN IP of the Shield TV for ADB sideloading). Without the `tv.sync.*` keys, the APK builds and runs in offline-only mode.
 
 ## Rules (do not regress)
@@ -116,8 +129,8 @@ Interactive Android TV screensaver ("TV Quest") for Nvidia Shield TV (Android 11
 
 - **Host OS:** Windows 11, PowerShell 5.1.
 - **System Java:** Zulu JDK 25 (`C:\Program Files\Zulu\zulu-25\`) — do not alter system `JAVA_HOME`.
-- **Project Android Toolchain:** Portable Temurin JDK 17 (`%LOCALAPPDATA%\Android\jdk-17`) + Android SDK (`%LOCALAPPDATA%\Android\Sdk`, with `platform-tools` / `adb`, `platforms;android-34`, `build-tools;34.0.0`). Configured locally via gitignored `local.properties`.
-- **OneDrive Gradle Build Quirk:** Because the workspace lives under OneDrive, set `$env:TV_QUEST_BUILD_DIR = "$env:LOCALAPPDATA\Android\builds\tv_quest"` when running Gradle so OneDrive file sync never locks `build/` artifacts.
+- **Project Android Toolchain (moved 2026-12-23):** Lives in `%USERPROFILE%\android-toolchain` (`jdk-17`, `sdk`, `gradle-8.7`, `gradle-home`, `builds`). The old copy under `%LOCALAPPDATA%\Android` disappeared; folders the Claude desktop app makes under AppData can be private to it, so keep the toolchain out of AppData.
+- **OneDrive Gradle Build Quirk:** The workspace lives under OneDrive, so point `TV_QUEST_BUILD_DIR` outside it or file sync locks `build/` artifacts.
 - **Target Device:** Nvidia Shield TV (Android 11 / API 30) on local LAN, connected via ADB over Wi-Fi (`adb connect <ip>:5555`).
 
 ## Decided: do not raise again
