@@ -74,7 +74,7 @@ If that file is missing, rebuild it with the command in `AGENTS.md` under "Build
 & $adb shell am start -n "$pkg/.MainActivity"
 ```
 
-The menu should show the old streak and `Build 6ef40b4` at the bottom (a later number if the app was rebuilt since), and the last button should say **"⏰ Quest on TV Wake-up: ON"**.
+The menu should show the old streak and `Build 2bc94c2` at the bottom (a later number if the app was rebuilt since), and the last button should say **"⏰ Quest on TV Wake-up: ON"**.
 
 ## Turning on "Quest at TV Wake-up" with the remote
 

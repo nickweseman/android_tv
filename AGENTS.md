@@ -14,7 +14,7 @@ Interactive Android TV screensaver ("TV Quest") for Nvidia Shield TV (Android 11
   - Wired Shield TV async remote config sync (`RemoteConfigStore` -> `/api/tv-config` with bearer token, 3.5s timeout, `SharedPreferences` cache, honest offline fallback).
   - Added dual-auth `/mcp` endpoint (PBKDF2-SHA256 static bearer token + OAuth 2.1 with PKCE S256, DCR, least-privilege scopes `tvquest:read`/`tvquest:write`, `aud` binding, rotating refresh tokens) and 7 MCP tools (`get_config`, `list_questions`, `set_override`, `update_settings`, `toggle_question`, `add_custom_question`, `delete_custom_question`).
   - Deployed scheduled Cloudflare Workers AI generator (`tv-quest-question-generator`, weekly cron `0 9 * * 0`, `@cf/meta/llama-3.1-8b-instruct`) appending deduplicated age 7–10 questions into `TV_QUEST_CONFIG`.
-- **Gonzo TV Quest (Special) Full 27-Gonzo Roster, AI Cartoon Generator & Simon Chime Fix (2026-12-21 — `8026666`..`31e94be`):**
+- **Gonzo TV Quest (Special) Full 27-Gonzo Roster, AI Cartoon Generator & Simon Chime Fix (2026-12-21 — `8026666`..`31e94be`; two Gonzos were added later, see below):**
   - Expanded built-in Gonzo roster to all **27 official Gonzos** across all **8 rarity tiers in order** (**God → Angel → Mythic → Legendary → Epic → Rare → Common → Origonzo**):
     - **God (1):** God Gonzo (text-only for now; reserved for hand-drawn art).
     - **Angel (2):** Super Gonzo, Omega Gonzo.
@@ -41,7 +41,8 @@ Interactive Android TV screensaver ("TV Quest") for Nvidia Shield TV (Android 11
   - **All Gonzos gallery** (`GonzoGalleryActivity`, data in `GonzoRoster.kt`): every Gonzo by tier on one screen.
   - **Quest at TV wake-up** (`WakeQuestService`, `BootReceiver`): opens the quest on `ACTION_SCREEN_ON` or boot if today isn't solved. Needs "Display over other apps". Home still leaves the quest.
   - **Browser version** (`play/`): all four games plus Gonzo and the gallery. Reads parent settings, never writes them. Streaks live in that browser and are separate from the TV.
-- **Two new Gonzos (2026-12-23):** Prismarine Gonzo (Epic, `gonzo_prismarine`) and Fake Gonzo (Rare, `gonzo_fake`), hand-coded vector art. Roster is now **29 official Gonzos** (8 Epic, 6 Rare) and `GonzoBank.kt` has **47 questions** (g44-g47 are new). Gallery tiles shrank from 78dp to 71dp so the 12-tile bottom row fits; 12 per row is the limit.
+- **Two new Gonzos (2026-12-23):** Prismarine Gonzo (Epic, `gonzo_prismarine`) and Fake Gonzo (Rare, `gonzo_fake`), hand-coded vector art. Roster is now **29 official Gonzos** (8 Epic, 6 Rare) and `GonzoBank.kt` has **47 questions** (g44-g47 are new). Gallery tiles shrank from 78dp to 71dp so the 12-tile bottom row fits; 12 per row is the limit. Browser gallery tiles went from 96px to 88px for the same reason. Committed as `2bc94c2`, pushed and deployed; the built APK is `Build 2bc94c2`. The browser gallery was checked at 1280x720; the TV gallery has not been seen on a real screen.
+- **Adding another Gonzo, everything to touch:** art in `drawable-nodpi/` and `web/public/gonzo/` (same file); `GonzoBank.kt` (image key in roster order, questions, and the g28 total and hint); `GonzoRoster.kt`; `GonzoArt.kt`; `web/public/_worker.js`; `web/public/mcp.js`; `web/public/index.html` (picker option and image URL); the Gonzo total in `play/build.mjs`; counts in `GonzoBankTest.kt` and `play/test/play.test.mjs`. Run `node web/build.mjs` to refresh `catalog.json`. Rare, Common and Origonzo share the full 12-tile gallery row, so one more there needs a new row layout.
 - **Tests:** 35/35 Android JUnit tests + 7/7 web/MCP Node tests + 7/7 browser-version Node tests passing.
 
 ## Where work picks up next
@@ -50,10 +51,10 @@ Interactive Android TV screensaver ("TV Quest") for Nvidia Shield TV (Android 11
    - **Follow `SHIELD_SETUP.md`.** Do not run a plain `install -r`: the original signing key is gone, so the installed build must be uninstalled first, which erases the streak unless `tv_quest_prefs.xml` is saved and restored. Its commands are untested on the device.
    - Ask the user before uninstalling, and only after the saved file is confirmed to have content.
    - Let the TV sleep, wake it with the remote, and confirm the quest beats the home screen. Repeat after a reboot, and confirm it stays away once today is solved.
-   - Check the menu, gallery, hint button, 3-round Simon Says and Memory Match from the couch.
+   - Check the menu, gallery (tiles are smaller now; the bottom row holds 12), hint button, 3-round Simon Says and Memory Match from the couch.
    - Still unconfirmed from 2026-12-21: Simon chime consistency, and MCP over OAuth in Gemini.
 2. **Check the weekly generator** after its first run with the settings fix (Sunday 2026-12-27): `matchPairs` and `enabledTypes.memoryMatch` should be unchanged in `TV_QUEST_CONFIG`.
-3. **Future Gonzo art:** **God Gonzo** is intentionally text-only for now so the user's son can draw him; once a drawing is ready, add it as `gonzo_god` in `drawable-nodpi/`, `web/public/gonzo/`, `GonzoBank.kt`, `QuestController.kt`, `index.html`, `_worker.js`, and `mcp.js`.
+3. **Future Gonzo art:** **God Gonzo** is intentionally text-only for now so the user's son can draw him; once a drawing is ready, add it as `gonzo_god` using the "Adding another Gonzo" list above (he is already in the roster and the total, so those counts stay the same).
 
 ## Layout
 
@@ -136,6 +137,7 @@ Interactive Android TV screensaver ("TV Quest") for Nvidia Shield TV (Android 11
 - **System Java:** Zulu JDK 25 (`C:\Program Files\Zulu\zulu-25\`) — do not alter system `JAVA_HOME`.
 - **Project Android Toolchain (moved 2026-12-23):** Lives in `%USERPROFILE%\android-toolchain` (`jdk-17`, `sdk`, `gradle-8.7`, `gradle-home`, `builds`). The old copy under `%LOCALAPPDATA%\Android` disappeared; folders the Claude desktop app makes under AppData can be private to it, so keep the toolchain out of AppData.
 - **Signing key:** `%USERPROFILE%\.android\debug.keystore` was regenerated 2026-12-23. Keep it; losing it forces another uninstall. Never commit it.
+- **Git author:** Set in the global git config on this PC since 2026-12-23. It was missing before, which made commits fail with "Author identity unknown".
 - **OneDrive git quirk:** If git fails writing a reflog, run that command as `git -c windows.appendAtomically=false ...`.
 - **OneDrive Gradle Build Quirk:** The workspace lives under OneDrive, so point `TV_QUEST_BUILD_DIR` outside it or file sync locks `build/` artifacts.
 - **Target Device:** Nvidia Shield TV (Android 11 / API 30) on local LAN, connected via ADB over Wi-Fi (`adb connect <ip>:5555`).
@@ -147,4 +149,4 @@ Interactive Android TV screensaver ("TV Quest") for Nvidia Shield TV (Android 11
 ## History
 
 - **2026-12-21:** Project initialized and plan approved (`6f8ff3e`). Completed Phases 1–4 (`476902c`, `56803b0`, `5ef5857`) plus dual-auth MCP/OAuth 2.1 endpoint and scheduled Workers AI question generator (`34c214c`). Verified Phase 3 live on Shield TV (fixed 540dp vertical clipping on long 3-line riddles).
-- **2026-12-23:** Four games, free hints, Gonzo gallery, wake-up quest and browser version (`ff3444b`) built, pushed and deployed to Cloudflare. Weekly generator updated so it keeps unknown settings. Parent Admin `pages.dev` address put behind Access. Questions now wait for OK (`6ef40b4`, deployed; the built APK is from this commit). Shield install pending (`SHIELD_SETUP.md`).
+- **2026-12-23:** Four games, free hints, Gonzo gallery, wake-up quest and browser version (`ff3444b`) built, pushed and deployed to Cloudflare. Weekly generator updated so it keeps unknown settings. Parent Admin `pages.dev` address put behind Access. Questions now wait for OK (`6ef40b4`, deployed). Added Prismarine Gonzo and Fake Gonzo (`2bc94c2`, deployed; the built APK is from this commit). Shield install pending (`SHIELD_SETUP.md`).
