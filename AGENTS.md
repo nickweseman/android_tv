@@ -45,16 +45,19 @@ Interactive Android TV screensaver ("TV Quest") for Nvidia Shield TV (Android 11
 ## Where work picks up next
 
 1. **Install on the Shield and verify live (nothing from 2026-12-23 has run on the real TV yet):**
-   - Sideload the current build, then grant the wake-up permission: `adb shell appops set com.tvquest.screensaver SYSTEM_ALERT_WINDOW allow`. Open TV Quest once so the service starts.
+   - **Follow `SHIELD_SETUP.md`.** Do not run a plain `install -r`: the original signing key is gone, so the installed build must be uninstalled first, which erases the streak unless `tv_quest_prefs.xml` is saved and restored. Its commands are untested on the device.
+   - Ask the user before uninstalling, and only after the saved file is confirmed to have content.
    - Let the TV sleep, wake it with the remote, and confirm the quest beats the home screen. Repeat after a reboot, and confirm it stays away once today is solved.
    - Check the menu, gallery, hint button, 3-round Simon Says and Memory Match from the couch.
    - Still unconfirmed from 2026-12-21: Simon chime consistency, and MCP over OAuth in Gemini.
-2. **Future Gonzo art:** **God Gonzo** is intentionally text-only for now so the user's son can draw him; once a drawing is ready, add it as `gonzo_god` in `drawable-nodpi/`, `web/public/gonzo/`, `GonzoBank.kt`, `QuestController.kt`, `index.html`, `_worker.js`, and `mcp.js`.
+2. **Check the weekly generator** after its first run with the settings fix (Sunday 2026-12-27): `matchPairs` and `enabledTypes.memoryMatch` should be unchanged in `TV_QUEST_CONFIG`.
+3. **Future Gonzo art:** **God Gonzo** is intentionally text-only for now so the user's son can draw him; once a drawing is ready, add it as `gonzo_god` in `drawable-nodpi/`, `web/public/gonzo/`, `GonzoBank.kt`, `QuestController.kt`, `index.html`, `_worker.js`, and `mcp.js`.
 
 ## Layout
 
 - `SPEC.md` — Product specification, phases, exit criteria, and approved decisions.
 - `AGENTS.md` — Project state, environment notes, and phase handoff.
+- `SHIELD_SETUP.md` — Step-by-step Shield install, wake-up setting and test checklist.
 - `CLAUDE.md` — Points to `@AGENTS.md`.
 - `build.gradle.kts`, `settings.gradle.kts`, `gradle.properties`, `gradlew` / `gradlew.bat` — Gradle 8.7 wrapper & root build config.
 - `app/build.gradle.kts` — Android application module (`com.tvquest.screensaver`, `BuildConfig.BUILD_SHA` from git HEAD).
@@ -93,8 +96,8 @@ Interactive Android TV screensaver ("TV Quest") for Nvidia Shield TV (Android 11
   - Required Pages secrets: `TV_SYNC_TOKEN_HASH` (SHA-256 hex of Shield TV `tv.sync.token`), `MCP_BEARER_HASH` (PBKDF2-SHA256 hash), `MCP_JWT_SECRET` (HMAC signing key for OAuth 2.1 tokens).
   - Endpoints: `/api/config` (GET/PUT), `/api/generate-gonzo` (POST, Workers AI `flux-1-schnell` → KV `gonzo_img:<key>`), `/api/gonzo-image/<key>` (GET, behind Access PIN), `/api/tv-config` (GET config JSON or `?image=<key>` JPEG, bearer-authenticated), `/mcp` + OAuth 2.1 endpoints.
 - **Cloudflare Pages (`tv-quest-play`):** Browser version. Auto-deploys from `master` (build command: `node play/build.mjs`, output dir: `play/dist`, KV binding: `TV_QUEST_CONFIG`, own custom domain). Owner-only Access covers the custom domain and its `pages.dev` addresses.
-- **Cloudflare Access layout on the Parent Admin custom domain:**
-  1. Whole host (blank path): owner-only One-time PIN policy (covers `/`, `/api/config`, `/oauth/authorize`).
+- **Cloudflare Access layout for Parent Admin:**
+  1. Whole host (blank path) on the custom domain, plus the project's `pages.dev` address and its preview subdomains (added 2026-12-23; they were open before): owner-only One-time PIN policy (covers `/`, `/api/config`, `/oauth/authorize`).
   2. `/api/tv-config` and `/mcp`: AI bypass policy (gated by server-side bearer/OAuth auth).
   3. OAuth machine endpoints (`/.well-known/oauth-*`, `/oauth/token`, `/oauth/register`): AI bypass policy.
 - **Scheduled Worker (`tv-quest-question-generator`):** Configured in `workers/question-generator/wrangler.jsonc` (`0 9 * * 0`, Workers AI binding `AI`, KV binding `TV_QUEST_CONFIG`).
@@ -103,7 +106,7 @@ Interactive Android TV screensaver ("TV Quest") for Nvidia Shield TV (Android 11
 - **Build / test / sideload commands (PowerShell 5.1):**
   - Android tests & debug APK:
     `$t = "$env:USERPROFILE\android-toolchain"; $env:JAVA_HOME = "$t\jdk-17"; $env:GRADLE_USER_HOME = "$t\gradle-home"; $env:TV_QUEST_BUILD_DIR = "$t\builds\tv_quest"; & "$t\gradle-8.7\bin\gradle.bat" testDebugUnitTest assembleDebug`
-  - Sideload APK to Shield TV:
+  - Sideload APK to Shield TV (first install after 2026-12-23: use `SHIELD_SETUP.md` instead):
     `$t = "$env:USERPROFILE\android-toolchain"; & "$t\sdk\platform-tools\adb.exe" connect <shield-ip>:5555; & "$t\sdk\platform-tools\adb.exe" install -r "$t\builds\tv_quest\app\outputs\apk\debug\app-debug.apk"`
   - Web build & MCP tests:
     `node web/build.mjs; node --test web/test/mcp.test.mjs`
@@ -130,6 +133,8 @@ Interactive Android TV screensaver ("TV Quest") for Nvidia Shield TV (Android 11
 - **Host OS:** Windows 11, PowerShell 5.1.
 - **System Java:** Zulu JDK 25 (`C:\Program Files\Zulu\zulu-25\`) — do not alter system `JAVA_HOME`.
 - **Project Android Toolchain (moved 2026-12-23):** Lives in `%USERPROFILE%\android-toolchain` (`jdk-17`, `sdk`, `gradle-8.7`, `gradle-home`, `builds`). The old copy under `%LOCALAPPDATA%\Android` disappeared; folders the Claude desktop app makes under AppData can be private to it, so keep the toolchain out of AppData.
+- **Signing key:** `%USERPROFILE%\.android\debug.keystore` was regenerated 2026-12-23. Keep it; losing it forces another uninstall. Never commit it.
+- **OneDrive git quirk:** If git fails writing a reflog, run that command as `git -c windows.appendAtomically=false ...`.
 - **OneDrive Gradle Build Quirk:** The workspace lives under OneDrive, so point `TV_QUEST_BUILD_DIR` outside it or file sync locks `build/` artifacts.
 - **Target Device:** Nvidia Shield TV (Android 11 / API 30) on local LAN, connected via ADB over Wi-Fi (`adb connect <ip>:5555`).
 
@@ -140,3 +145,4 @@ Interactive Android TV screensaver ("TV Quest") for Nvidia Shield TV (Android 11
 ## History
 
 - **2026-12-21:** Project initialized and plan approved (`6f8ff3e`). Completed Phases 1–4 (`476902c`, `56803b0`, `5ef5857`) plus dual-auth MCP/OAuth 2.1 endpoint and scheduled Workers AI question generator (`34c214c`). Verified Phase 3 live on Shield TV (fixed 540dp vertical clipping on long 3-line riddles).
+- **2026-12-23:** Four games, free hints, Gonzo gallery, wake-up quest and browser version (`ff3444b`) built, pushed and deployed to Cloudflare. Weekly generator updated so it keeps unknown settings. Parent Admin `pages.dev` address put behind Access. Shield install pending (`SHIELD_SETUP.md`).
