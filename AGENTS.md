@@ -146,4 +146,4 @@ Interactive Android TV screensaver ("TV Quest") for Nvidia Shield TV (Android 11
 ## History
 
 - **2026-12-21:** Project initialized and plan approved (`6f8ff3e`). Completed Phases 1–4 (`476902c`, `56803b0`, `5ef5857`) plus dual-auth MCP/OAuth 2.1 endpoint and scheduled Workers AI question generator (`34c214c`). Verified Phase 3 live on Shield TV (fixed 540dp vertical clipping on long 3-line riddles).
-- **2026-12-23:** Four games, free hints, Gonzo gallery, wake-up quest and browser version (`ff3444b`) built, pushed and deployed to Cloudflare. Weekly generator updated so it keeps unknown settings. Parent Admin `pages.dev` address put behind Access. Shield install pending (`SHIELD_SETUP.md`).
+- **2026-12-23:** Four games, free hints, Gonzo gallery, wake-up quest and browser version (`ff3444b`) built, pushed and deployed to Cloudflare. Weekly generator updated so it keeps unknown settings. Parent Admin `pages.dev` address put behind Access. Questions now wait for OK (`6ef40b4`, deployed; the built APK is from this commit). Shield install pending (`SHIELD_SETUP.md`).

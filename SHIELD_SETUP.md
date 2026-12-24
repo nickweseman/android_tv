@@ -74,7 +74,7 @@ If that file is missing, rebuild it with the command in `AGENTS.md` under "Build
 & $adb shell am start -n "$pkg/.MainActivity"
 ```
 
-The menu should show the old streak, and the last button should say **"⏰ Quest on TV Wake-up: ON"**.
+The menu should show the old streak and `Build 6ef40b4` at the bottom (a later number if the app was rebuilt since), and the last button should say **"⏰ Quest on TV Wake-up: ON"**.
 
 ## Turning on "Quest at TV Wake-up" with the remote
 
@@ -108,9 +108,9 @@ If the quest doesn't come up on wake, tell Claude what you saw: nothing at all, 
 
 ## What changed on 2026-12-23
 
-- **TV app:** All Gonzos screen, Simon Says always 3 rounds, free hints, Memory Match as the fourth game, and the quest at wake-up.
+- **TV app:** All Gonzos screen, Simon Says always 3 rounds, free hints, explanations that stay up until you press OK, Memory Match as the fourth game, and the quest at wake-up.
 - **Parent portal (live):** harder Simon levels (Hard 5-6-7, Expert 6-7-8, Master 7-8-9, Legend 8-10-12), plus Memory Match on/off and difficulty.
-- **Browser version (live):** its own address, behind the owner-only login. Its streak is separate from the TV's.
+- **Browser version (live):** its own address, behind the owner-only login. Its streak is separate from the TV's. It has the same OK button after each answer.
 - **Portal security:** the portal's `pages.dev` address used to open with no login. It now needs the same login as the custom domain. TV sync was checked afterwards and still works.
 - **Weekly question generator (live):** no longer resets newer settings such as the Memory Match difficulty. Its first run since the fix is Sunday 2026-12-27.
 - **This PC:** the Android build tools were missing, so they were downloaded again to `%USERPROFILE%\android-toolchain`.
