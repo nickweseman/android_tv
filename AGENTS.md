@@ -45,7 +45,14 @@ Interactive Android TV screensaver ("TV Quest") for Nvidia Shield TV (Android 11
 - **Adding another Gonzo, everything to touch:** art in `drawable-nodpi/` and `web/public/gonzo/` (same file); `GonzoBank.kt` (image key in roster order, questions, and the g28 total and hint); `GonzoRoster.kt`; `GonzoArt.kt`; `web/public/_worker.js`; `web/public/mcp.js`; `web/public/index.html` (picker option and image URL); the Gonzo total in `play/build.mjs`; counts in `GonzoBankTest.kt` and `play/test/play.test.mjs`. Gonzo Hunt picks new ones up from the roster; its 8x4 board holds up to 32. Run `node web/build.mjs` to refresh `catalog.json`. Rare, Common and Origonzo share the full 12-tile gallery row, so one more there needs a new row layout.
 - **Go back button (2026-12-24):** From the second challenge of a quiz session on, "Go back" shows earlier questions with the choices, the player's pick and the explanation. View only: no re-answering, and Simon Says shows its result and patterns instead of replaying. The "So close" screen has it too. Hidden while Simon Says is being played. Going back never changes the score, and returning restores the exact screen left. The remote's Back key also returns from there. TV (`startLookBack` in `QuestController.kt`) and browser (`startLookBack` in `app.js`). The browser one was checked live; the TV one only compiles and has not been seen on a screen.
 - **Gonzo Hunt, the fifth game (2026-12-24):** Every Gonzo with art (29 pictures, Pizza included) is on the board; find 10 by name with 5 misses. A wrong pick says who it really was; running out deals a fresh hunt. In the daily rotation (`enabledTypes.gonzoHunt`, type `GONZO_HUNT`), on the TV menu, in the browser version, Parent Admin and MCP. Rules in `GonzoHuntEngine.kt` and `play/public/engine.js`. Checked live in the browser; the TV screen has not been seen on a real display. TV builds before this one don't know the game, so their rotation differs from the browser's.
-- **Tests:** 39/39 Android JUnit tests + 7/7 web/MCP Node tests + 8/8 browser-version Node tests passing.
+- **5 Queueable Gonzo Games (default OFF, 2026-12-24):** Added 5 distinct Gonzo mini-games that ALL default to **OFF** (`false`) in `QuestConfig.kt`, `web/public/_worker.js`, and `play/public/engine.js` so parents can unlock them one at a time via checkboxes under **Gonzo Game Queue** in Parent Admin (or MCP `update_settings` / `set_override`):
+  1. **Gonzo Battle** (`GONZO_BATTLE` / `gonzoBattle`) — 2 Gonzos from different official rarity tiers face off; pick who is rarer (8 wins, 3 misses).
+  2. **Gonzo Impostor** (`GONZO_IMPOSTOR` / `gonzoImpostor`) — 4 Gonzos where 3 share a rarity tier; spot the 1 odd one out (6 rounds, 3 misses).
+  3. **Gonzo Lineup** (`GONZO_LINEUP` / `gonzoLineup`) — 4 Gonzos from 4 distinct tiers; pick them in order from rarest (#1) to most common (#4), auto-placing #4 after #3 (4 rounds, 4 misses).
+  4. **Gonzo Flash** (`GONZO_FLASH` / `gonzoFlash`) — Study a squad of 4–6 Gonzos (6s countdown or "I'm Ready!"), then catch which Gonzo vanished from 4 choices (5 rounds, 3 misses).
+  5. **Gonzo Scramble** (`GONZO_SCRAMBLE` / `gonzoScramble`) — Pick scrambled letter tiles in order to spell the pictured Gonzo's name, with a free Next Letter Hint (5 words, 6 misses).
+  - Disabled queue games stay hidden from daily rotation, TV Bonus Game, the TV menu (`MainActivity.kt` shows `Gonzo Hunt` directly when only Hunt is on, and switches to `Gonzo Games (N)` → `GonzoGamesActivity` once any queue game is turned on), and the browser home menu (`play/public/app.js`). TV screens (`GonzoMiniGamesUi.kt`) compile and pass unit tests but have not yet been verified on a real TV display.
+- **Tests:** 45/45 Android JUnit tests + 8/8 web/MCP Node tests + 9/9 browser-version Node tests passing.
 
 ## Where work picks up next
 
@@ -71,6 +78,7 @@ Interactive Android TV screensaver ("TV Quest") for Nvidia Shield TV (Android 11
   - `TvQuestDreamService.kt` — Interactive `DreamService` (`isInteractive = true`, `isFullscreen = true`, `isScreenBright = true`).
   - `WakeQuestService.kt` / `BootReceiver.kt` — Foreground service that opens an unsolved quest when the TV wakes or boots.
   - `GonzoGalleryActivity.kt` — All Gonzos by tier on one screen.
+  - `GonzoGamesActivity.kt` — TV picker showing only parent-enabled Gonzo mini-games.
   - `QuestPreviewActivity.kt` — Fullscreen preview/bonus host sharing `QuestController`.
   - `data/SharedPrefsUnlockStorage.kt` — `SharedPreferences`-backed `UnlockStorage`, `QuestionHistoryStorage`, and sound preference.
   - `data/RemoteConfigStore.kt` — Async `HttpURLConnection` sync with Parent Admin `/api/tv-config` (3.5s timeout, `SharedPreferences` JSON cache, deduplicated daily override application, AI-generated Gonzo image prefetch/cache in `cacheDir/gonzo_images/`, honest offline fallback).
@@ -78,6 +86,7 @@ Interactive Android TV screensaver ("TV Quest") for Nvidia Shield TV (Android 11
   - `ui/StarfieldConfettiView.kt` — Dark midnight twinkling starfield + confetti burst canvas.
   - `ui/UiHelpers.kt` — TV focusable drawables, scale animations, and shake animation.
   - `ui/QuestController.kt` — Shared interactive UI for 4-of-5 Riddle Vault & Brainy Trivia sessions, D-pad Simon Says, Celebration/Retry overlays, and burn-in-safe Chill Mode.
+  - `ui/GonzoMiniGamesUi.kt` — TV UIs for the 5 queueable Gonzo games (Battle, Impostor, Lineup, Flash, Scramble).
 - `app/src/main/java/com/tvquest/screensaver/engine/`:
   - `ChallengeModels.kt` — `ChallengeType`, `DpadDirection`, `MultipleChoiceQuestion`, `DailyChallenge`.
   - `ContentBank.kt` & `ContentBankExtra.kt` — 180 curated age 7–10 items (90 riddles with hints, 90 trivia questions with fun facts).
@@ -88,7 +97,8 @@ Interactive Android TV screensaver ("TV Quest") for Nvidia Shield TV (Android 11
   - `DailyChallengeSelector.kt` — Deterministic local-date rotation + remote config/override filtering & custom question support.
   - `MemoryMatchEngine.kt` — Pure-Kotlin Memory Match rules and dealing.
   - `GonzoHuntEngine.kt` — Pure-Kotlin Gonzo Hunt rules and dealing.
-  - `GonzoRoster.kt` — Every Gonzo by tier, for the gallery.
+  - `GonzoMiniGameEngines.kt` — Pure-Kotlin rules and dealing for Gonzo Battle, Impostor, Lineup, Flash, and Scramble.
+  - `GonzoRoster.kt` — Every Gonzo by tier, for the gallery and rarity games.
   - `SimonSaysEngine.kt` — Pure-Kotlin 3-round D-pad Simon Says state machine (configurable round lengths; current-round retry on mistake).
   - `UnlockStreakTracker.kt` — Pure-Kotlin daily unlock & streak tracker with `UnlockStorage` abstraction and streak-preserving `relockToday`.
 - `app/src/test/java/com/tvquest/screensaver/engine/` — JUnit test suite (`ContentBankTest`, `DailyChallengeSelectorTest`, `GonzoBankTest`, `QuestConfigTest`, `QuizSessionAndHistoryTest`, `SimonSaysEngineTest`, `UnlockStreakTrackerTest`).
@@ -101,7 +111,7 @@ Interactive Android TV screensaver ("TV Quest") for Nvidia Shield TV (Android 11
 - **Cloudflare Pages (`android-parent`):** Auto-deploys from `master` (build command: `node web/build.mjs`, output dir: `web/dist`, KV binding: `TV_QUEST_CONFIG`, Workers AI binding: `AI`, custom domain attached).
   - Required Pages secrets: `TV_SYNC_TOKEN_HASH` (SHA-256 hex of Shield TV `tv.sync.token`), `MCP_BEARER_HASH` (PBKDF2-SHA256 hash), `MCP_JWT_SECRET` (HMAC signing key for OAuth 2.1 tokens).
   - Endpoints: `/api/config` (GET/PUT), `/api/generate-gonzo` (POST, Workers AI `flux-1-schnell` → KV `gonzo_img:<key>`), `/api/gonzo-image/<key>` (GET, behind Access PIN), `/api/tv-config` (GET config JSON or `?image=<key>` JPEG, bearer-authenticated), `/mcp` + OAuth 2.1 endpoints.
-- **Cloudflare Pages (`tv-quest-play`):** Browser version. Auto-deploys from `master` (build command: `node play/build.mjs`, output dir: `play/dist`, KV binding: `TV_QUEST_CONFIG`, own custom domain). Owner-only Access covers the custom domain and its `pages.dev` addresses.
+- **Cloudflare Pages (`tv-quest-play`):** Browser version. Auto-deploys from `master` (build command: `node play/build.mjs`, output dir: `play/dist`, KV binding: `TV_QUEST_CONFIG`, own custom domain). Publicly accessible (no Cloudflare Access gate as of 2026-12-24; read-only worker — cannot write config).
 - **Cloudflare Access layout for Parent Admin:**
   1. Whole host (blank path) on the custom domain, plus the project's `pages.dev` address and its preview subdomains (added 2026-12-23; they were open before): owner-only One-time PIN policy (covers `/`, `/api/config`, `/oauth/authorize`).
   2. `/api/tv-config` and `/mcp`: AI bypass policy (gated by server-side bearer/OAuth auth).

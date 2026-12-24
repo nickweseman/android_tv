@@ -396,3 +396,36 @@ test("Memory Match settings save and bad board sizes fall back to 6 pairs", asyn
   assert.equal(saved.matchPairs, 12);
   assert.equal((await save({ matchPairs: 5 })).matchPairs, 6);
 });
+
+test("5 new Gonzo games default OFF and can be toggled individually or forced via override", async () => {
+  const env = makeEnv();
+  const initialRes = await worker.fetch(new Request(`${ORIGIN}/api/config`), env);
+  const initial = await initialRes.json();
+  assert.equal(initial.enabledTypes.gonzoBattle, false);
+  assert.equal(initial.enabledTypes.gonzoImpostor, false);
+  assert.equal(initial.enabledTypes.gonzoLineup, false);
+  assert.equal(initial.enabledTypes.gonzoFlash, false);
+  assert.equal(initial.enabledTypes.gonzoScramble, false);
+
+  const toggleRes = await callMcp(env, STATIC_BEARER, {
+    jsonrpc: "2.0",
+    id: 1,
+    method: "tools/call",
+    params: { name: "update_settings", arguments: { gonzoBattle: true, gonzoScramble: true } },
+  });
+  const updated = JSON.parse((await toggleRes.json()).result.content[0].text).config;
+  assert.equal(updated.enabledTypes.gonzoBattle, true);
+  assert.equal(updated.enabledTypes.gonzoImpostor, false);
+  assert.equal(updated.enabledTypes.gonzoLineup, false);
+  assert.equal(updated.enabledTypes.gonzoFlash, false);
+  assert.equal(updated.enabledTypes.gonzoScramble, true);
+
+  const forceRes = await callMcp(env, STATIC_BEARER, {
+    jsonrpc: "2.0",
+    id: 2,
+    method: "tools/call",
+    params: { name: "set_override", arguments: { mode: "force_challenge", date: "2026-12-24", forceType: "GONZO_FLASH" } },
+  });
+  const forced = JSON.parse((await forceRes.json()).result.content[0].text).override;
+  assert.equal(forced.forceType, "GONZO_FLASH");
+});

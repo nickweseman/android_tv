@@ -3,6 +3,14 @@ package com.tvquest.screensaver.engine
 /** One collectible Gonzo. A blank [imageKey] means there is no art for it yet. */
 data class GonzoCharacter(val name: String, val imageKey: String = "")
 
+/** An official Gonzo paired with its rarity tier. Lower [tierRank] means rarer (0 = God). */
+data class RankedGonzo(
+    val gonzo: GonzoCharacter,
+    val tierName: String,
+    val tierColorHex: String,
+    val tierRank: Int
+)
+
 data class GonzoTier(val name: String, val colorHex: String, val gonzos: List<GonzoCharacter>)
 
 /** All 29 official Gonzos by rarity (rarest first), plus the bonus Pizza Gonzo. */
@@ -74,6 +82,11 @@ object GonzoRoster {
 
     /** Everyone who can appear in a picture game: the whole cast except Gonzos still waiting for art. */
     val withArt: List<GonzoCharacter> = (officialTiers + bonusTier).flatMap { it.gonzos }.filter { it.imageKey.isNotEmpty() }
+
+    /** Official Gonzos with art, paired with their rarity tier (excludes Bonus tier which has no rank). */
+    val officialWithArt: List<RankedGonzo> = officialTiers.flatMapIndexed { rank, tier ->
+        tier.gonzos.filter { it.imageKey.isNotEmpty() }.map { RankedGonzo(it, tier.name, tier.colorHex, rank) }
+    }
 
     /** Gallery rows: 9, 9 and 12 tiles. 12 is the most that fits a 960dp-wide screen at the gallery's tile size. */
     val galleryRows: List<List<GonzoTier>> = listOf(

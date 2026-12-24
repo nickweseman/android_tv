@@ -47,7 +47,23 @@ const TOOL_DEFINITIONS = [
       properties: {
         mode: { type: "string", enum: ["none", "unlock_today", "lock_today", "force_challenge"] },
         date: { type: "string", description: "Local YYYY-MM-DD date (defaults to America/Chicago today)" },
-        forceType: { type: "string", enum: ["", "RIDDLE", "TRIVIA", "SIMON_SAYS", "MEMORY_MATCH", "GONZO_HUNT", "GONZO"] },
+        forceType: {
+          type: "string",
+          enum: [
+            "",
+            "RIDDLE",
+            "TRIVIA",
+            "SIMON_SAYS",
+            "MEMORY_MATCH",
+            "GONZO_HUNT",
+            "GONZO_BATTLE",
+            "GONZO_IMPOSTOR",
+            "GONZO_LINEUP",
+            "GONZO_FLASH",
+            "GONZO_SCRAMBLE",
+            "GONZO",
+          ],
+        },
         forceQuestionId: { type: "string", description: "Optional specific question ID when forcing a riddle/trivia" },
       },
       required: ["mode"],
@@ -66,6 +82,11 @@ const TOOL_DEFINITIONS = [
         simonSays: { type: "boolean" },
         memoryMatch: { type: "boolean" },
         gonzoHunt: { type: "boolean" },
+        gonzoBattle: { type: "boolean" },
+        gonzoImpostor: { type: "boolean" },
+        gonzoLineup: { type: "boolean" },
+        gonzoFlash: { type: "boolean" },
+        gonzoScramble: { type: "boolean" },
         matchPairs: { type: "integer", enum: [4, 6, 9, 12] },
         questionsPerSession: { type: "integer", minimum: 1, maximum: 10 },
         requiredCorrect: { type: "integer", minimum: 1, maximum: 10 },
@@ -856,6 +877,11 @@ async function executeMcpTool(name, args, auth, deps) {
     if (typeof args?.simonSays === "boolean") next.enabledTypes.simonSays = args.simonSays;
     if (typeof args?.memoryMatch === "boolean") next.enabledTypes.memoryMatch = args.memoryMatch;
     if (typeof args?.gonzoHunt === "boolean") next.enabledTypes.gonzoHunt = args.gonzoHunt;
+    if (typeof args?.gonzoBattle === "boolean") next.enabledTypes.gonzoBattle = args.gonzoBattle;
+    if (typeof args?.gonzoImpostor === "boolean") next.enabledTypes.gonzoImpostor = args.gonzoImpostor;
+    if (typeof args?.gonzoLineup === "boolean") next.enabledTypes.gonzoLineup = args.gonzoLineup;
+    if (typeof args?.gonzoFlash === "boolean") next.enabledTypes.gonzoFlash = args.gonzoFlash;
+    if (typeof args?.gonzoScramble === "boolean") next.enabledTypes.gonzoScramble = args.gonzoScramble;
     if (typeof args?.matchPairs === "number") next.matchPairs = args.matchPairs;
     if (typeof args?.questionsPerSession === "number") next.questionsPerSession = args.questionsPerSession;
     if (typeof args?.requiredCorrect === "number") next.requiredCorrect = args.requiredCorrect;

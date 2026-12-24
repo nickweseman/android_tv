@@ -10,6 +10,11 @@ const DEFAULT_CONFIG = {
     simonSays: true,
     memoryMatch: true,
     gonzoHunt: true,
+    gonzoBattle: false,
+    gonzoImpostor: false,
+    gonzoLineup: false,
+    gonzoFlash: false,
+    gonzoScramble: false,
   },
   matchPairs: 6,
   simonRoundLengths: [3, 4, 5],
@@ -48,6 +53,11 @@ function mergeConfig(raw) {
     simonSays: et.simonSays !== false,
     memoryMatch: et.memoryMatch !== false,
     gonzoHunt: et.gonzoHunt !== false,
+    gonzoBattle: et.gonzoBattle === true,
+    gonzoImpostor: et.gonzoImpostor === true,
+    gonzoLineup: et.gonzoLineup === true,
+    gonzoFlash: et.gonzoFlash === true,
+    gonzoScramble: et.gonzoScramble === true,
   };
   if (!Object.values(enabledTypes).some(Boolean)) {
     enabledTypes.riddle = true;

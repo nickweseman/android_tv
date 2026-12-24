@@ -97,3 +97,70 @@ test("worker serves only game settings, read-only", async () => {
   assert.equal((await call("/api/gonzo-image/gen_missing1")).status, 404);
   assert.equal((await call("/")).headers.get("Cache-Control"), "no-cache");
 });
+
+test("5 new Gonzo games default OFF in browser settings and play cleanly when enabled", () => {
+  const defaultTypes = settings().types;
+  for (const t of ["GONZO_BATTLE", "GONZO_IMPOSTOR", "GONZO_LINEUP", "GONZO_FLASH", "GONZO_SCRAMBLE"]) {
+    assert.ok(!defaultTypes.includes(t), `${t} must default OFF`);
+  }
+  const withTwo = settings({ enabledTypes: { gonzoBattle: true, gonzoFlash: true } }).types;
+  assert.ok(withTwo.includes("GONZO_BATTLE") && withTwo.includes("GONZO_FLASH") && !withTwo.includes("GONZO_LINEUP"));
+
+  const tiers = parseRoster();
+  const ranked = G.officialRankedGonzos(tiers);
+  assert.equal(ranked.length, 28);
+  const allArt = tiers.flatMap((t) => t.gonzos).filter((g) => g.imageKey);
+
+  // 1. Gonzo Battle
+  const battle = new G.GonzoBattle(ranked);
+  for (let i = 1; i <= G.GonzoBattle.TARGET_WINS; i++) {
+    assert.equal(battle.pick(battle.currentMatchup.rarerSide), i === G.GonzoBattle.TARGET_WINS ? "won" : "correct");
+    if (i < G.GonzoBattle.TARGET_WINS) assert.equal(battle.advance(), true);
+  }
+  assert.ok(battle.isOver);
+
+  // 2. Gonzo Impostor
+  const imp = new G.GonzoImpostor(ranked);
+  for (let i = 1; i <= G.GonzoImpostor.TARGET_WINS; i++) {
+    assert.equal(imp.pick(imp.currentRound.impostorIndex), i === G.GonzoImpostor.TARGET_WINS ? "won" : "found");
+    if (i < G.GonzoImpostor.TARGET_WINS) assert.equal(imp.advance(), true);
+  }
+  assert.ok(imp.isOver);
+
+  // 3. Gonzo Lineup
+  const lineup = new G.GonzoLineup(ranked);
+  for (let i = 1; i <= G.GonzoLineup.TARGET_ROUNDS; i++) {
+    const [a, b, c, d] = lineup.currentRound.sortedIndices;
+    assert.equal(lineup.pick(a), "placed");
+    assert.equal(lineup.pick(b), "placed");
+    assert.equal(lineup.pick(c), i === G.GonzoLineup.TARGET_ROUNDS ? "won" : "round_cleared");
+    assert.equal(lineup.placedRankOf(d), 4);
+    if (i < G.GonzoLineup.TARGET_ROUNDS) assert.equal(lineup.advance(), true);
+  }
+  assert.ok(lineup.isOver);
+
+  // 4. Gonzo Flash
+  const flash = new G.GonzoFlash(allArt);
+  assert.equal(flash.pick(0), "ignored"); // still studying
+  for (let i = 1; i <= flash.rounds.length; i++) {
+    flash.startGuessing();
+    assert.equal(flash.pick(flash.currentRound.correctChoiceIndex), i === flash.rounds.length ? "won" : "found");
+    if (i < flash.rounds.length) assert.equal(flash.advance(), true);
+  }
+  assert.ok(flash.isOver);
+
+  // 5. Gonzo Scramble
+  const scramble = new G.GonzoScramble(allArt);
+  for (let w = 1; w <= scramble.words.length; w++) {
+    const sw = scramble.currentWord;
+    for (let pos = 0; pos < sw.word.length; pos++) {
+      const needed = scramble.nextLetter;
+      const idx = sw.tiles.findIndex((ch, k) => !scramble.usedTiles.has(k) && ch === needed);
+      const res = scramble.pickTile(idx);
+      const expected = pos < sw.word.length - 1 ? "correct_letter" : w === scramble.words.length ? "won" : "word_solved";
+      assert.equal(res, expected);
+    }
+    if (w < scramble.words.length) assert.equal(scramble.advance(), true);
+  }
+  assert.ok(scramble.isOver);
+});

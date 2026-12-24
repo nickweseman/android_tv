@@ -134,4 +134,31 @@ class QuestConfigTest {
             assertFalse("Disabled riddle $id should not be selected", id in cfg.disabledQuestionIds)
         }
     }
+
+    @Test
+    fun fiveNewGonzoGamesDefaultOffAndEnableIndividually() {
+        val defaults = QuestConfig.fromJson("{}")
+        assertFalse(defaults.gonzoBattleEnabled)
+        assertFalse(defaults.gonzoImpostorEnabled)
+        assertFalse(defaults.gonzoLineupEnabled)
+        assertFalse(defaults.gonzoFlashEnabled)
+        assertFalse(defaults.gonzoScrambleEnabled)
+        assertEquals(listOf(ChallengeType.GONZO_HUNT), defaults.enabledGonzoMiniGames())
+        assertEquals(5, defaults.enabledChallengeTypes().size)
+
+        val oneOn = QuestConfig.fromJson(
+            """{"enabledTypes":{"gonzoBattle":true,"gonzoFlash":true},"override":{"mode":"force_challenge","date":"2026-12-24","forceType":"GONZO_SCRAMBLE"}}"""
+        )
+        assertTrue(oneOn.gonzoBattleEnabled)
+        assertFalse(oneOn.gonzoImpostorEnabled)
+        assertFalse(oneOn.gonzoLineupEnabled)
+        assertTrue(oneOn.gonzoFlashEnabled)
+        assertFalse(oneOn.gonzoScrambleEnabled)
+        assertEquals(
+            listOf(ChallengeType.GONZO_HUNT, ChallengeType.GONZO_BATTLE, ChallengeType.GONZO_FLASH),
+            oneOn.enabledGonzoMiniGames()
+        )
+        val forced = DailyChallengeSelector.selectForDate(LocalDate.of(2026, 12, 24), oneOn)
+        assertTrue(forced is DailyChallenge.ScrambleChallenge)
+    }
 }

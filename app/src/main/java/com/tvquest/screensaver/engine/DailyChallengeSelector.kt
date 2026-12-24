@@ -76,6 +76,11 @@ object DailyChallengeSelector {
             )
             ChallengeType.MEMORY_MATCH -> DailyChallenge.MatchChallenge(seed = seed, pairs = config.matchPairs)
             ChallengeType.GONZO_HUNT -> DailyChallenge.HuntChallenge(seed = seed)
+            ChallengeType.GONZO_BATTLE -> DailyChallenge.BattleChallenge(seed = seed)
+            ChallengeType.GONZO_IMPOSTOR -> DailyChallenge.ImpostorChallenge(seed = seed)
+            ChallengeType.GONZO_LINEUP -> DailyChallenge.LineupChallenge(seed = seed)
+            ChallengeType.GONZO_FLASH -> DailyChallenge.FlashChallenge(seed = seed)
+            ChallengeType.GONZO_SCRAMBLE -> DailyChallenge.ScrambleChallenge(seed = seed)
         }
     }
 
@@ -107,7 +112,14 @@ object DailyChallengeSelector {
             ChallengeType.RIDDLE -> activeRiddles(config)
             ChallengeType.TRIVIA -> activeTrivia(config)
             ChallengeType.GONZO -> activeGonzos(config)
-            ChallengeType.SIMON_SAYS, ChallengeType.MEMORY_MATCH, ChallengeType.GONZO_HUNT -> emptyList()
+            ChallengeType.SIMON_SAYS,
+            ChallengeType.MEMORY_MATCH,
+            ChallengeType.GONZO_HUNT,
+            ChallengeType.GONZO_BATTLE,
+            ChallengeType.GONZO_IMPOSTOR,
+            ChallengeType.GONZO_LINEUP,
+            ChallengeType.GONZO_FLASH,
+            ChallengeType.GONZO_SCRAMBLE -> emptyList()
         }
     }
 
@@ -163,6 +175,11 @@ object DailyChallengeSelector {
                 pairs = config.matchPairs
             )
             ChallengeType.GONZO_HUNT -> DailyChallenge.HuntChallenge(seed = epochDayForSeed * 31_337L + 15_485_863L)
+            ChallengeType.GONZO_BATTLE -> DailyChallenge.BattleChallenge(seed = epochDayForSeed * 31_337L + 2_750_159L)
+            ChallengeType.GONZO_IMPOSTOR -> DailyChallenge.ImpostorChallenge(seed = epochDayForSeed * 31_337L + 4_256_233L)
+            ChallengeType.GONZO_LINEUP -> DailyChallenge.LineupChallenge(seed = epochDayForSeed * 31_337L + 6_119_53L)
+            ChallengeType.GONZO_FLASH -> DailyChallenge.FlashChallenge(seed = epochDayForSeed * 31_337L + 8_998_093L)
+            ChallengeType.GONZO_SCRAMBLE -> DailyChallenge.ScrambleChallenge(seed = epochDayForSeed * 31_337L + 11_118_111L)
         }
     }
 }

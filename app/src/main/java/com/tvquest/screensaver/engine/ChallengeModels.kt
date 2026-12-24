@@ -6,6 +6,11 @@ enum class ChallengeType {
     SIMON_SAYS,
     MEMORY_MATCH,
     GONZO_HUNT,
+    GONZO_BATTLE,
+    GONZO_IMPOSTOR,
+    GONZO_LINEUP,
+    GONZO_FLASH,
+    GONZO_SCRAMBLE,
     GONZO
 }
 
@@ -52,6 +57,26 @@ sealed class DailyChallenge {
 
     data class HuntChallenge(val seed: Long) : DailyChallenge() {
         override val type: ChallengeType = ChallengeType.GONZO_HUNT
+    }
+
+    data class BattleChallenge(val seed: Long) : DailyChallenge() {
+        override val type: ChallengeType = ChallengeType.GONZO_BATTLE
+    }
+
+    data class ImpostorChallenge(val seed: Long) : DailyChallenge() {
+        override val type: ChallengeType = ChallengeType.GONZO_IMPOSTOR
+    }
+
+    data class LineupChallenge(val seed: Long) : DailyChallenge() {
+        override val type: ChallengeType = ChallengeType.GONZO_LINEUP
+    }
+
+    data class FlashChallenge(val seed: Long) : DailyChallenge() {
+        override val type: ChallengeType = ChallengeType.GONZO_FLASH
+    }
+
+    data class ScrambleChallenge(val seed: Long) : DailyChallenge() {
+        override val type: ChallengeType = ChallengeType.GONZO_SCRAMBLE
     }
 
     data class GonzoChallenge(val question: MultipleChoiceQuestion) : DailyChallenge() {

@@ -7,8 +7,14 @@ const GAMES = {
   SIMON_SAYS: { name: "Simon Says", icon: "🎮", color: "var(--green)" },
   MEMORY_MATCH: { name: "Memory Match", icon: "🃏", color: "var(--green)" },
   GONZO_HUNT: { name: "Gonzo Hunt", icon: "🔍", color: "var(--pink)" },
+  GONZO_BATTLE: { name: "Gonzo Battle", icon: "⚔️", color: "var(--gold)" },
+  GONZO_IMPOSTOR: { name: "Gonzo Impostor", icon: "🕵️", color: "var(--pink)" },
+  GONZO_LINEUP: { name: "Gonzo Lineup", icon: "📶", color: "var(--cyan)" },
+  GONZO_FLASH: { name: "Gonzo Flash", icon: "⚡", color: "var(--gold)" },
+  GONZO_SCRAMBLE: { name: "Gonzo Scramble", icon: "🔤", color: "var(--purple)" },
   GONZO: { name: "Gonzo Quest", icon: "🌟", color: "var(--pink)" },
 };
+const QUEUE_GAMES = ["GONZO_BATTLE", "GONZO_IMPOSTOR", "GONZO_LINEUP", "GONZO_FLASH", "GONZO_SCRAMBLE"];
 const ARROWS = { ArrowUp: "UP", ArrowRight: "RIGHT", ArrowDown: "DOWN", ArrowLeft: "LEFT" };
 
 let content;
@@ -110,7 +116,7 @@ function home() {
     offlineSettings ? el("p", { className: "banner", textContent: "Couldn't load the parent settings, so this is using the normal ones." }) : null,
     el("div", { className: "menu" },
       first,
-      ...["RIDDLE", "TRIVIA", "SIMON_SAYS", "MEMORY_MATCH", "GONZO_HUNT", "GONZO"].map(game),
+      ...["RIDDLE", "TRIVIA", "SIMON_SAYS", "MEMORY_MATCH", "GONZO_HUNT", ...QUEUE_GAMES.filter((t) => settings.types.includes(t)), "GONZO"].map(game),
       el("button", { textContent: "🖼  All the Gonzos", onclick: gallery }),
       el("button", {
         textContent: progress.sound ? "🔊  Sound: On" : "🔇  Sound: Off",
@@ -147,6 +153,11 @@ function start(next) {
   if (play.type === "SIMON_SAYS") return simon(G.simonRounds(settings.simonRoundLengths), null);
   if (play.type === "MEMORY_MATCH") return memoryMatch();
   if (play.type === "GONZO_HUNT") return gonzoHunt();
+  if (play.type === "GONZO_BATTLE") return gonzoBattle();
+  if (play.type === "GONZO_IMPOSTOR") return gonzoImpostor();
+  if (play.type === "GONZO_LINEUP") return gonzoLineup();
+  if (play.type === "GONZO_FLASH") return gonzoFlash();
+  if (play.type === "GONZO_SCRAMBLE") return gonzoScramble();
   const session = G.buildSession(play.type, content.questions, settings, progress.seen, play.pinnedId);
   save({ seen: session.seen });
   nextItem(session);
@@ -460,6 +471,333 @@ function gonzoHunt() {
   show(GAMES.GONZO_HUNT.color, header("Gonzo Hunt"), title, status, board);
   say("Pick the right picture");
   cards[0].focus();
+}
+
+// --- 1. Gonzo Battle ---------------------------------------------------------
+function gonzoBattle() {
+  const game = new G.GonzoBattle(G.officialRankedGonzos(content.tiers));
+  function render() {
+    const m = game.currentMatchup;
+    const sides = [m.left, m.right];
+    const status = el("p", {
+      className: "center progress",
+      textContent: `Wins ${game.wins}/${G.GonzoBattle.TARGET_WINS} · Misses left: ${G.GonzoBattle.MAX_MISSES - game.misses}`,
+    });
+    const banner = el("p", { className: "banner", textContent: "Pick the rarer Gonzo!" });
+    const badges = sides.map(() => el("span", { className: "tier-tag", textContent: "??? TIER" }));
+    const buttons = sides.map((rg, side) => el("button", {
+      className: "vs-card",
+      onclick: () => {
+        const res = game.pick(side);
+        if (res === "ignored") return;
+        sides.forEach((item, idx) => {
+          badges[idx].textContent = item.tierName;
+          badges[idx].style.background = item.tierColor;
+          badges[idx].style.color = "#070b16";
+          if (idx === m.rarerSide) buttons[idx].classList.add("right");
+          else if (idx === side) buttons[idx].classList.add("wrong");
+        });
+        status.textContent = `Wins ${game.wins}/${G.GonzoBattle.TARGET_WINS} · Misses left: ${G.GonzoBattle.MAX_MISSES - game.misses}`;
+        if (res === "correct" || res === "won") {
+          sounds.good();
+          banner.classList.add("good");
+          banner.textContent = `★ Right! ${m.winner.name} (${m.winner.tierName}) beats ${m.loser.name} (${m.loser.tierName})!`;
+          if (res === "won") later(1200, () => won(`You won ${game.wins} Gonzo rarity battles with ${game.misses} ${game.misses === 1 ? "miss" : "misses"}!`));
+          else later(1600, () => game.advance() && render());
+        } else {
+          sounds.wrong();
+          banner.textContent = res === "lost"
+            ? "Out of misses! Here comes a fresh Gonzo Battle..."
+            : `Oops! ${m.winner.name} (${m.winner.tierName}) is rarer than ${m.loser.name} (${m.loser.tierName}).`;
+          if (res === "lost") later(2000, gonzoBattle);
+          else later(1900, () => game.advance() && render());
+        }
+      },
+    }, el("img", { src: imageUrl(rg.imageKey), alt: "" }), el("strong", { textContent: rg.name }), badges[side]));
+
+    show(GAMES.GONZO_BATTLE.color, header("⚔️ Gonzo Battle"),
+      el("h1", { className: "center", textContent: "Which Gonzo is RARER?" }),
+      status,
+      el("div", { className: "vs-row" }, buttons[0], el("span", { className: "vs-badge", textContent: "VS" }), buttons[1]),
+      banner);
+    buttons[0].focus();
+  }
+  render();
+}
+
+// --- 2. Gonzo Impostor -------------------------------------------------------
+function gonzoImpostor() {
+  const game = new G.GonzoImpostor(G.officialRankedGonzos(content.tiers));
+  function render() {
+    const r = game.currentRound;
+    const status = el("p", {
+      className: "center progress",
+      textContent: `Round ${game.roundIndex + 1}/${game.rounds.length} · Misses left: ${G.GonzoImpostor.MAX_MISSES - game.misses}`,
+    });
+    const banner = el("p", { className: "banner", textContent: "3 share a rarity tier — pick the 1 odd one out!" });
+    const badges = r.cards.map(() => el("span", { className: "tier-tag", textContent: "??? TIER" }));
+    const reveal = (i) => {
+      badges[i].textContent = r.cards[i].tierName;
+      badges[i].style.background = r.cards[i].tierColor;
+      badges[i].style.color = "#070b16";
+    };
+    const buttons = r.cards.map((rg, i) => el("button", {
+      className: "pick-card",
+      onclick: () => {
+        const res = game.pick(i);
+        if (res === "ignored") return;
+        status.textContent = `Round ${game.roundIndex + 1}/${game.rounds.length} · Misses left: ${G.GonzoImpostor.MAX_MISSES - game.misses}`;
+        if (res === "found" || res === "won") {
+          r.cards.forEach((_, idx) => reveal(idx));
+          buttons[i].classList.add("right");
+          sounds.good();
+          banner.classList.add("good");
+          banner.textContent = `★ Caught! ${r.impostor.name} is ${r.impostor.tierName} — the other 3 are ${r.majorityTierName}!`;
+          if (res === "won") later(1300, () => won(`You caught all ${game.wins} Gonzo impostors with ${game.misses} ${game.misses === 1 ? "miss" : "misses"}!`));
+          else later(1800, () => game.advance() && render());
+        } else {
+          reveal(i);
+          buttons[i].classList.add("wrong");
+          sounds.wrong();
+          if (res === "lost") {
+            r.cards.forEach((_, idx) => reveal(idx));
+            banner.textContent = `Out of misses! ${r.impostor.name} (${r.impostor.tierName}) was the impostor. Fresh game coming...`;
+            later(2200, gonzoImpostor);
+          } else {
+            banner.textContent = `Nope! ${rg.name} is ${rg.tierName} — keep looking!`;
+          }
+        }
+      },
+    }, el("img", { src: imageUrl(rg.imageKey), alt: "" }), el("div", {}, el("strong", { textContent: rg.name }), badges[i])));
+
+    show(GAMES.GONZO_IMPOSTOR.color, header("🕵️ Gonzo Impostor"),
+      el("h1", { className: "center", textContent: "Spot the 1 Impostor!" }),
+      status,
+      el("div", { className: "answers" }, ...buttons),
+      banner);
+    buttons[0].focus();
+  }
+  render();
+}
+
+// --- 3. Gonzo Lineup ---------------------------------------------------------
+function gonzoLineup() {
+  const game = new G.GonzoLineup(G.officialRankedGonzos(content.tiers));
+  function render() {
+    const r = game.currentRound;
+    const status = el("p", { className: "center progress" });
+    const updateStatus = () => {
+      const n = Math.min(game.placed.length + 1, 4);
+      const step = game.placed.length >= 4 ? "Lineup complete!" : `Pick #${n} Rarest`;
+      status.textContent = `Round ${game.roundIndex + 1}/${game.rounds.length} · ${step} · Misses left: ${G.GonzoLineup.MAX_MISSES - game.misses}`;
+    };
+    updateStatus();
+    const banner = el("p", { className: "banner", textContent: "Angel → Mythic → Legendary → Epic → Rare → Common → Origonzo" });
+    const rankTags = r.cards.map(() => el("span", { className: "tier-tag", textContent: "?" }));
+    const tierTags = r.cards.map(() => el("span", { className: "tier-tag", textContent: "???" }));
+    const sync = () => r.cards.forEach((rg, idx) => {
+      const rk = game.placedRankOf(idx);
+      if (!rk) return;
+      rankTags[idx].textContent = `#${rk}`;
+      rankTags[idx].style.background = "var(--gold)";
+      rankTags[idx].style.color = "#070b16";
+      tierTags[idx].textContent = rg.tierName;
+      tierTags[idx].style.background = rg.tierColor;
+      tierTags[idx].style.color = "#070b16";
+      buttons[idx].classList.add("right");
+    });
+    const buttons = r.cards.map((rg, i) => el("button", {
+      className: "lineup-card",
+      onclick: () => {
+        const res = game.pick(i);
+        if (res === "ignored") return;
+        updateStatus();
+        if (res === "placed") {
+          sync();
+          sounds.step("UP");
+          banner.classList.add("good");
+          banner.textContent = `Nice! ${rg.name} is ${rg.tierName} (#${game.placedRankOf(i)})!`;
+          const nextOpen = buttons.find((_, idx) => !game.placedRankOf(idx));
+          nextOpen?.focus();
+        } else if (res === "round_cleared" || res === "won") {
+          sync();
+          sounds.good();
+          banner.classList.add("good");
+          banner.textContent = res === "won" ? "★ You sorted every Gonzo lineup!" : "★ Perfect lineup! Next squad coming up...";
+          if (res === "won") later(1200, () => won(`You sorted all ${game.roundsCleared} Gonzo lineups with ${game.misses} ${game.misses === 1 ? "miss" : "misses"}!`));
+          else later(1700, () => game.advance() && render());
+        } else {
+          sounds.wrong();
+          banner.classList.remove("good");
+          banner.textContent = res === "lost"
+            ? "Out of misses! Here comes a fresh Gonzo Lineup..."
+            : "Not yet! There is a rarer Gonzo still left to pick first.";
+          if (res === "lost") later(2000, gonzoLineup);
+        }
+      },
+    }, rankTags[i], el("img", { src: imageUrl(rg.imageKey), alt: "" }), el("strong", { textContent: rg.name }), tierTags[i]));
+
+    show(GAMES.GONZO_LINEUP.color, header("📶 Gonzo Lineup"),
+      el("h1", { className: "center", textContent: "Pick Rarest (#1) to Most Common (#4)" }),
+      status,
+      el("div", { className: "lineup-row" }, ...buttons),
+      banner);
+    buttons[0].focus();
+  }
+  render();
+}
+
+// --- 4. Gonzo Flash ----------------------------------------------------------
+function gonzoFlash() {
+  const gonzos = content.tiers.flatMap((t) => t.gonzos).filter((g) => g.imageKey);
+  const game = new G.GonzoFlash(gonzos);
+
+  function renderGuess() {
+    const r = game.currentRound;
+    const status = el("p", {
+      className: "center progress",
+      textContent: `Round ${game.roundIndex + 1}/${game.rounds.length} · Misses left: ${G.GonzoFlash.MAX_MISSES - game.misses}`,
+    });
+    const strip = el("div", { className: "flash-strip" },
+      ...r.remaining.map((g) => el("img", { src: imageUrl(g.imageKey), alt: "" })),
+      el("span", { className: "mystery-tile", textContent: "?" }));
+    const banner = el("p", { className: "banner", textContent: "Pick the Gonzo that vanished!" });
+    const buttons = r.choices.map((g, i) => el("button", {
+      className: "pick-card",
+      onclick: () => {
+        const res = game.pick(i);
+        if (res === "ignored") return;
+        status.textContent = `Round ${game.roundIndex + 1}/${game.rounds.length} · Misses left: ${G.GonzoFlash.MAX_MISSES - game.misses}`;
+        if (res === "found" || res === "won") {
+          buttons[i].classList.add("right");
+          sounds.good();
+          banner.classList.add("good");
+          banner.textContent = `★ Eagle eyes! ${r.vanished.name} vanished!`;
+          if (res === "won") later(1200, () => won(`Super memory! You caught all ${game.roundsCleared} vanished Gonzos with ${game.misses} ${game.misses === 1 ? "miss" : "misses"}!`));
+          else later(1400, () => game.advance() && renderStudy());
+        } else {
+          buttons[i].classList.add("wrong");
+          sounds.wrong();
+          banner.textContent = res === "lost"
+            ? `Out of misses! It was ${r.vanished.name}. Fresh squad coming...`
+            : `Nope! ${g.name} wasn't in the squad. Try again!`;
+          if (res === "lost") later(2000, gonzoFlash);
+        }
+      },
+    }, el("img", { src: imageUrl(g.imageKey), alt: "" }), el("strong", { textContent: g.name })));
+
+    show(GAMES.GONZO_FLASH.color, header("⚡ Gonzo Flash"),
+      el("h1", { className: "center", textContent: "FLASH! Which Gonzo VANISHED?" }),
+      status, strip,
+      el("div", { className: "answers" }, ...buttons),
+      banner);
+    buttons[0].focus();
+  }
+
+  function renderStudy() {
+    const r = game.currentRound;
+    let secs = 6;
+    const title = el("h1", { className: "center", textContent: `Memorize all ${r.squad.length} Gonzos! (${secs}s)` });
+    const status = el("p", {
+      className: "center progress",
+      textContent: `Round ${game.roundIndex + 1}/${game.rounds.length} · One is about to vanish! · Misses left: ${G.GonzoFlash.MAX_MISSES - game.misses}`,
+    });
+    const squad = el("div", { className: "squad-row" },
+      ...r.squad.map((g) => el("figure", { className: "squad-tile" },
+        el("img", { src: imageUrl(g.imageKey), alt: "" }),
+        el("figcaption", { textContent: g.name }))));
+    const goGuess = () => {
+      if (!game.studying) return;
+      game.startGuessing();
+      sounds.step("RIGHT");
+      renderGuess();
+    };
+    const ready = el("button", { className: "hint", textContent: "⚡ I'm Ready!", onclick: goGuess });
+    show(GAMES.GONZO_FLASH.color, header("⚡ Gonzo Flash"), title, status, squad, el("div", { className: "row" }, ready));
+    ready.focus();
+    const tick = () => {
+      if (!game.studying) return;
+      secs--;
+      if (secs <= 0) goGuess();
+      else {
+        title.textContent = `Memorize all ${r.squad.length} Gonzos! (${secs}s)`;
+        later(1000, tick);
+      }
+    };
+    later(1000, tick);
+  }
+
+  renderStudy();
+}
+
+// --- 5. Gonzo Scramble -------------------------------------------------------
+function gonzoScramble() {
+  const gonzos = content.tiers.flatMap((t) => t.gonzos).filter((g) => g.imageKey);
+  const game = new G.GonzoScramble(gonzos);
+
+  function render() {
+    const sw = game.currentWord;
+    const status = el("p", {
+      className: "center progress",
+      textContent: `Word ${game.roundIndex + 1}/${game.words.length} · Spell this Gonzo's name! · Misses left: ${G.GonzoScramble.MAX_MISSES - game.misses}`,
+    });
+    const template = el("h1", { className: "scramble-word", textContent: game.displayTemplate() });
+    const hero = el("div", { className: "card prompt" },
+      el("img", { src: imageUrl(sw.gonzo.imageKey), alt: "Mystery Gonzo" }),
+      el("div", {}, status, template));
+    const banner = el("p", { className: "banner", textContent: "Pick the letters in order!" });
+    const tiles = sw.tiles.map((ch, i) => el("button", {
+      className: "letter-tile",
+      textContent: ch,
+      onclick: () => {
+        const res = game.pickTile(i);
+        if (res === "ignored") return;
+        if (res === "correct_letter" || res === "word_solved" || res === "won") {
+          tiles[i].disabled = true;
+          tiles[i].classList.add("used");
+          template.textContent = game.displayTemplate();
+          banner.classList.add("good");
+          if (res === "correct_letter") {
+            sounds.step("UP");
+            banner.textContent = "Nice! Keep spelling...";
+            tiles.find((b) => !b.disabled)?.focus();
+          } else if (res === "word_solved") {
+            sounds.good();
+            banner.textContent = `★ Awesome! That's ${sw.gonzo.name}!`;
+            later(1400, () => game.advance() && render());
+          } else {
+            sounds.good();
+            banner.textContent = "★ You spelled every Gonzo!";
+            later(1200, () => won(`Spelling champ! You unscrambled all ${game.wordsSolved} Gonzo names with ${game.misses} ${game.misses === 1 ? "miss" : "misses"}!`));
+          }
+        } else {
+          sounds.wrong();
+          banner.classList.remove("good");
+          status.textContent = `Word ${game.roundIndex + 1}/${game.words.length} · Spell this Gonzo's name! · Misses left: ${G.GonzoScramble.MAX_MISSES - game.misses}`;
+          banner.textContent = res === "lost"
+            ? `Out of misses! That was ${sw.gonzo.name}. Fresh scramble coming...`
+            : `Not '${ch}' next! Try another letter or use the free hint.`;
+          if (res === "lost") later(2100, gonzoScramble);
+        }
+      },
+    }));
+    const hint = el("button", {
+      className: "hint",
+      textContent: "💡 Next Letter Hint (free)",
+      onclick: () => {
+        if (game.isOver || game.roundResolved) return;
+        banner.classList.remove("good");
+        banner.textContent = `💡 The next letter is '${game.nextLetter}'!`;
+        const idx = sw.tiles.findIndex((ch, i) => !game.usedTiles.has(i) && ch === game.nextLetter);
+        if (idx >= 0) tiles[idx].focus();
+      },
+    });
+    show(GAMES.GONZO_SCRAMBLE.color, header("🔤 Gonzo Scramble"), hero, banner,
+      el("div", { className: "letter-row" }, ...tiles),
+      el("div", { className: "row" }, hint));
+    tiles[0]?.focus();
+  }
+  render();
 }
 
 // --- Keyboard: arrows move to the nearest button, like the TV remote ---------

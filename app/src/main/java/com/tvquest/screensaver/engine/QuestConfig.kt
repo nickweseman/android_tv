@@ -25,6 +25,11 @@ data class QuestConfig(
     val simonEnabled: Boolean = true,
     val matchEnabled: Boolean = true,
     val huntEnabled: Boolean = true,
+    val gonzoBattleEnabled: Boolean = false,
+    val gonzoImpostorEnabled: Boolean = false,
+    val gonzoLineupEnabled: Boolean = false,
+    val gonzoFlashEnabled: Boolean = false,
+    val gonzoScrambleEnabled: Boolean = false,
     val matchPairs: Int = MemoryMatchEngine.DEFAULT_PAIRS,
     val simonRoundLengths: List<Int> = DailyChallengeSelector.SIMON_ROUND_LENGTHS,
     val questionsPerSession: Int = 5,
@@ -42,7 +47,24 @@ data class QuestConfig(
         if (simonEnabled) list.add(ChallengeType.SIMON_SAYS)
         if (matchEnabled) list.add(ChallengeType.MEMORY_MATCH)
         if (huntEnabled) list.add(ChallengeType.GONZO_HUNT)
+        if (gonzoBattleEnabled) list.add(ChallengeType.GONZO_BATTLE)
+        if (gonzoImpostorEnabled) list.add(ChallengeType.GONZO_IMPOSTOR)
+        if (gonzoLineupEnabled) list.add(ChallengeType.GONZO_LINEUP)
+        if (gonzoFlashEnabled) list.add(ChallengeType.GONZO_FLASH)
+        if (gonzoScrambleEnabled) list.add(ChallengeType.GONZO_SCRAMBLE)
         return if (list.isEmpty()) listOf(ChallengeType.RIDDLE) else list
+    }
+
+    /** Gonzo mini-games turned on by the parent (default: only Gonzo Hunt; the 5 queue games start OFF). */
+    fun enabledGonzoMiniGames(): List<ChallengeType> {
+        val list = mutableListOf<ChallengeType>()
+        if (huntEnabled) list.add(ChallengeType.GONZO_HUNT)
+        if (gonzoBattleEnabled) list.add(ChallengeType.GONZO_BATTLE)
+        if (gonzoImpostorEnabled) list.add(ChallengeType.GONZO_IMPOSTOR)
+        if (gonzoLineupEnabled) list.add(ChallengeType.GONZO_LINEUP)
+        if (gonzoFlashEnabled) list.add(ChallengeType.GONZO_FLASH)
+        if (gonzoScrambleEnabled) list.add(ChallengeType.GONZO_SCRAMBLE)
+        return list
     }
 
     fun activeOverrideFor(today: LocalDate): ScreensaverOverride? {
@@ -62,7 +84,14 @@ data class QuestConfig(
                 val simon = et?.optBoolean("simonSays", true) ?: true
                 val match = et?.optBoolean("memoryMatch", true) ?: true
                 val hunt = et?.optBoolean("gonzoHunt", true) ?: true
-                if (!riddle && !trivia && !simon && !match && !hunt) {
+                val gonzoBattle = et?.optBoolean("gonzoBattle", false) ?: false
+                val gonzoImpostor = et?.optBoolean("gonzoImpostor", false) ?: false
+                val gonzoLineup = et?.optBoolean("gonzoLineup", false) ?: false
+                val gonzoFlash = et?.optBoolean("gonzoFlash", false) ?: false
+                val gonzoScramble = et?.optBoolean("gonzoScramble", false) ?: false
+                if (!riddle && !trivia && !simon && !match && !hunt &&
+                    !gonzoBattle && !gonzoImpostor && !gonzoLineup && !gonzoFlash && !gonzoScramble
+                ) {
                     riddle = true
                 }
 
@@ -89,6 +118,11 @@ data class QuestConfig(
                     simonEnabled = simon,
                     matchEnabled = match,
                     huntEnabled = hunt,
+                    gonzoBattleEnabled = gonzoBattle,
+                    gonzoImpostorEnabled = gonzoImpostor,
+                    gonzoLineupEnabled = gonzoLineup,
+                    gonzoFlashEnabled = gonzoFlash,
+                    gonzoScrambleEnabled = gonzoScramble,
                     matchPairs = MemoryMatchEngine.normalizePairs(
                         root.optInt("matchPairs", MemoryMatchEngine.DEFAULT_PAIRS)
                     ),
@@ -169,6 +203,11 @@ data class QuestConfig(
                 "SIMON_SAYS" -> ChallengeType.SIMON_SAYS
                 "MEMORY_MATCH" -> ChallengeType.MEMORY_MATCH
                 "GONZO_HUNT" -> ChallengeType.GONZO_HUNT
+                "GONZO_BATTLE" -> ChallengeType.GONZO_BATTLE
+                "GONZO_IMPOSTOR" -> ChallengeType.GONZO_IMPOSTOR
+                "GONZO_LINEUP" -> ChallengeType.GONZO_LINEUP
+                "GONZO_FLASH" -> ChallengeType.GONZO_FLASH
+                "GONZO_SCRAMBLE" -> ChallengeType.GONZO_SCRAMBLE
                 "GONZO" -> ChallengeType.GONZO
                 else -> null
             }

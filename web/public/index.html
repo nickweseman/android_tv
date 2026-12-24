@@ -297,6 +297,11 @@
             <option value="SIMON_SAYS">D-Pad Simon Says</option>
             <option value="MEMORY_MATCH">Memory Match</option>
             <option value="GONZO_HUNT">Gonzo Hunt</option>
+            <option value="GONZO_BATTLE">⚔️ Gonzo Battle</option>
+            <option value="GONZO_IMPOSTOR">🕵️ Gonzo Impostor</option>
+            <option value="GONZO_LINEUP">📶 Gonzo Lineup</option>
+            <option value="GONZO_FLASH">⚡ Gonzo Flash</option>
+            <option value="GONZO_SCRAMBLE">🔤 Gonzo Scramble</option>
             <option value="GONZO">🌟 Gonzo TV Quest (Special)</option>
           </select>
         </div>
@@ -335,6 +340,34 @@
         <div class="toggle-row">
           <label class="switch"><input type="checkbox" id="chkHunt" /> <strong>Gonzo Hunt</strong></label>
           <span class="subtitle">Spot the named Gonzo</span>
+        </div>
+        <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border);">
+          <div style="font-size:0.82rem;font-weight:700;color:#f472b6;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:4px;">
+            Gonzo Game Queue (Default OFF — turn on one at a time)
+          </div>
+          <div class="toggle-row">
+            <label class="switch"><input type="checkbox" id="chkGonzoBattle" /> <strong>⚔️ Gonzo Battle</strong></label>
+            <span class="subtitle">2 Gonzos face off — pick who is rarer</span>
+          </div>
+          <div class="toggle-row">
+            <label class="switch"><input type="checkbox" id="chkGonzoImpostor" /> <strong>🕵️ Gonzo Impostor</strong></label>
+            <span class="subtitle">3 share a tier — spot the 1 odd one out</span>
+          </div>
+          <div class="toggle-row">
+            <label class="switch"><input type="checkbox" id="chkGonzoLineup" /> <strong>📶 Gonzo Lineup</strong></label>
+            <span class="subtitle">Sort 4 Gonzos from rarest to common</span>
+          </div>
+          <div class="toggle-row">
+            <label class="switch"><input type="checkbox" id="chkGonzoFlash" /> <strong>⚡ Gonzo Flash</strong></label>
+            <span class="subtitle">Memorize the squad, catch who vanished</span>
+          </div>
+          <div class="toggle-row">
+            <label class="switch"><input type="checkbox" id="chkGonzoScramble" /> <strong>🔤 Gonzo Scramble</strong></label>
+            <span class="subtitle">Unscramble letters to spell the Gonzo</span>
+          </div>
+          <div class="btn-row">
+            <button class="primary" id="btnSaveEnabledGames">Save Enabled Games</button>
+          </div>
         </div>
       </section>
 
@@ -672,7 +705,7 @@
       const qSel = document.getElementById("forceQuestion");
       const prevVal = qSel.value;
       qSel.innerHTML = '<option value="">Any active question of selected type</option>';
-      if (["SIMON_SAYS", "MEMORY_MATCH", "GONZO_HUNT"].includes(typeSel)) {
+      if (["SIMON_SAYS", "MEMORY_MATCH", "GONZO_HUNT", "GONZO_BATTLE", "GONZO_IMPOSTOR", "GONZO_LINEUP", "GONZO_FLASH", "GONZO_SCRAMBLE"].includes(typeSel)) {
         qSel.disabled = true;
       } else {
         qSel.disabled = false;
@@ -694,6 +727,11 @@
       document.getElementById("chkSimon").checked = config.enabledTypes.simonSays;
       document.getElementById("chkMatch").checked = config.enabledTypes.memoryMatch;
       document.getElementById("chkHunt").checked = config.enabledTypes.gonzoHunt;
+      document.getElementById("chkGonzoBattle").checked = Boolean(config.enabledTypes.gonzoBattle);
+      document.getElementById("chkGonzoImpostor").checked = Boolean(config.enabledTypes.gonzoImpostor);
+      document.getElementById("chkGonzoLineup").checked = Boolean(config.enabledTypes.gonzoLineup);
+      document.getElementById("chkGonzoFlash").checked = Boolean(config.enabledTypes.gonzoFlash);
+      document.getElementById("chkGonzoScramble").checked = Boolean(config.enabledTypes.gonzoScramble);
       document.getElementById("matchDifficulty").value = String(config.matchPairs || 6);
       document.getElementById("chkSound").checked = config.soundEnabled;
 
@@ -874,7 +912,7 @@
     document.getElementById("btnForceChallenge").addEventListener("click", async () => {
       const next = structuredClone(config);
       const forceType = document.getElementById("forceType").value;
-      const forceQuestionId = ["SIMON_SAYS", "MEMORY_MATCH", "GONZO_HUNT"].includes(forceType) ? "" : document.getElementById("forceQuestion").value;
+      const forceQuestionId = ["SIMON_SAYS", "MEMORY_MATCH", "GONZO_HUNT", "GONZO_BATTLE", "GONZO_IMPOSTOR", "GONZO_LINEUP", "GONZO_FLASH", "GONZO_SCRAMBLE"].includes(forceType) ? "" : document.getElementById("forceQuestion").value;
       next.override = {
         mode: "force_challenge",
         date: localTodayIso(),
@@ -885,18 +923,23 @@
       await saveConfig(next, `Forced ${forceType} for today!`);
     });
 
-    document.getElementById("btnSaveSettings").addEventListener("click", async () => {
+    async function handleSaveSettings() {
       const riddle = document.getElementById("chkRiddle").checked;
       const trivia = document.getElementById("chkTrivia").checked;
       const simonSays = document.getElementById("chkSimon").checked;
       const memoryMatch = document.getElementById("chkMatch").checked;
       const gonzoHunt = document.getElementById("chkHunt").checked;
-      if (!riddle && !trivia && !simonSays && !memoryMatch && !gonzoHunt) {
+      const gonzoBattle = document.getElementById("chkGonzoBattle").checked;
+      const gonzoImpostor = document.getElementById("chkGonzoImpostor").checked;
+      const gonzoLineup = document.getElementById("chkGonzoLineup").checked;
+      const gonzoFlash = document.getElementById("chkGonzoFlash").checked;
+      const gonzoScramble = document.getElementById("chkGonzoScramble").checked;
+      if (!riddle && !trivia && !simonSays && !memoryMatch && !gonzoHunt && !gonzoBattle && !gonzoImpostor && !gonzoLineup && !gonzoFlash && !gonzoScramble) {
         showToast("Keep at least one challenge type enabled!", true);
         return;
       }
       const next = structuredClone(config);
-      next.enabledTypes = { riddle, trivia, simonSays, memoryMatch, gonzoHunt };
+      next.enabledTypes = { riddle, trivia, simonSays, memoryMatch, gonzoHunt, gonzoBattle, gonzoImpostor, gonzoLineup, gonzoFlash, gonzoScramble };
       next.matchPairs = Number(document.getElementById("matchDifficulty").value);
       const [qTotal, qReq] = document.getElementById("quizRequirement").value.split(":").map(Number);
       next.questionsPerSession = qTotal;
@@ -904,7 +947,9 @@
       next.simonRoundLengths = document.getElementById("simonDifficulty").value.split(",").map(Number);
       next.soundEnabled = document.getElementById("chkSound").checked;
       await saveConfig(next, "Game settings saved!");
-    });
+    }
+    document.getElementById("btnSaveSettings").addEventListener("click", handleSaveSettings);
+    document.getElementById("btnSaveEnabledGames").addEventListener("click", handleSaveSettings);
 
     document.getElementById("btnToggleCustomForm").addEventListener("click", () => {
       const form = document.getElementById("customForm");

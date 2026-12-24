@@ -56,6 +56,7 @@ class QuestController(
         SIMON,
         MATCH,
         HUNT,
+        GONZO_MINI,
         CELEBRATION,
         CHILL
     }
@@ -233,6 +234,11 @@ class QuestController(
             is DailyChallenge.SimonChallenge -> showSimonSays(challenge, today)
             is DailyChallenge.MatchChallenge -> showMemoryMatch(challenge, today)
             is DailyChallenge.HuntChallenge -> showGonzoHunt(challenge.seed, today)
+            is DailyChallenge.BattleChallenge -> showGonzoMiniGame { GonzoMiniGamesUi.showGonzoBattle(it, challenge.seed, today) }
+            is DailyChallenge.ImpostorChallenge -> showGonzoMiniGame { GonzoMiniGamesUi.showGonzoImpostor(it, challenge.seed, today) }
+            is DailyChallenge.LineupChallenge -> showGonzoMiniGame { GonzoMiniGamesUi.showGonzoLineup(it, challenge.seed, today) }
+            is DailyChallenge.FlashChallenge -> showGonzoMiniGame { GonzoMiniGamesUi.showGonzoFlash(it, challenge.seed, today) }
+            is DailyChallenge.ScrambleChallenge -> showGonzoMiniGame { GonzoMiniGamesUi.showGonzoScramble(it, challenge.seed, today) }
             is DailyChallenge.GonzoChallenge -> startQuizSession(
                 type = ChallengeType.GONZO,
                 pinnedFirst = if (activeConfig.activeOverrideFor(today)?.forceQuestionId?.isNotEmpty() == true) {
@@ -421,7 +427,7 @@ class QuestController(
             ChallengeType.RIDDLE -> Color.parseColor("#38BDF8")
             ChallengeType.TRIVIA -> Color.parseColor("#A78BFA")
             ChallengeType.GONZO -> Color.parseColor("#F472B6")
-            ChallengeType.SIMON_SAYS, ChallengeType.MEMORY_MATCH, ChallengeType.GONZO_HUNT -> Color.parseColor("#34D399")
+            else -> Color.parseColor("#34D399")
         }
         val badgeTitle = when (question.type) {
             ChallengeType.RIDDLE -> "RIDDLE VAULT · ${question.category.uppercase(Locale.US)}"
@@ -430,6 +436,11 @@ class QuestController(
             ChallengeType.SIMON_SAYS -> "D-PAD SIMON SAYS"
             ChallengeType.MEMORY_MATCH -> "MEMORY MATCH"
             ChallengeType.GONZO_HUNT -> "GONZO HUNT"
+            ChallengeType.GONZO_BATTLE -> "GONZO BATTLE"
+            ChallengeType.GONZO_IMPOSTOR -> "GONZO IMPOSTOR"
+            ChallengeType.GONZO_LINEUP -> "GONZO LINEUP"
+            ChallengeType.GONZO_FLASH -> "GONZO FLASH"
+            ChallengeType.GONZO_SCRAMBLE -> "GONZO SCRAMBLE"
         }
 
         val page = LinearLayout(context).apply {
@@ -1667,6 +1678,22 @@ class QuestController(
                 handler.post { faces[index].setImageBitmap(bitmap) }
             }
         }
+    }
+
+    private fun showGonzoMiniGame(render: (GonzoMiniGameHost) -> Unit) {
+        screenMode = ScreenMode.GONZO_MINI
+        activeQuizSession = null
+        val host = GonzoMiniGameHost(
+            context = context,
+            contentContainer = contentContainer,
+            starfield = starfield,
+            sounds = sounds,
+            handler = handler,
+            isDestroyed = { destroyed },
+            buildHeader = { badge, color, d -> buildHeader(badge, color, d) },
+            onWin = { d, fact -> onChallengeWon(d, fact) }
+        )
+        render(host)
     }
 
     // -------------------------------------------------------------------------

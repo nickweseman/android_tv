@@ -43,16 +43,10 @@ class MainActivity : AppCompatActivity() {
     private lateinit var syncStatusLine: TextView
     private lateinit var soundButton: Button
     private lateinit var playTodayButton: Button
+    private lateinit var gonzoMiniButton: Button
     private lateinit var wakeButton: Button
 
     private var nextBonusIndex = 0
-    private val bonusCycle = listOf(
-        ChallengeType.RIDDLE,
-        ChallengeType.TRIVIA,
-        ChallengeType.SIMON_SAYS,
-        ChallengeType.MEMORY_MATCH,
-        ChallengeType.GONZO_HUNT
-    )
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -257,16 +251,22 @@ class MainActivity : AppCompatActivity() {
             }
         )
 
+        gonzoMiniButton = createMenuButton("🔍  Gonzo Hunt", accentStroke = gonzoAccent) {
+            val enabledMini = remoteStore.loadCached().enabledGonzoMiniGames()
+            when {
+                enabledMini.size == 1 -> startActivity(
+                    Intent(this, QuestPreviewActivity::class.java)
+                        .putExtra(QuestPreviewActivity.EXTRA_BONUS_TYPE, enabledMini[0].name)
+                )
+                enabledMini.size > 1 -> startActivity(Intent(this, GonzoGamesActivity::class.java))
+            }
+        }
         actionsCol.addView(
             buttonRow(
-                createMenuButton("🔍  Gonzo Hunt", accentStroke = gonzoAccent) {
-                    startActivity(
-                        Intent(this, QuestPreviewActivity::class.java)
-                            .putExtra(QuestPreviewActivity.EXTRA_BONUS_TYPE, ChallengeType.GONZO_HUNT.name)
-                    )
-                },
+                gonzoMiniButton,
                 createMenuButton("★  Bonus Game") {
-                    val type = bonusCycle[nextBonusIndex % bonusCycle.size]
+                    val enabled = remoteStore.loadCached().enabledChallengeTypes()
+                    val type = enabled[nextBonusIndex % enabled.size]
                     nextBonusIndex++
                     startActivity(
                         Intent(this, QuestPreviewActivity::class.java)
@@ -360,7 +360,31 @@ class MainActivity : AppCompatActivity() {
             ChallengeType.SIMON_SAYS -> "D-Pad Simon Says"
             ChallengeType.MEMORY_MATCH -> "Memory Match"
             ChallengeType.GONZO_HUNT -> "Gonzo Hunt"
+            ChallengeType.GONZO_BATTLE -> "Gonzo Battle"
+            ChallengeType.GONZO_IMPOSTOR -> "Gonzo Impostor"
+            ChallengeType.GONZO_LINEUP -> "Gonzo Lineup"
+            ChallengeType.GONZO_FLASH -> "Gonzo Flash"
+            ChallengeType.GONZO_SCRAMBLE -> "Gonzo Scramble"
             ChallengeType.GONZO -> "Gonzo TV Quest (Special)"
+        }
+        val enabledMini = cfg.enabledGonzoMiniGames()
+        if (enabledMini.isEmpty()) {
+            gonzoMiniButton.visibility = android.view.View.GONE
+        } else {
+            gonzoMiniButton.visibility = android.view.View.VISIBLE
+            gonzoMiniButton.text = if (enabledMini.size == 1) {
+                when (enabledMini[0]) {
+                    ChallengeType.GONZO_HUNT -> "🔍  Gonzo Hunt"
+                    ChallengeType.GONZO_BATTLE -> "⚔️  Gonzo Battle"
+                    ChallengeType.GONZO_IMPOSTOR -> "🕵️  Gonzo Impostor"
+                    ChallengeType.GONZO_LINEUP -> "📶  Gonzo Lineup"
+                    ChallengeType.GONZO_FLASH -> "⚡  Gonzo Flash"
+                    ChallengeType.GONZO_SCRAMBLE -> "🔤  Gonzo Scramble"
+                    else -> "🕹  Gonzo Games"
+                }
+            } else {
+                "🕹  Gonzo Games (${enabledMini.size})"
+            }
         }
         val seenIds = storage.loadSeenIds()
         val standardIds = (
