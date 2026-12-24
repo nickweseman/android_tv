@@ -47,7 +47,7 @@ export function parseRoster() {
     return [{ name: head[1], color: head[2], gonzos: gonzos.map((g) => ({ name: g[1], imageKey: g[2] || "" })) }];
   });
   const total = tiers.reduce((n, t) => n + t.gonzos.length, 0);
-  if (tiers.length !== 9 || total !== 28) throw new Error(`Parsed ${total} Gonzos in ${tiers.length} tiers`);
+  if (tiers.length !== 9 || total !== 30) throw new Error(`Parsed ${total} Gonzos in ${tiers.length} tiers`);
   // Bonus sits beside Epic, like the TV gallery, so everything fits one screen
   const bonus = tiers.pop();
   tiers.splice(tiers.findIndex((t) => t.name === "Epic") + 1, 0, bonus);

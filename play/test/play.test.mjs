@@ -8,10 +8,10 @@ const questions = parseQuestions();
 const settings = (raw) => G.normalizeSettings(raw);
 
 test("content matches the TV app and every question has a hint", () => {
-  assert.equal(questions.length, 223);
+  assert.equal(questions.length, 227);
   assert.ok(questions.every((q) => q.hint && q.funFact && q.choices.length === 4 && q.choices[q.correctIndex]));
   const official = parseRoster().filter((t) => t.name !== "Bonus");
-  assert.equal(official.flatMap((t) => t.gonzos).length, 27);
+  assert.equal(official.flatMap((t) => t.gonzos).length, 29);
 });
 
 test("daily challenge rotates through all 4 games and obeys a forced one", () => {

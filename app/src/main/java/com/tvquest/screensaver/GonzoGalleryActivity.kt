@@ -158,7 +158,7 @@ class GonzoGalleryActivity : AppCompatActivity() {
     private fun dp(value: Int): Int = UiHelpers.dp(this, value)
 
     private companion object {
-        const val TILE_WIDTH = 78
-        const val ART_SIZE = 72
+        const val TILE_WIDTH = 71
+        const val ART_SIZE = 65
     }
 }

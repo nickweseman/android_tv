@@ -41,6 +41,7 @@ Interactive Android TV screensaver ("TV Quest") for Nvidia Shield TV (Android 11
   - **All Gonzos gallery** (`GonzoGalleryActivity`, data in `GonzoRoster.kt`): every Gonzo by tier on one screen.
   - **Quest at TV wake-up** (`WakeQuestService`, `BootReceiver`): opens the quest on `ACTION_SCREEN_ON` or boot if today isn't solved. Needs "Display over other apps". Home still leaves the quest.
   - **Browser version** (`play/`): all four games plus Gonzo and the gallery. Reads parent settings, never writes them. Streaks live in that browser and are separate from the TV.
+- **Two new Gonzos (2026-12-23):** Prismarine Gonzo (Epic, `gonzo_prismarine`) and Fake Gonzo (Rare, `gonzo_fake`), hand-coded vector art. Roster is now **29 official Gonzos** (8 Epic, 6 Rare) and `GonzoBank.kt` has **47 questions** (g44-g47 are new). Gallery tiles shrank from 78dp to 71dp so the 12-tile bottom row fits; 12 per row is the limit.
 - **Tests:** 35/35 Android JUnit tests + 7/7 web/MCP Node tests + 7/7 browser-version Node tests passing.
 
 ## Where work picks up next
@@ -77,7 +78,7 @@ Interactive Android TV screensaver ("TV Quest") for Nvidia Shield TV (Android 11
 - `app/src/main/java/com/tvquest/screensaver/engine/`:
   - `ChallengeModels.kt` — `ChallengeType`, `DpadDirection`, `MultipleChoiceQuestion`, `DailyChallenge`.
   - `ContentBank.kt` & `ContentBankExtra.kt` — 180 curated age 7–10 items (90 riddles with hints, 90 trivia questions with fun facts).
-  - `GonzoBank.kt` — 43 built-in Gonzo Special questions (26 official picture rounds across Angel/Mythic/Legendary/Epic/Rare/Common/Origonzo + 17 lore/rarity/count questions covering all 27 official Gonzos including God Gonzo and Original Gonzo (OG)) paired with `res/drawable-nodpi/gonzo_*` (plus fixed `gonzo_pizza.png`).
+  - `GonzoBank.kt` — 47 built-in Gonzo Special questions (28 official picture rounds across Angel/Mythic/Legendary/Epic/Rare/Common/Origonzo + 19 lore/rarity/count questions covering all 29 official Gonzos including God Gonzo and Original Gonzo (OG)) paired with `res/drawable-nodpi/gonzo_*` (plus fixed `gonzo_pizza.png`).
   - `QuestConfig.kt` — Parent remote config & daily override models + JSON parser.
   - `QuestionHistoryTracker.kt` — Persistent seen-question history tracker ensuring zero repeats until a pool is exhausted.
   - `QuizSessionEngine.kt` — Configurable multi-question unlock session engine (default 4 of 5 correct to unlock).

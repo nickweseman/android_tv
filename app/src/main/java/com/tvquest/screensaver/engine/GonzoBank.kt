@@ -22,12 +22,14 @@ object GonzoBank {
         "gonzo_gaming",
         "gonzo_mrbeast",
         "gonzo_67",
+        "gonzo_prismarine",
         // Rare Gonzos
         "gonzo_muscular",
         "gonzo_chef",
         "gonzo_snacking",
         "gonzo_og",
         "gonzo_og_gonzo",
+        "gonzo_fake",
         // Common Gonzos
         "gonzo_basic",
         "gonzo_baby",
@@ -370,10 +372,10 @@ object GonzoBank {
             type = ChallengeType.GONZO,
             category = "Gonzo Lore",
             prompt = "How many official Gonzos are there in total across all 8 rarity tiers?",
-            choices = listOf("19", "23", "27", "31"),
+            choices = listOf("25", "27", "29", "31"),
             correctIndex = 2,
-            hint = "Count them all: 1 God + 2 Angel + 3 Mythic + 3 Legendary + 7 Epic + 5 Rare + 5 Common + 1 Origonzo!",
-            funFact = "There are 27 official Gonzos in total — from Original Gonzo (OG) all the way up to God Gonzo!"
+            hint = "Count them all: 1 God + 2 Angel + 3 Mythic + 3 Legendary + 8 Epic + 6 Rare + 5 Common + 1 Origonzo!",
+            funFact = "There are 29 official Gonzos in total — from Original Gonzo (OG) all the way up to God Gonzo!"
         ),
         MultipleChoiceQuestion(
             id = "g29",
@@ -482,7 +484,7 @@ object GonzoBank {
             prompt = "What type of Gonzo is Chef Gonzo?",
             choices = listOf("Common", "Rare", "Epic", "Legendary"),
             correctIndex = 1,
-            hint = "Chef Gonzo is in the same tier as Muscular Gonzo, Snacking Gonzo, OG, and OG Gonzo!",
+            hint = "Chef Gonzo is in the same tier as Muscular Gonzo, Snacking Gonzo, OG, OG Gonzo, and Fake Gonzo!",
             funFact = "Chef Gonzo is a RARE Gonzo!"
         ),
         MultipleChoiceQuestion(
@@ -529,6 +531,52 @@ object GonzoBank {
             correctIndex = 1,
             hint = "It has 'Original' right in its name, plus (OG)!",
             funFact = "Original Gonzo (OG) stands alone in the Origonzo Gonzos tier at the very bottom!"
+        ),
+
+        // ---------------------------------------------------------------------
+        // Prismarine Gonzo & Fake Gonzo (g44 - g47)
+        // ---------------------------------------------------------------------
+        MultipleChoiceQuestion(
+            id = "g44",
+            type = ChallengeType.GONZO,
+            category = "Epic Gonzos",
+            prompt = "Which Gonzo is this?",
+            choices = listOf("Minecraft Gonzo", "Crimson Gonzo", "Prismarine Gonzo", "Rocky Gonzo"),
+            correctIndex = 2,
+            hint = "Sea-green bricks, shiny crystals, and bubbles from deep under the ocean!",
+            funFact = "Splash! Prismarine Gonzo is an Epic Gonzo built from sparkling sea bricks!",
+            imageKey = "gonzo_prismarine"
+        ),
+        MultipleChoiceQuestion(
+            id = "g45",
+            type = ChallengeType.GONZO,
+            category = "Rare Gonzos",
+            prompt = "Which Gonzo is this?",
+            choices = listOf("Original Gonzo (OG)", "Fake Gonzo", "Gonzo", "Origami Gonzo"),
+            correctIndex = 1,
+            hint = "Cardboard, sticky tape, dripping paint... that name tag is NOT telling the truth!",
+            funFact = "Busted! Fake Gonzo is a Rare Gonzo pretending to be the real thing!",
+            imageKey = "gonzo_fake"
+        ),
+        MultipleChoiceQuestion(
+            id = "g46",
+            type = ChallengeType.GONZO,
+            category = "Gonzo Lore",
+            prompt = "What type of Gonzo is Prismarine Gonzo?",
+            choices = listOf("Rare", "Mythic", "Common", "Epic"),
+            correctIndex = 3,
+            hint = "Prismarine Gonzo is in the same tier as Gunzo, Lazy Gonzo, and Gaming Gonzo!",
+            funFact = "Prismarine Gonzo is an EPIC Gonzo!"
+        ),
+        MultipleChoiceQuestion(
+            id = "g47",
+            type = ChallengeType.GONZO,
+            category = "Gonzo Lore",
+            prompt = "What type of Gonzo is Fake Gonzo?",
+            choices = listOf("Rare", "Origonzo", "Legendary", "Epic"),
+            correctIndex = 0,
+            hint = "Fake Gonzo is in the same tier as Chef Gonzo and Muscular Gonzo!",
+            funFact = "Fake Gonzo is a RARE Gonzo — a real Rare, even if he's a fake Gonzo!"
         )
     )
 }

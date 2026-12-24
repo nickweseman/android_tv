@@ -2903,9 +2903,9 @@
     "category": "Gonzo Lore",
     "prompt": "How many official Gonzos are there in total across all 8 rarity tiers?",
     "choices": [
-      "19",
-      "23",
+      "25",
       "27",
+      "29",
       "31"
     ],
     "correctIndex": 2,
@@ -3119,6 +3119,62 @@
       "Oznog"
     ],
     "correctIndex": 1,
+    "imageKey": ""
+  },
+  {
+    "id": "g44",
+    "type": "GONZO",
+    "category": "Epic Gonzos",
+    "prompt": "Which Gonzo is this?",
+    "choices": [
+      "Minecraft Gonzo",
+      "Crimson Gonzo",
+      "Prismarine Gonzo",
+      "Rocky Gonzo"
+    ],
+    "correctIndex": 2,
+    "imageKey": "gonzo_prismarine"
+  },
+  {
+    "id": "g45",
+    "type": "GONZO",
+    "category": "Rare Gonzos",
+    "prompt": "Which Gonzo is this?",
+    "choices": [
+      "Original Gonzo (OG)",
+      "Fake Gonzo",
+      "Gonzo",
+      "Origami Gonzo"
+    ],
+    "correctIndex": 1,
+    "imageKey": "gonzo_fake"
+  },
+  {
+    "id": "g46",
+    "type": "GONZO",
+    "category": "Gonzo Lore",
+    "prompt": "What type of Gonzo is Prismarine Gonzo?",
+    "choices": [
+      "Rare",
+      "Mythic",
+      "Common",
+      "Epic"
+    ],
+    "correctIndex": 3,
+    "imageKey": ""
+  },
+  {
+    "id": "g47",
+    "type": "GONZO",
+    "category": "Gonzo Lore",
+    "prompt": "What type of Gonzo is Fake Gonzo?",
+    "choices": [
+      "Rare",
+      "Origonzo",
+      "Legendary",
+      "Epic"
+    ],
+    "correctIndex": 0,
     "imageKey": ""
   }
 ]

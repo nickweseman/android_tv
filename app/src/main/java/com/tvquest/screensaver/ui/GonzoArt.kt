@@ -36,12 +36,14 @@ object GonzoArt {
         "gonzo_gaming" -> R.drawable.gonzo_gaming
         "gonzo_mrbeast" -> R.drawable.gonzo_mrbeast
         "gonzo_67" -> R.drawable.gonzo_67
+        "gonzo_prismarine" -> R.drawable.gonzo_prismarine
         // Rare Gonzos
         "gonzo_muscular" -> R.drawable.gonzo_muscular
         "gonzo_chef" -> R.drawable.gonzo_chef
         "gonzo_snacking" -> R.drawable.gonzo_snacking
         "gonzo_og" -> R.drawable.gonzo_og
         "gonzo_og_gonzo" -> R.drawable.gonzo_og_gonzo
+        "gonzo_fake" -> R.drawable.gonzo_fake
         // Common Gonzos
         "gonzo_basic" -> R.drawable.gonzo_basic
         "gonzo_baby" -> R.drawable.gonzo_baby

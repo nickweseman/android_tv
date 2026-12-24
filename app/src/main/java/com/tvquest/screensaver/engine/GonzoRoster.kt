@@ -5,7 +5,7 @@ data class GonzoCharacter(val name: String, val imageKey: String = "")
 
 data class GonzoTier(val name: String, val colorHex: String, val gonzos: List<GonzoCharacter>)
 
-/** All 27 official Gonzos by rarity (rarest first), plus the bonus Pizza Gonzo. */
+/** All 29 official Gonzos by rarity (rarest first), plus the bonus Pizza Gonzo. */
 object GonzoRoster {
 
     val officialTiers: List<GonzoTier> = listOf(
@@ -42,7 +42,8 @@ object GonzoRoster {
                 GonzoCharacter("Lazy Gonzo", "gonzo_lazy"),
                 GonzoCharacter("Gaming Gonzo", "gonzo_gaming"),
                 GonzoCharacter("MrBeast Gonzo", "gonzo_mrbeast"),
-                GonzoCharacter("67 Gonzo", "gonzo_67")
+                GonzoCharacter("67 Gonzo", "gonzo_67"),
+                GonzoCharacter("Prismarine Gonzo", "gonzo_prismarine")
             )
         ),
         GonzoTier(
@@ -52,7 +53,8 @@ object GonzoRoster {
                 GonzoCharacter("Chef Gonzo", "gonzo_chef"),
                 GonzoCharacter("Snacking Gonzo", "gonzo_snacking"),
                 GonzoCharacter("OG", "gonzo_og"),
-                GonzoCharacter("OG Gonzo", "gonzo_og_gonzo")
+                GonzoCharacter("OG Gonzo", "gonzo_og_gonzo"),
+                GonzoCharacter("Fake Gonzo", "gonzo_fake")
             )
         ),
         GonzoTier(
@@ -70,7 +72,7 @@ object GonzoRoster {
 
     val bonusTier = GonzoTier("Bonus", "#F472B6", listOf(GonzoCharacter("Pizza Gonzo", "gonzo_pizza")))
 
-    /** Gallery rows: 9, 8 and 11 tiles, so everything fits one 960x540dp screen without scrolling. */
+    /** Gallery rows: 9, 9 and 12 tiles. 12 is the most that fits a 960dp-wide screen at the gallery's tile size. */
     val galleryRows: List<List<GonzoTier>> = listOf(
         officialTiers.subList(0, 4),
         listOf(officialTiers[4], bonusTier),
