@@ -296,6 +296,7 @@
             <option value="TRIVIA">Brainy Trivia</option>
             <option value="SIMON_SAYS">D-Pad Simon Says</option>
             <option value="MEMORY_MATCH">Memory Match</option>
+            <option value="GONZO_HUNT">Gonzo Hunt</option>
             <option value="GONZO">🌟 Gonzo TV Quest (Special)</option>
           </select>
         </div>
@@ -330,6 +331,10 @@
         <div class="toggle-row">
           <label class="switch"><input type="checkbox" id="chkMatch" /> <strong>Memory Match</strong></label>
           <span class="subtitle">Find the Gonzo pairs</span>
+        </div>
+        <div class="toggle-row">
+          <label class="switch"><input type="checkbox" id="chkHunt" /> <strong>Gonzo Hunt</strong></label>
+          <span class="subtitle">Spot the named Gonzo</span>
         </div>
       </section>
 
@@ -667,7 +672,7 @@
       const qSel = document.getElementById("forceQuestion");
       const prevVal = qSel.value;
       qSel.innerHTML = '<option value="">Any active question of selected type</option>';
-      if (typeSel === "SIMON_SAYS" || typeSel === "MEMORY_MATCH") {
+      if (["SIMON_SAYS", "MEMORY_MATCH", "GONZO_HUNT"].includes(typeSel)) {
         qSel.disabled = true;
       } else {
         qSel.disabled = false;
@@ -688,6 +693,7 @@
       document.getElementById("chkTrivia").checked = config.enabledTypes.trivia;
       document.getElementById("chkSimon").checked = config.enabledTypes.simonSays;
       document.getElementById("chkMatch").checked = config.enabledTypes.memoryMatch;
+      document.getElementById("chkHunt").checked = config.enabledTypes.gonzoHunt;
       document.getElementById("matchDifficulty").value = String(config.matchPairs || 6);
       document.getElementById("chkSound").checked = config.soundEnabled;
 
@@ -868,7 +874,7 @@
     document.getElementById("btnForceChallenge").addEventListener("click", async () => {
       const next = structuredClone(config);
       const forceType = document.getElementById("forceType").value;
-      const forceQuestionId = forceType === "SIMON_SAYS" || forceType === "MEMORY_MATCH" ? "" : document.getElementById("forceQuestion").value;
+      const forceQuestionId = ["SIMON_SAYS", "MEMORY_MATCH", "GONZO_HUNT"].includes(forceType) ? "" : document.getElementById("forceQuestion").value;
       next.override = {
         mode: "force_challenge",
         date: localTodayIso(),
@@ -884,12 +890,13 @@
       const trivia = document.getElementById("chkTrivia").checked;
       const simonSays = document.getElementById("chkSimon").checked;
       const memoryMatch = document.getElementById("chkMatch").checked;
-      if (!riddle && !trivia && !simonSays && !memoryMatch) {
+      const gonzoHunt = document.getElementById("chkHunt").checked;
+      if (!riddle && !trivia && !simonSays && !memoryMatch && !gonzoHunt) {
         showToast("Keep at least one challenge type enabled!", true);
         return;
       }
       const next = structuredClone(config);
-      next.enabledTypes = { riddle, trivia, simonSays, memoryMatch };
+      next.enabledTypes = { riddle, trivia, simonSays, memoryMatch, gonzoHunt };
       next.matchPairs = Number(document.getElementById("matchDifficulty").value);
       const [qTotal, qReq] = document.getElementById("quizRequirement").value.split(":").map(Number);
       next.questionsPerSession = qTotal;

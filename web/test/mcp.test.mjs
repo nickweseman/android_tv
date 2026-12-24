@@ -390,7 +390,8 @@ test("Memory Match settings save and bad board sizes fall back to 6 pairs", asyn
     });
     return JSON.parse((await res.json()).result.content[0].text).config;
   };
-  const saved = await save({ memoryMatch: false, matchPairs: 12 });
+  const saved = await save({ memoryMatch: false, gonzoHunt: false, matchPairs: 12 });
+  assert.equal(saved.enabledTypes.gonzoHunt, false);
   assert.equal(saved.enabledTypes.memoryMatch, false);
   assert.equal(saved.matchPairs, 12);
   assert.equal((await save({ matchPairs: 5 })).matchPairs, 6);

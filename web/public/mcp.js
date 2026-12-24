@@ -47,7 +47,7 @@ const TOOL_DEFINITIONS = [
       properties: {
         mode: { type: "string", enum: ["none", "unlock_today", "lock_today", "force_challenge"] },
         date: { type: "string", description: "Local YYYY-MM-DD date (defaults to America/Chicago today)" },
-        forceType: { type: "string", enum: ["", "RIDDLE", "TRIVIA", "SIMON_SAYS", "MEMORY_MATCH", "GONZO"] },
+        forceType: { type: "string", enum: ["", "RIDDLE", "TRIVIA", "SIMON_SAYS", "MEMORY_MATCH", "GONZO_HUNT", "GONZO"] },
         forceQuestionId: { type: "string", description: "Optional specific question ID when forcing a riddle/trivia" },
       },
       required: ["mode"],
@@ -65,6 +65,7 @@ const TOOL_DEFINITIONS = [
         trivia: { type: "boolean" },
         simonSays: { type: "boolean" },
         memoryMatch: { type: "boolean" },
+        gonzoHunt: { type: "boolean" },
         matchPairs: { type: "integer", enum: [4, 6, 9, 12] },
         questionsPerSession: { type: "integer", minimum: 1, maximum: 10 },
         requiredCorrect: { type: "integer", minimum: 1, maximum: 10 },
@@ -854,6 +855,7 @@ async function executeMcpTool(name, args, auth, deps) {
     if (typeof args?.trivia === "boolean") next.enabledTypes.trivia = args.trivia;
     if (typeof args?.simonSays === "boolean") next.enabledTypes.simonSays = args.simonSays;
     if (typeof args?.memoryMatch === "boolean") next.enabledTypes.memoryMatch = args.memoryMatch;
+    if (typeof args?.gonzoHunt === "boolean") next.enabledTypes.gonzoHunt = args.gonzoHunt;
     if (typeof args?.matchPairs === "number") next.matchPairs = args.matchPairs;
     if (typeof args?.questionsPerSession === "number") next.questionsPerSession = args.questionsPerSession;
     if (typeof args?.requiredCorrect === "number") next.requiredCorrect = args.requiredCorrect;

@@ -50,7 +50,8 @@ class MainActivity : AppCompatActivity() {
         ChallengeType.RIDDLE,
         ChallengeType.TRIVIA,
         ChallengeType.SIMON_SAYS,
-        ChallengeType.MEMORY_MATCH
+        ChallengeType.MEMORY_MATCH,
+        ChallengeType.GONZO_HUNT
     )
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -96,7 +97,7 @@ class MainActivity : AppCompatActivity() {
         mainLayout.addView(title)
 
         val tagline = TextView(this).apply {
-            text = "Daily Riddle, Trivia, Simon Says & Memory Match Screensaver"
+            text = "Daily Riddle, Trivia, Simon Says, Memory Match & Gonzo Hunt Screensaver"
             setTextColor(Color.parseColor("#94A3B8"))
             textSize = 18f
             layoutParams = LinearLayout.LayoutParams(
@@ -257,14 +258,22 @@ class MainActivity : AppCompatActivity() {
         )
 
         actionsCol.addView(
-            createMenuButton("★  Try a Bonus Challenge (All 4 Games)", topMarginDp = 8) {
-                val type = bonusCycle[nextBonusIndex % bonusCycle.size]
-                nextBonusIndex++
-                val intent = Intent(this, QuestPreviewActivity::class.java).apply {
-                    putExtra(QuestPreviewActivity.EXTRA_BONUS_TYPE, type.name)
+            buttonRow(
+                createMenuButton("🔍  Gonzo Hunt", accentStroke = gonzoAccent) {
+                    startActivity(
+                        Intent(this, QuestPreviewActivity::class.java)
+                            .putExtra(QuestPreviewActivity.EXTRA_BONUS_TYPE, ChallengeType.GONZO_HUNT.name)
+                    )
+                },
+                createMenuButton("★  Bonus Game") {
+                    val type = bonusCycle[nextBonusIndex % bonusCycle.size]
+                    nextBonusIndex++
+                    startActivity(
+                        Intent(this, QuestPreviewActivity::class.java)
+                            .putExtra(QuestPreviewActivity.EXTRA_BONUS_TYPE, type.name)
+                    )
                 }
-                startActivity(intent)
-            }
+            )
         )
 
         actionsCol.addView(
@@ -350,6 +359,7 @@ class MainActivity : AppCompatActivity() {
             ChallengeType.TRIVIA -> "Brainy Trivia"
             ChallengeType.SIMON_SAYS -> "D-Pad Simon Says"
             ChallengeType.MEMORY_MATCH -> "Memory Match"
+            ChallengeType.GONZO_HUNT -> "Gonzo Hunt"
             ChallengeType.GONZO -> "Gonzo TV Quest (Special)"
         }
         val seenIds = storage.loadSeenIds()

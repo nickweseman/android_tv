@@ -48,6 +48,8 @@
   .board { display:grid; gap:10px; justify-content:center; margin:auto 0; grid-template-columns:repeat(var(--cols),minmax(0,var(--size))); }
   .board button { padding:4px; aspect-ratio:1; overflow:hidden; display:grid; place-items:center; font-size:34px; color:var(--pink); }
   .board img { width:100%; height:100%; object-fit:cover; border-radius:10px; display:block; }
+  .board .found { background:#065f46; border-color:var(--green); }
+  .board .found img { opacity:.35; }
   .tiers { display:flex; flex-wrap:wrap; justify-content:center; gap:10px; }
   .tier { border:2px solid var(--tier); border-radius:14px; background:#121b35; padding:6px 8px 8px; }
   .tier h3 { margin:0 0 4px; text-align:center; color:var(--tier); font-size:15px; letter-spacing:.06em; text-transform:uppercase; }

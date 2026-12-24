@@ -72,6 +72,9 @@ object GonzoRoster {
 
     val bonusTier = GonzoTier("Bonus", "#F472B6", listOf(GonzoCharacter("Pizza Gonzo", "gonzo_pizza")))
 
+    /** Everyone who can appear in a picture game: the whole cast except Gonzos still waiting for art. */
+    val withArt: List<GonzoCharacter> = (officialTiers + bonusTier).flatMap { it.gonzos }.filter { it.imageKey.isNotEmpty() }
+
     /** Gallery rows: 9, 9 and 12 tiles. 12 is the most that fits a 960dp-wide screen at the gallery's tile size. */
     val galleryRows: List<List<GonzoTier>> = listOf(
         officialTiers.subList(0, 4),

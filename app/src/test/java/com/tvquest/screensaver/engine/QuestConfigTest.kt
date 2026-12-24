@@ -15,7 +15,7 @@ class QuestConfigTest {
         val json = """
             {
               "version": 1,
-              "enabledTypes": { "riddle": true, "trivia": false, "simonSays": true, "memoryMatch": false },
+              "enabledTypes": { "riddle": true, "trivia": false, "simonSays": true, "memoryMatch": false, "gonzoHunt": false },
               "matchPairs": 9,
               "simonRoundLengths": [2, 3, 4],
               "soundEnabled": false,
@@ -73,7 +73,7 @@ class QuestConfigTest {
     fun malformedJsonAndAllDisabledFallbackSafely() {
         assertEquals(QuestConfig.DEFAULT, QuestConfig.fromJson("{not valid json"))
 
-        val allOff = QuestConfig.fromJson("""{"enabledTypes":{"riddle":false,"trivia":false,"simonSays":false,"memoryMatch":false}}""")
+        val allOff = QuestConfig.fromJson("""{"enabledTypes":{"riddle":false,"trivia":false,"simonSays":false,"memoryMatch":false,"gonzoHunt":false}}""")
         assertEquals(listOf(ChallengeType.RIDDLE), allOff.enabledChallengeTypes())
     }
 
@@ -123,6 +123,7 @@ class QuestConfigTest {
             triviaEnabled = false,
             simonEnabled = false,
             matchEnabled = false,
+            huntEnabled = false,
             disabledQuestionIds = setOf("r01", "r02", "r03")
         )
         val start = LocalDate.of(2026, 1, 1)

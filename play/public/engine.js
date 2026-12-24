@@ -19,6 +19,7 @@ export function normalizeSettings(raw = {}) {
     ["TRIVIA", et.trivia],
     ["SIMON_SAYS", et.simonSays],
     ["MEMORY_MATCH", et.memoryMatch],
+    ["GONZO_HUNT", et.gonzoHunt],
   ].filter(([, on]) => on !== false).map(([type]) => type);
   const questionsPerSession = intIn(raw.questionsPerSession, 1, 10, 5);
   return {
@@ -120,6 +121,34 @@ export function buildSession(type, questions, settings, seen, pinnedId = "", rng
     items.splice(slot, 0, { kind: "simon", rounds: simonRounds(settings.simonRoundLengths, rng) });
   }
   return { type, items, required: Math.min(gonzo ? 4 : settings.requiredCorrect, items.length), results: [], answers: [], seen: nextSeen };
+}
+
+/** Gonzo Hunt: every Gonzo picture is on the board. Find the named ones before running out of misses. */
+export class GonzoHunt {
+  static MAX_MISSES = 5;
+  constructor(gonzos, rng = Math.random) {
+    this.board = shuffle(gonzos, rng);
+    this.targets = shuffle(gonzos, rng).slice(0, 10);
+    this.found = 0;
+    this.misses = 0;
+  }
+  get isOver() {
+    return this.found === this.targets.length || this.misses >= GonzoHunt.MAX_MISSES;
+  }
+  get target() {
+    return this.targets[Math.min(this.found, this.targets.length - 1)];
+  }
+  /** Returns "ignored" | "found" | "won" | "miss" | "lost". */
+  pick(i) {
+    const gonzo = this.board[i];
+    if (this.isOver || this.targets.slice(0, this.found).includes(gonzo)) return "ignored";
+    if (gonzo === this.target) {
+      this.found++;
+      return this.isOver ? "won" : "found";
+    }
+    this.misses++;
+    return this.isOver ? "lost" : "miss";
+  }
 }
 
 export function dealCards(pairs, keys, rng = Math.random) {

@@ -14,9 +14,9 @@ test("content matches the TV app and every question has a hint", () => {
   assert.equal(official.flatMap((t) => t.gonzos).length, 29);
 });
 
-test("daily challenge rotates through all 4 games and obeys a forced one", () => {
-  const days = ["2026-12-21", "2026-12-22", "2026-12-23", "2026-12-24"];
-  assert.equal(new Set(days.map((d) => G.dailyChallenge(d, settings()).type)).size, 4);
+test("daily challenge rotates through all 5 games and obeys a forced one", () => {
+  const days = ["2026-12-21", "2026-12-22", "2026-12-23", "2026-12-24", "2026-12-25"];
+  assert.equal(new Set(days.map((d) => G.dailyChallenge(d, settings()).type)).size, 5);
   const forced = settings({ override: { mode: "force_challenge", date: days[0], forceType: "GONZO", forceQuestionId: "g01" } });
   assert.deepEqual(G.dailyChallenge(days[0], forced), { type: "GONZO", questionId: "g01" });
   assert.notEqual(G.dailyChallenge(days[1], forced).type, "GONZO");
@@ -70,6 +70,20 @@ test("Memory Match: misses stay up until hidden, pairs win, too many misses lose
     lose.hideMiss();
   }
   assert.ok(lose.isOver && lose.pairsFound === 0);
+});
+
+test("Gonzo Hunt: shows every Gonzo with art, finding all targets wins, 5 wrong picks lose", () => {
+  const gonzos = parseRoster().flatMap((t) => t.gonzos).filter((g) => g.imageKey);
+  assert.equal(gonzos.length, 29);
+  const win = new G.GonzoHunt(gonzos);
+  assert.deepEqual(new Set(win.board), new Set(gonzos));
+  for (let n = 1; n <= 10; n++) {
+    const i = win.board.indexOf(win.target);
+    assert.deepEqual([win.pick(i), win.pick(i)], [n === 10 ? "won" : "found", "ignored"]);
+  }
+  const lose = new G.GonzoHunt(gonzos);
+  const wrong = lose.board.indexOf(lose.targets[1]);
+  assert.deepEqual(Array.from({ length: 6 }, () => lose.pick(wrong)), ["miss", "miss", "miss", "miss", "lost", "ignored"]);
 });
 
 test("worker serves only game settings, read-only", async () => {

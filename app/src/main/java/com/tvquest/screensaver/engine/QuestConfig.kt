@@ -24,6 +24,7 @@ data class QuestConfig(
     val triviaEnabled: Boolean = true,
     val simonEnabled: Boolean = true,
     val matchEnabled: Boolean = true,
+    val huntEnabled: Boolean = true,
     val matchPairs: Int = MemoryMatchEngine.DEFAULT_PAIRS,
     val simonRoundLengths: List<Int> = DailyChallengeSelector.SIMON_ROUND_LENGTHS,
     val questionsPerSession: Int = 5,
@@ -40,6 +41,7 @@ data class QuestConfig(
         if (triviaEnabled) list.add(ChallengeType.TRIVIA)
         if (simonEnabled) list.add(ChallengeType.SIMON_SAYS)
         if (matchEnabled) list.add(ChallengeType.MEMORY_MATCH)
+        if (huntEnabled) list.add(ChallengeType.GONZO_HUNT)
         return if (list.isEmpty()) listOf(ChallengeType.RIDDLE) else list
     }
 
@@ -59,7 +61,8 @@ data class QuestConfig(
                 val trivia = et?.optBoolean("trivia", true) ?: true
                 val simon = et?.optBoolean("simonSays", true) ?: true
                 val match = et?.optBoolean("memoryMatch", true) ?: true
-                if (!riddle && !trivia && !simon && !match) {
+                val hunt = et?.optBoolean("gonzoHunt", true) ?: true
+                if (!riddle && !trivia && !simon && !match && !hunt) {
                     riddle = true
                 }
 
@@ -85,6 +88,7 @@ data class QuestConfig(
                     triviaEnabled = trivia,
                     simonEnabled = simon,
                     matchEnabled = match,
+                    huntEnabled = hunt,
                     matchPairs = MemoryMatchEngine.normalizePairs(
                         root.optInt("matchPairs", MemoryMatchEngine.DEFAULT_PAIRS)
                     ),
@@ -164,6 +168,7 @@ data class QuestConfig(
                 "TRIVIA" -> ChallengeType.TRIVIA
                 "SIMON_SAYS" -> ChallengeType.SIMON_SAYS
                 "MEMORY_MATCH" -> ChallengeType.MEMORY_MATCH
+                "GONZO_HUNT" -> ChallengeType.GONZO_HUNT
                 "GONZO" -> ChallengeType.GONZO
                 else -> null
             }

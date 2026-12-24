@@ -6,6 +6,7 @@ const GAMES = {
   TRIVIA: { name: "Brainy Trivia", icon: "🧠", color: "var(--purple)" },
   SIMON_SAYS: { name: "Simon Says", icon: "🎮", color: "var(--green)" },
   MEMORY_MATCH: { name: "Memory Match", icon: "🃏", color: "var(--green)" },
+  GONZO_HUNT: { name: "Gonzo Hunt", icon: "🔍", color: "var(--pink)" },
   GONZO: { name: "Gonzo Quest", icon: "🌟", color: "var(--pink)" },
 };
 const ARROWS = { ArrowUp: "UP", ArrowRight: "RIGHT", ArrowDown: "DOWN", ArrowLeft: "LEFT" };
@@ -109,7 +110,7 @@ function home() {
     offlineSettings ? el("p", { className: "banner", textContent: "Couldn't load the parent settings, so this is using the normal ones." }) : null,
     el("div", { className: "menu" },
       first,
-      ...["RIDDLE", "TRIVIA", "SIMON_SAYS", "MEMORY_MATCH", "GONZO"].map(game),
+      ...["RIDDLE", "TRIVIA", "SIMON_SAYS", "MEMORY_MATCH", "GONZO_HUNT", "GONZO"].map(game),
       el("button", { textContent: "🖼  All the Gonzos", onclick: gallery }),
       el("button", {
         textContent: progress.sound ? "🔊  Sound: On" : "🔇  Sound: Off",
@@ -145,6 +146,7 @@ function start(next) {
   play = next;
   if (play.type === "SIMON_SAYS") return simon(G.simonRounds(settings.simonRoundLengths), null);
   if (play.type === "MEMORY_MATCH") return memoryMatch();
+  if (play.type === "GONZO_HUNT") return gonzoHunt();
   const session = G.buildSession(play.type, content.questions, settings, progress.seen, play.pinnedId);
   save({ seen: session.seen });
   nextItem(session);
@@ -424,6 +426,40 @@ function memoryMatch() {
   say("Find the matching Gonzos!");
   draw();
   cards[0].card.focus();
+}
+
+// --- Gonzo Hunt --------------------------------------------------------------
+function gonzoHunt() {
+  const game = new G.GonzoHunt(content.tiers.flatMap((t) => t.gonzos).filter((g) => g.imageKey));
+  const title = el("h1", { className: "center" });
+  const status = el("p", { className: "center progress" });
+  const say = (text) => {
+    title.textContent = game.isOver ? text : `Find ${game.target.name}!`;
+    status.textContent = `${game.isOver ? "" : `${text} · `}Found ${game.found}/${game.targets.length} · Misses left: ${G.GonzoHunt.MAX_MISSES - game.misses}`;
+  };
+  const cards = game.board.map((g, i) => el("button", { ariaLabel: `Picture ${i + 1}`, onclick: () => pick(i) },
+    el("img", { src: imageUrl(g.imageKey), alt: "" })));
+  function pick(i) {
+    const result = game.pick(i);
+    if (result === "found" || result === "won") {
+      cards[i].classList.add("found");
+      cards[i].ariaLabel = `${game.board[i].name}, found`;
+      sounds.good();
+      say(result === "won" ? "You found them all!" : `Yes, that's ${game.board[i].name}!`);
+      if (result === "won") later(1100, () => won(`You found ${game.found} Gonzos with ${game.misses} ${game.misses === 1 ? "miss" : "misses"}!`));
+    } else if (result !== "ignored") {
+      sounds.wrong();
+      say(result === "lost" ? "Out of misses! Here comes a fresh hunt" : `Oops, that's ${game.board[i].name}.`);
+      if (result === "lost") later(2000, gonzoHunt);
+    }
+  }
+  const board = el("div", { className: "board" }, ...cards);
+  board.style.setProperty("--cols", 8);
+  board.style.setProperty("--cols-small", 5);
+  board.style.setProperty("--size", "104px");
+  show(GAMES.GONZO_HUNT.color, header("Gonzo Hunt"), title, status, board);
+  say("Pick the right picture");
+  cards[0].focus();
 }
 
 // --- Keyboard: arrows move to the nearest button, like the TV remote ---------

@@ -75,6 +75,7 @@ object DailyChallengeSelector {
                 rounds = generateSimonRounds(seed, config.simonRoundLengths)
             )
             ChallengeType.MEMORY_MATCH -> DailyChallenge.MatchChallenge(seed = seed, pairs = config.matchPairs)
+            ChallengeType.GONZO_HUNT -> DailyChallenge.HuntChallenge(seed = seed)
         }
     }
 
@@ -106,7 +107,7 @@ object DailyChallengeSelector {
             ChallengeType.RIDDLE -> activeRiddles(config)
             ChallengeType.TRIVIA -> activeTrivia(config)
             ChallengeType.GONZO -> activeGonzos(config)
-            ChallengeType.SIMON_SAYS, ChallengeType.MEMORY_MATCH -> emptyList()
+            ChallengeType.SIMON_SAYS, ChallengeType.MEMORY_MATCH, ChallengeType.GONZO_HUNT -> emptyList()
         }
     }
 
@@ -161,6 +162,7 @@ object DailyChallengeSelector {
                 seed = epochDayForSeed * 31_337L + 104_729L,
                 pairs = config.matchPairs
             )
+            ChallengeType.GONZO_HUNT -> DailyChallenge.HuntChallenge(seed = epochDayForSeed * 31_337L + 15_485_863L)
         }
     }
 }

@@ -9,6 +9,7 @@ const DEFAULT_CONFIG = {
     trivia: true,
     simonSays: true,
     memoryMatch: true,
+    gonzoHunt: true,
   },
   matchPairs: 6,
   simonRoundLengths: [3, 4, 5],
@@ -46,6 +47,7 @@ function mergeConfig(raw) {
     trivia: et.trivia !== false,
     simonSays: et.simonSays !== false,
     memoryMatch: et.memoryMatch !== false,
+    gonzoHunt: et.gonzoHunt !== false,
   };
   if (!Object.values(enabledTypes).some(Boolean)) {
     enabledTypes.riddle = true;

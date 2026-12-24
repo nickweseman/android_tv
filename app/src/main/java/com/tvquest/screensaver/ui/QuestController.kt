@@ -23,6 +23,8 @@ import com.tvquest.screensaver.engine.ChallengeType
 import com.tvquest.screensaver.engine.DailyChallenge
 import com.tvquest.screensaver.engine.DailyChallengeSelector
 import com.tvquest.screensaver.engine.DpadDirection
+import com.tvquest.screensaver.engine.GonzoHuntEngine
+import com.tvquest.screensaver.engine.HuntResult
 import com.tvquest.screensaver.engine.MatchFlipResult
 import com.tvquest.screensaver.engine.MemoryMatchEngine
 import com.tvquest.screensaver.engine.MultipleChoiceQuestion
@@ -53,6 +55,7 @@ class QuestController(
         LOOK_BACK,
         SIMON,
         MATCH,
+        HUNT,
         CELEBRATION,
         CHILL
     }
@@ -229,6 +232,7 @@ class QuestController(
             )
             is DailyChallenge.SimonChallenge -> showSimonSays(challenge, today)
             is DailyChallenge.MatchChallenge -> showMemoryMatch(challenge, today)
+            is DailyChallenge.HuntChallenge -> showGonzoHunt(challenge.seed, today)
             is DailyChallenge.GonzoChallenge -> startQuizSession(
                 type = ChallengeType.GONZO,
                 pinnedFirst = if (activeConfig.activeOverrideFor(today)?.forceQuestionId?.isNotEmpty() == true) {
@@ -417,7 +421,7 @@ class QuestController(
             ChallengeType.RIDDLE -> Color.parseColor("#38BDF8")
             ChallengeType.TRIVIA -> Color.parseColor("#A78BFA")
             ChallengeType.GONZO -> Color.parseColor("#F472B6")
-            ChallengeType.SIMON_SAYS, ChallengeType.MEMORY_MATCH -> Color.parseColor("#34D399")
+            ChallengeType.SIMON_SAYS, ChallengeType.MEMORY_MATCH, ChallengeType.GONZO_HUNT -> Color.parseColor("#34D399")
         }
         val badgeTitle = when (question.type) {
             ChallengeType.RIDDLE -> "RIDDLE VAULT · ${question.category.uppercase(Locale.US)}"
@@ -425,6 +429,7 @@ class QuestController(
             ChallengeType.GONZO -> "EPIC GONZO QUEST · ${question.category.uppercase(Locale.US)}"
             ChallengeType.SIMON_SAYS -> "D-PAD SIMON SAYS"
             ChallengeType.MEMORY_MATCH -> "MEMORY MATCH"
+            ChallengeType.GONZO_HUNT -> "GONZO HUNT"
         }
 
         val page = LinearLayout(context).apply {
@@ -1534,6 +1539,132 @@ class QuestController(
             for ((key, indices) in engine.cards.indices.groupBy { engine.cards[it] }) {
                 val bitmap = GonzoArt.decodeTile(context.resources, key)
                 handler.post { indices.forEach { faces[it].setImageBitmap(bitmap) } }
+            }
+        }
+    }
+
+    // -------------------------------------------------------------------------
+    // Gonzo Hunt (every Gonzo is on screen: find the named ones)
+    // -------------------------------------------------------------------------
+    private fun showGonzoHunt(seed: Long, today: LocalDate) {
+        screenMode = ScreenMode.HUNT
+        activeQuizSession = null
+        contentContainer.removeAllViews()
+        val game = GonzoHuntEngine.deal(seed)
+
+        val page = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            setPadding(dp(48), dp(22), dp(48), dp(18))
+            clipChildren = false
+            clipToPadding = false
+            layoutParams = FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT
+            )
+        }
+        page.addView(buildHeader("GONZO HUNT", Color.parseColor("#F472B6"), today))
+
+        val title = TextView(context).apply {
+            setTextColor(Color.parseColor("#F8FAFC"))
+            textSize = 26f
+            setTypeface(null, Typeface.BOLD)
+            gravity = Gravity.CENTER
+            setPadding(0, dp(4), 0, 0)
+        }
+        val status = TextView(context).apply {
+            setTextColor(Color.parseColor("#F472B6"))
+            textSize = 14f
+            setTypeface(null, Typeface.BOLD)
+            gravity = Gravity.CENTER
+        }
+        page.addView(title)
+        page.addView(status)
+        fun say(message: String) {
+            title.text = if (game.isOver) message else "Find ${game.target.name}!"
+            status.text = (if (game.isOver) "" else "$message   ·   ") +
+                "Found ${game.found}/${game.targets.size}   ·   " +
+                "Misses left: ${GonzoHuntEngine.MAX_MISSES - game.misses}"
+        }
+        say("Move with the arrows and press OK on the right picture")
+
+        // 8 x 4 tiles of 90dp fit under the header on a 960x540dp screen
+        val grid = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            clipChildren = false
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f)
+        }
+        val faces = game.board.map { ImageView(context).apply { scaleType = ImageView.ScaleType.CENTER_CROP } }
+        val tiles = faces.mapIndexed { index, face ->
+            FrameLayout(context).apply {
+                setPadding(dp(4), dp(4), dp(4), dp(4))
+                isFocusable = true
+                isClickable = true
+                background = UiHelpers.focusableButtonBackground(context, focusedStroke = Color.WHITE, radiusDp = 14)
+                UiHelpers.attachTvFocusScale(this, 1.08f)
+                addView(face)
+                setOnClickListener {
+                    val name = game.board[index].name
+                    when (game.pick(index)) {
+                        HuntResult.IGNORED -> Unit
+                        HuntResult.FOUND, HuntResult.WON -> {
+                            face.alpha = 0.35f
+                            background = UiHelpers.focusableButtonBackground(
+                                context,
+                                normalFill = Color.parseColor("#065F46"),
+                                normalStroke = Color.parseColor("#34D399"),
+                                focusedFill = Color.parseColor("#065F46"),
+                                focusedStroke = Color.WHITE,
+                                radiusDp = 14
+                            )
+                            if (game.isOver) {
+                                say("You found them all!")
+                                sounds.playVictory()
+                                starfield.burstConfetti()
+                                handler.postDelayed({
+                                    onChallengeWon(
+                                        today = today,
+                                        funFact = "You found ${game.found} Gonzos with ${game.misses} ${if (game.misses == 1) "miss" else "misses"}!"
+                                    )
+                                }, 1100L)
+                            } else {
+                                say("Yes, that's $name!")
+                                sounds.playRoundCleared()
+                            }
+                        }
+                        HuntResult.MISS -> {
+                            say("Oops, that's $name.")
+                            sounds.playWrong()
+                            UiHelpers.shakeView(this)
+                        }
+                        HuntResult.LOST -> {
+                            say("Out of misses! Here comes a fresh hunt...")
+                            sounds.playWrong()
+                            handler.postDelayed({ showGonzoHunt(System.nanoTime(), today) }, 2000L)
+                        }
+                    }
+                }
+            }
+        }
+        for (rowTiles in tiles.chunked(8)) {
+            grid.addView(LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER
+                clipChildren = false
+                rowTiles.forEach { tile ->
+                    addView(tile, LinearLayout.LayoutParams(dp(84), dp(84)).apply { setMargins(dp(3), dp(3), dp(3), dp(3)) })
+                }
+            })
+        }
+        page.addView(grid)
+        contentContainer.addView(page)
+        tiles.first().let { it.post { it.requestFocus() } }
+
+        thread(name = "gonzo-hunt-art") {
+            game.board.forEachIndexed { index, gonzo ->
+                val bitmap = GonzoArt.decodeTile(context.resources, gonzo.imageKey)
+                handler.post { faces[index].setImageBitmap(bitmap) }
             }
         }
     }

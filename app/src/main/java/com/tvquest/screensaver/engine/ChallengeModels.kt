@@ -5,6 +5,7 @@ enum class ChallengeType {
     TRIVIA,
     SIMON_SAYS,
     MEMORY_MATCH,
+    GONZO_HUNT,
     GONZO
 }
 
@@ -47,6 +48,10 @@ sealed class DailyChallenge {
 
     data class MatchChallenge(val seed: Long, val pairs: Int) : DailyChallenge() {
         override val type: ChallengeType = ChallengeType.MEMORY_MATCH
+    }
+
+    data class HuntChallenge(val seed: Long) : DailyChallenge() {
+        override val type: ChallengeType = ChallengeType.GONZO_HUNT
     }
 
     data class GonzoChallenge(val question: MultipleChoiceQuestion) : DailyChallenge() {

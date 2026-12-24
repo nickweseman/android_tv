@@ -101,6 +101,7 @@ Today's quest must be unsolved. "Re-lock TV for Today" in the TV Quest menu rese
 - [ ] On the second question or later, press **Go back**. You should see the earlier question and your answer, be unable to change it, and return to where you were.
 - [ ] Play Simon Says. It should run 3 rounds.
 - [ ] Play Memory Match.
+- [ ] Play **Gonzo Hunt** from the TV Quest menu. All 29 pictures should fit on the screen, and the arrows should reach every one.
 - [ ] Listen to the Simon Says tones. All four directions should sound right every time.
 
 The Home button still leaves the quest. That is by design.
