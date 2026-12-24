@@ -2,21 +2,91 @@ import * as G from "./engine.js";
 
 const app = document.getElementById("app");
 const GAMES = {
-  RIDDLE: { name: "Riddle Vault", icon: "🧩", color: "var(--cyan)" },
-  TRIVIA: { name: "Brainy Trivia", icon: "🧠", color: "var(--purple)" },
-  SIMON_SAYS: { name: "Simon Says", icon: "🎮", color: "var(--green)" },
-  MEMORY_MATCH: { name: "Gonzo Match", icon: "🃏", color: "var(--pink)" },
-  GONZO_HUNT: { name: "Gonzo Hunt", icon: "🔍", color: "var(--pink)" },
-  GONZO_BATTLE: { name: "Gonzo Battle", icon: "⚔️", color: "var(--gold)" },
-  GONZO_IMPOSTOR: { name: "Gonzo Impostor", icon: "🕵️", color: "var(--pink)" },
-  GONZO_LINEUP: { name: "Gonzo Lineup", icon: "📶", color: "var(--cyan)" },
-  GONZO_FLASH: { name: "Gonzo Flash", icon: "⚡", color: "var(--gold)" },
-  GONZO_SCRAMBLE: { name: "Gonzo Scramble", icon: "🔤", color: "var(--purple)" },
-  GONZO: { name: "Gonzo Quest", icon: "🌟", color: "var(--pink)" },
+  RIDDLE: { name: "Riddle Vault", icon: "🧩", color: "var(--cyan)", desc: "Clever riddles with free hints" },
+  TRIVIA: { name: "Brainy Trivia", icon: "🧠", color: "var(--purple)", desc: "Fun facts, science & wonder" },
+  SIMON_SAYS: { name: "Simon Says", icon: "🎮", color: "var(--green)", desc: "Watch & repeat the arrow pattern" },
+  MEMORY_MATCH: { name: "Gonzo Match", icon: "🃏", color: "var(--pink)", desc: "Flip cards to match Gonzo pairs" },
+  GONZO_HUNT: { name: "Gonzo Hunt", icon: "🔍", color: "var(--pink)", desc: "Spot 10 named Gonzos on the board" },
+  GONZO_BATTLE: { name: "Gonzo Battle", icon: "⚔️", color: "var(--gold)", desc: "2 face off — pick who is rarer" },
+  GONZO_IMPOSTOR: { name: "Gonzo Impostor", icon: "🕵️", color: "var(--pink)", desc: "3 share a tier — find the odd one" },
+  GONZO_LINEUP: { name: "Gonzo Lineup", icon: "📶", color: "var(--cyan)", desc: "Sort 4 Gonzos from rarest to common" },
+  GONZO_FLASH: { name: "Gonzo Flash", icon: "⚡", color: "var(--gold)", desc: "Memorize the squad, catch who left" },
+  GONZO_SCRAMBLE: { name: "Gonzo Scramble", icon: "🔤", color: "var(--purple)", desc: "Unscramble letters to spell the name" },
+  GONZO: { name: "Gonzo Quest", icon: "🌟", color: "var(--pink)", desc: "6-question special Gonzo quiz" },
 };
 const CLASSIC_GAMES = ["RIDDLE", "TRIVIA", "SIMON_SAYS"];
 const GONZO_MINI_GAMES = ["MEMORY_MATCH", "GONZO_HUNT", "GONZO_BATTLE", "GONZO_IMPOSTOR", "GONZO_LINEUP", "GONZO_FLASH", "GONZO_SCRAMBLE"];
 const ARROWS = { ArrowUp: "UP", ArrowRight: "RIGHT", ArrowDown: "DOWN", ArrowLeft: "LEFT" };
+
+// --- Subtle Starfield & Victory Confetti -------------------------------------
+const sky = document.getElementById("sky");
+const skyCtx = sky?.getContext?.("2d");
+const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+const stars = Array.from({ length: 72 }, () => ({
+  x: Math.random(),
+  y: Math.random(),
+  r: 0.7 + Math.random() * 1.5,
+  phase: Math.random() * Math.PI * 2,
+  speed: 0.008 + Math.random() * 0.018,
+}));
+let confetti = [];
+function resizeSky() {
+  if (!sky) return;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  sky.width = Math.floor(window.innerWidth * dpr);
+  sky.height = Math.floor(window.innerHeight * dpr);
+  skyCtx?.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+function burstConfetti() {
+  if (reducedMotion || !skyCtx) return;
+  const colors = ["#38bdf8", "#34d399", "#fbbf24", "#f472b6", "#a78bfa", "#fde68a"];
+  confetti = Array.from({ length: 90 }, () => ({
+    x: window.innerWidth * (0.2 + Math.random() * 0.6),
+    y: window.innerHeight * 0.25,
+    vx: (Math.random() - 0.5) * 11,
+    vy: -4 - Math.random() * 9,
+    size: 5 + Math.random() * 6,
+    rot: Math.random() * Math.PI * 2,
+    vr: (Math.random() - 0.5) * 0.25,
+    color: colors[Math.floor(Math.random() * colors.length)],
+    life: 1,
+  }));
+}
+function drawSky() {
+  if (!skyCtx) return;
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  skyCtx.clearRect(0, 0, w, h);
+  for (const s of stars) {
+    if (!reducedMotion) s.phase += s.speed;
+    const alpha = 0.22 + 0.48 * (0.5 + 0.5 * Math.sin(s.phase));
+    skyCtx.fillStyle = `rgba(226, 232, 240, ${alpha.toFixed(2)})`;
+    skyCtx.beginPath();
+    skyCtx.arc(s.x * w, s.y * h, s.r, 0, Math.PI * 2);
+    skyCtx.fill();
+  }
+  if (confetti.length) {
+    for (const c of confetti) {
+      c.x += c.vx;
+      c.y += c.vy;
+      c.vy += 0.24;
+      c.rot += c.vr;
+      c.life -= 0.0085;
+      skyCtx.save();
+      skyCtx.translate(c.x, c.y);
+      skyCtx.rotate(c.rot);
+      skyCtx.globalAlpha = Math.max(0, c.life);
+      skyCtx.fillStyle = c.color;
+      skyCtx.fillRect(-c.size / 2, -c.size / 3, c.size, c.size * 0.65);
+      skyCtx.restore();
+    }
+    confetti = confetti.filter((c) => c.life > 0 && c.y < h + 40);
+  }
+  if (!reducedMotion) requestAnimationFrame(drawSky);
+}
+resizeSky();
+window.addEventListener("resize", resizeSky);
+drawSky();
 
 let content;
 let settings;
@@ -63,10 +133,10 @@ const imageUrl = (key) => content.images[key] || (key?.startsWith("gen_") ? `/ap
 
 function header(title) {
   const streak = G.streakOn(progress, G.localIsoDate());
-  return el("div", { className: "bar" },
+  return el("div", { className: "bar game-bar" },
     el("span", { className: "pill", textContent: title }),
     el("span", { className: "pill streak", textContent: streak ? `🔥 ${streak}-day streak` : "✨ Start your streak" }),
-    el("button", { textContent: "✕ Quit", onclick: home })
+    el("button", { className: "quit-btn", textContent: "✕ Home", onclick: home })
   );
 }
 
@@ -102,15 +172,33 @@ function home() {
   play = null;
   const today = G.localIsoDate();
   const daily = G.dailyChallenge(today, settings);
+  const dailyMeta = GAMES[daily.type];
   const solved = progress.lastSolved === today;
   const streak = G.streakOn(progress, today);
-  const game = (type) =>
-    el("button", { textContent: `${GAMES[type].icon}  ${GAMES[type].name}`, onclick: () => start({ type }) });
+
+  const tile = (icon, name, desc, color, onclick) => {
+    const btn = el("button", { className: "game-tile", onclick },
+      el("span", { className: "tile-icon", textContent: icon }),
+      el("span", { className: "tile-text" },
+        el("span", { className: "tile-name", textContent: name }),
+        el("span", { className: "tile-desc", textContent: desc })));
+    btn.style.setProperty("--tile-accent", color);
+    return btn;
+  };
+  const game = (type) => tile(GAMES[type].icon, GAMES[type].name, GAMES[type].desc, GAMES[type].color, () => start({ type }));
+
   const first = el("button", {
-    className: "big",
-    textContent: solved ? "✓ Today's quest is done! Play it again" : `▶ Play Today's Quest: ${GAMES[daily.type].name}`,
+    className: `hero-btn${solved ? " done" : ""}`,
     onclick: () => start({ type: daily.type, pinnedId: daily.questionId, daily: true }),
-  });
+  },
+    el("div", { className: "hero-left" },
+      el("span", { className: "hero-icon", textContent: solved ? "🏆" : dailyMeta.icon }),
+      el("div", {},
+        el("div", { className: "hero-eyebrow", textContent: solved ? "✓ Today's Quest Complete" : "★ Today's Daily Quest" }),
+        el("div", { className: "hero-title", textContent: dailyMeta.name }),
+        el("div", { className: "hero-sub", textContent: solved ? "Awesome job! Play it again anytime for fun." : dailyMeta.desc }))),
+    el("span", { className: "hero-cta", textContent: solved ? "Play Again ▶" : "Play Now ▶" }));
+
   const soundBtn = el("button", {
     className: "sound-btn",
     textContent: progress.sound ? "🔊  Sound: On" : "🔇  Sound: Off",
@@ -119,10 +207,18 @@ function home() {
       e.target.textContent = progress.sound ? "🔊  Sound: On" : "🔇  Sound: Off";
     },
   });
+
+  const avatarKeys = ["gonzo_super", "gonzo_crimson", "gonzo_origami", "gonzo_pizza", "gonzo_basic"]
+    .filter((k) => imageUrl(k));
+  const avatarStrip = avatarKeys.length
+    ? el("div", { className: "avatar-strip", ariaHidden: "true" },
+        ...avatarKeys.map((k) => el("img", { src: imageUrl(k), alt: "" })))
+    : null;
+
   const enabledGonzoGames = GONZO_MINI_GAMES.filter((t) => settings.types.includes(t));
   show("var(--green)",
     el("div", { className: "bar" },
-      el("h1", { textContent: "★ TV QUEST" }),
+      el("h1", { className: "brand-title", textContent: "★ TV QUEST" }),
       el("div", { className: "bar" },
         el("span", { className: "pill streak", textContent: `🔥 ${streak}-day streak · ${progress.total} solved` }),
         soundBtn)),
@@ -130,17 +226,20 @@ function home() {
     first,
     el("section", { className: "section" },
       el("div", { className: "section-head" },
-        el("h2", { textContent: "★ Classic Quests" }),
-        el("span", { textContent: "Riddles, trivia & arrow memory" })),
+        el("div", {},
+          el("h2", { textContent: "★ Classic Quests" }),
+          el("span", { className: "sub", textContent: "Riddles, trivia & arrow memory" }))),
       el("div", { className: "menu" }, ...CLASSIC_GAMES.map(game))),
     el("section", { className: "section gonzo-section" },
       el("div", { className: "section-head" },
-        el("h2", { textContent: "🌟 Gonzo World" }),
-        el("span", { textContent: "Games & collection starring the 29 Gonzos" })),
+        el("div", {},
+          el("h2", { textContent: "🌟 Gonzo World" }),
+          el("span", { className: "sub", textContent: "Mini-games, trivia & collection starring the 29 Gonzos" })),
+        avatarStrip),
       el("div", { className: "menu" },
         ...enabledGonzoGames.map(game),
         game("GONZO"),
-        el("button", { textContent: "🖼  All the Gonzos", onclick: gallery })))
+        tile("🖼", "All the Gonzos", "Browse every Gonzo by rarity tier", "var(--pink)", gallery)))
   );
   first.focus();
 }
@@ -230,7 +329,10 @@ function lookBack(session, index, end, goingBack, restore) {
   } else {
     const q = item.question;
     const banner = el("p", { className: "banner" });
-    const buttons = q.choices.map((choice, i) => el("button", { textContent: `${"ABCD"[i]}.  ${choice}`, disabled: true }));
+    const buttons = q.choices.map((choice, i) =>
+      el("button", { disabled: true },
+        el("span", { className: "choice-key", textContent: "ABCD"[i] }),
+        el("span", { textContent: choice })));
     markAnswers(q, session.answers[index], buttons, banner);
     show(GAMES[q.type].color, header(`${GAMES[q.type].name} · ${q.category}`), promptCard(q, title), banner,
       el("div", { className: "answers" }, ...buttons), row);
@@ -251,13 +353,15 @@ function progressLine(session) {
 function won(message) {
   if (play.daily) save(G.recordSolve(progress, G.localIsoDate()));
   sounds.win();
-  const done = el("button", { textContent: "Done", onclick: home });
+  burstConfetti();
+  const done = el("button", { className: "hint primary-next", textContent: "★ Back to Home", onclick: home });
+  const again = el("button", { className: "hint", textContent: "↻ Play Again", onclick: () => start({ type: play.type }) });
   show("var(--green)", header("You did it!"),
-    el("div", { className: "card center" },
-      el("h1", { textContent: play.daily ? "★ TODAY'S QUEST COMPLETE! ★" : "★ GREAT JOB! ★" }),
+    el("div", { className: "card center win-card" },
+      el("div", { className: "win-trophy", textContent: "🏆" }),
+      el("h1", { textContent: play.daily ? "TODAY'S QUEST COMPLETE!" : "GREAT JOB!" }),
       el("p", { textContent: message })),
-    el("div", { className: "menu" }, done,
-      el("button", { textContent: "Play again", onclick: () => start({ type: play.type }) })));
+    el("div", { className: "row" }, done, again));
   done.focus();
 }
 
@@ -282,7 +386,6 @@ function question(q, session) {
   const banner = el("p", { className: "banner" });
   let answered = false;
   const buttons = q.choices.map((choice, i) => el("button", {
-    textContent: `${"ABCD"[i]}.  ${choice}`,
     onclick: () => {
       if (answered) return;
       answered = true;
@@ -299,6 +402,7 @@ function question(q, session) {
       // The short pause stops a double press from skipping the explanation.
       later(600, () => {
         hint.textContent = session.results.length < session.items.length ? "▶ OK, next question" : "▶ OK, see how you did";
+        hint.classList.add("primary-next");
         hint.onclick = () => nextItem(session);
         hint.disabled = false;
         if (back) back.disabled = false;
@@ -306,7 +410,9 @@ function question(q, session) {
         hint.focus();
       });
     },
-  }));
+  },
+    el("span", { className: "choice-key", textContent: "ABCD"[i] }),
+    el("span", { textContent: choice })));
   const hint = el("button", {
     className: "hint",
     textContent: "💡 Hint (free)",
