@@ -14,9 +14,12 @@ test("content matches the TV app and every question has a hint", () => {
   assert.equal(official.flatMap((t) => t.gonzos).length, 29);
 });
 
-test("daily challenge rotates through all 5 games and obeys a forced one", () => {
-  const days = ["2026-12-21", "2026-12-22", "2026-12-23", "2026-12-24", "2026-12-25"];
-  assert.equal(new Set(days.map((d) => G.dailyChallenge(d, settings()).type)).size, 5);
+test("daily challenge rotates through all 10 games and obeys a forced one", () => {
+  const days = [
+    "2026-12-21", "2026-12-22", "2026-12-23", "2026-12-24", "2026-12-25",
+    "2026-12-26", "2026-12-27", "2026-12-28", "2026-12-29", "2026-12-30",
+  ];
+  assert.equal(new Set(days.map((d) => G.dailyChallenge(d, settings()).type)).size, 10);
   const forced = settings({ override: { mode: "force_challenge", date: days[0], forceType: "GONZO", forceQuestionId: "g01" } });
   assert.deepEqual(G.dailyChallenge(days[0], forced), { type: "GONZO", questionId: "g01" });
   assert.notEqual(G.dailyChallenge(days[1], forced).type, "GONZO");
@@ -98,13 +101,13 @@ test("worker serves only game settings, read-only", async () => {
   assert.equal((await call("/")).headers.get("Cache-Control"), "no-cache");
 });
 
-test("5 new Gonzo games default OFF in browser settings and play cleanly when enabled", () => {
+test("all 5 Gonzo mini-games default ON in browser settings, can be disabled, and play cleanly", () => {
   const defaultTypes = settings().types;
   for (const t of ["GONZO_BATTLE", "GONZO_IMPOSTOR", "GONZO_LINEUP", "GONZO_FLASH", "GONZO_SCRAMBLE"]) {
-    assert.ok(!defaultTypes.includes(t), `${t} must default OFF`);
+    assert.ok(defaultTypes.includes(t), `${t} must default ON`);
   }
-  const withTwo = settings({ enabledTypes: { gonzoBattle: true, gonzoFlash: true } }).types;
-  assert.ok(withTwo.includes("GONZO_BATTLE") && withTwo.includes("GONZO_FLASH") && !withTwo.includes("GONZO_LINEUP"));
+  const withTwoOff = settings({ enabledTypes: { gonzoBattle: false, gonzoFlash: false } }).types;
+  assert.ok(!withTwoOff.includes("GONZO_BATTLE") && !withTwoOff.includes("GONZO_FLASH") && withTwoOff.includes("GONZO_LINEUP"));
 
   const tiers = parseRoster();
   const ranked = G.officialRankedGonzos(tiers);

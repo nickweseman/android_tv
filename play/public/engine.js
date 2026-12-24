@@ -14,21 +14,18 @@ export function normalizeSimonLengths(raw) {
 
 export function normalizeSettings(raw = {}) {
   const et = raw.enabledTypes || {};
-  const coreTypes = [
+  const types = [
     ["RIDDLE", et.riddle],
     ["TRIVIA", et.trivia],
     ["SIMON_SAYS", et.simonSays],
     ["MEMORY_MATCH", et.memoryMatch],
     ["GONZO_HUNT", et.gonzoHunt],
-  ].filter(([, on]) => on !== false).map(([type]) => type);
-  const queueTypes = [
     ["GONZO_BATTLE", et.gonzoBattle],
     ["GONZO_IMPOSTOR", et.gonzoImpostor],
     ["GONZO_LINEUP", et.gonzoLineup],
     ["GONZO_FLASH", et.gonzoFlash],
     ["GONZO_SCRAMBLE", et.gonzoScramble],
-  ].filter(([, on]) => on === true).map(([type]) => type);
-  const types = [...coreTypes, ...queueTypes];
+  ].filter(([, on]) => on !== false).map(([type]) => type);
   const questionsPerSession = intIn(raw.questionsPerSession, 1, 10, 5);
   return {
     types: types.length ? types : ["RIDDLE"],

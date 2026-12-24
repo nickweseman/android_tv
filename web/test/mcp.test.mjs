@@ -397,28 +397,28 @@ test("Memory Match settings save and bad board sizes fall back to 6 pairs", asyn
   assert.equal((await save({ matchPairs: 5 })).matchPairs, 6);
 });
 
-test("5 new Gonzo games default OFF and can be toggled individually or forced via override", async () => {
+test("all 5 Gonzo mini-games default ON and can be toggled individually or forced via override", async () => {
   const env = makeEnv();
   const initialRes = await worker.fetch(new Request(`${ORIGIN}/api/config`), env);
   const initial = await initialRes.json();
-  assert.equal(initial.enabledTypes.gonzoBattle, false);
-  assert.equal(initial.enabledTypes.gonzoImpostor, false);
-  assert.equal(initial.enabledTypes.gonzoLineup, false);
-  assert.equal(initial.enabledTypes.gonzoFlash, false);
-  assert.equal(initial.enabledTypes.gonzoScramble, false);
+  assert.equal(initial.enabledTypes.gonzoBattle, true);
+  assert.equal(initial.enabledTypes.gonzoImpostor, true);
+  assert.equal(initial.enabledTypes.gonzoLineup, true);
+  assert.equal(initial.enabledTypes.gonzoFlash, true);
+  assert.equal(initial.enabledTypes.gonzoScramble, true);
 
   const toggleRes = await callMcp(env, STATIC_BEARER, {
     jsonrpc: "2.0",
     id: 1,
     method: "tools/call",
-    params: { name: "update_settings", arguments: { gonzoBattle: true, gonzoScramble: true } },
+    params: { name: "update_settings", arguments: { gonzoBattle: false, gonzoScramble: false } },
   });
   const updated = JSON.parse((await toggleRes.json()).result.content[0].text).config;
-  assert.equal(updated.enabledTypes.gonzoBattle, true);
-  assert.equal(updated.enabledTypes.gonzoImpostor, false);
-  assert.equal(updated.enabledTypes.gonzoLineup, false);
-  assert.equal(updated.enabledTypes.gonzoFlash, false);
-  assert.equal(updated.enabledTypes.gonzoScramble, true);
+  assert.equal(updated.enabledTypes.gonzoBattle, false);
+  assert.equal(updated.enabledTypes.gonzoImpostor, true);
+  assert.equal(updated.enabledTypes.gonzoLineup, true);
+  assert.equal(updated.enabledTypes.gonzoFlash, true);
+  assert.equal(updated.enabledTypes.gonzoScramble, false);
 
   const forceRes = await callMcp(env, STATIC_BEARER, {
     jsonrpc: "2.0",

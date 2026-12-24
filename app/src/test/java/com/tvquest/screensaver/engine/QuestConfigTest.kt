@@ -15,7 +15,10 @@ class QuestConfigTest {
         val json = """
             {
               "version": 1,
-              "enabledTypes": { "riddle": true, "trivia": false, "simonSays": true, "memoryMatch": false, "gonzoHunt": false },
+              "enabledTypes": {
+                "riddle": true, "trivia": false, "simonSays": true, "memoryMatch": false, "gonzoHunt": false,
+                "gonzoBattle": false, "gonzoImpostor": false, "gonzoLineup": false, "gonzoFlash": false, "gonzoScramble": false
+              },
               "matchPairs": 9,
               "simonRoundLengths": [2, 3, 4],
               "soundEnabled": false,
@@ -73,7 +76,9 @@ class QuestConfigTest {
     fun malformedJsonAndAllDisabledFallbackSafely() {
         assertEquals(QuestConfig.DEFAULT, QuestConfig.fromJson("{not valid json"))
 
-        val allOff = QuestConfig.fromJson("""{"enabledTypes":{"riddle":false,"trivia":false,"simonSays":false,"memoryMatch":false,"gonzoHunt":false}}""")
+        val allOff = QuestConfig.fromJson(
+            """{"enabledTypes":{"riddle":false,"trivia":false,"simonSays":false,"memoryMatch":false,"gonzoHunt":false,"gonzoBattle":false,"gonzoImpostor":false,"gonzoLineup":false,"gonzoFlash":false,"gonzoScramble":false}}"""
+        )
         assertEquals(listOf(ChallengeType.RIDDLE), allOff.enabledChallengeTypes())
     }
 
@@ -109,6 +114,12 @@ class QuestConfigTest {
             triviaEnabled = false,
             simonEnabled = true,
             matchEnabled = false,
+            huntEnabled = false,
+            gonzoBattleEnabled = false,
+            gonzoImpostorEnabled = false,
+            gonzoLineupEnabled = false,
+            gonzoFlashEnabled = false,
+            gonzoScrambleEnabled = false,
             simonRoundLengths = listOf(2, 3, 4)
         )
         val simon = DailyChallengeSelector.selectForDate(today, simonEasyCfg)
@@ -124,6 +135,11 @@ class QuestConfigTest {
             simonEnabled = false,
             matchEnabled = false,
             huntEnabled = false,
+            gonzoBattleEnabled = false,
+            gonzoImpostorEnabled = false,
+            gonzoLineupEnabled = false,
+            gonzoFlashEnabled = false,
+            gonzoScrambleEnabled = false,
             disabledQuestionIds = setOf("r01", "r02", "r03")
         )
         val start = LocalDate.of(2026, 1, 1)
@@ -136,29 +152,35 @@ class QuestConfigTest {
     }
 
     @Test
-    fun fiveNewGonzoGamesDefaultOffAndEnableIndividually() {
+    fun allGonzoGamesDefaultOnAndDisableIndividually() {
         val defaults = QuestConfig.fromJson("{}")
-        assertFalse(defaults.gonzoBattleEnabled)
-        assertFalse(defaults.gonzoImpostorEnabled)
-        assertFalse(defaults.gonzoLineupEnabled)
-        assertFalse(defaults.gonzoFlashEnabled)
-        assertFalse(defaults.gonzoScrambleEnabled)
-        assertEquals(listOf(ChallengeType.MEMORY_MATCH, ChallengeType.GONZO_HUNT), defaults.enabledGonzoMiniGames())
-        assertEquals(5, defaults.enabledChallengeTypes().size)
+        assertTrue(defaults.gonzoBattleEnabled)
+        assertTrue(defaults.gonzoImpostorEnabled)
+        assertTrue(defaults.gonzoLineupEnabled)
+        assertTrue(defaults.gonzoFlashEnabled)
+        assertTrue(defaults.gonzoScrambleEnabled)
+        assertEquals(7, defaults.enabledGonzoMiniGames().size)
+        assertEquals(10, defaults.enabledChallengeTypes().size)
 
-        val oneOn = QuestConfig.fromJson(
-            """{"enabledTypes":{"gonzoBattle":true,"gonzoFlash":true},"override":{"mode":"force_challenge","date":"2026-12-24","forceType":"GONZO_SCRAMBLE"}}"""
+        val twoOff = QuestConfig.fromJson(
+            """{"enabledTypes":{"gonzoBattle":false,"gonzoFlash":false},"override":{"mode":"force_challenge","date":"2026-12-24","forceType":"GONZO_SCRAMBLE"}}"""
         )
-        assertTrue(oneOn.gonzoBattleEnabled)
-        assertFalse(oneOn.gonzoImpostorEnabled)
-        assertFalse(oneOn.gonzoLineupEnabled)
-        assertTrue(oneOn.gonzoFlashEnabled)
-        assertFalse(oneOn.gonzoScrambleEnabled)
+        assertFalse(twoOff.gonzoBattleEnabled)
+        assertTrue(twoOff.gonzoImpostorEnabled)
+        assertTrue(twoOff.gonzoLineupEnabled)
+        assertFalse(twoOff.gonzoFlashEnabled)
+        assertTrue(twoOff.gonzoScrambleEnabled)
         assertEquals(
-            listOf(ChallengeType.MEMORY_MATCH, ChallengeType.GONZO_HUNT, ChallengeType.GONZO_BATTLE, ChallengeType.GONZO_FLASH),
-            oneOn.enabledGonzoMiniGames()
+            listOf(
+                ChallengeType.MEMORY_MATCH,
+                ChallengeType.GONZO_HUNT,
+                ChallengeType.GONZO_IMPOSTOR,
+                ChallengeType.GONZO_LINEUP,
+                ChallengeType.GONZO_SCRAMBLE
+            ),
+            twoOff.enabledGonzoMiniGames()
         )
-        val forced = DailyChallengeSelector.selectForDate(LocalDate.of(2026, 12, 24), oneOn)
+        val forced = DailyChallengeSelector.selectForDate(LocalDate.of(2026, 12, 24), twoOff)
         assertTrue(forced is DailyChallenge.ScrambleChallenge)
     }
 }

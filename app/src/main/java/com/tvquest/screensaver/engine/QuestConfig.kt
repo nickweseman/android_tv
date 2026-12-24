@@ -25,11 +25,11 @@ data class QuestConfig(
     val simonEnabled: Boolean = true,
     val matchEnabled: Boolean = true,
     val huntEnabled: Boolean = true,
-    val gonzoBattleEnabled: Boolean = false,
-    val gonzoImpostorEnabled: Boolean = false,
-    val gonzoLineupEnabled: Boolean = false,
-    val gonzoFlashEnabled: Boolean = false,
-    val gonzoScrambleEnabled: Boolean = false,
+    val gonzoBattleEnabled: Boolean = true,
+    val gonzoImpostorEnabled: Boolean = true,
+    val gonzoLineupEnabled: Boolean = true,
+    val gonzoFlashEnabled: Boolean = true,
+    val gonzoScrambleEnabled: Boolean = true,
     val matchPairs: Int = MemoryMatchEngine.DEFAULT_PAIRS,
     val simonRoundLengths: List<Int> = DailyChallengeSelector.SIMON_ROUND_LENGTHS,
     val questionsPerSession: Int = 5,
@@ -55,7 +55,7 @@ data class QuestConfig(
         return if (list.isEmpty()) listOf(ChallengeType.RIDDLE) else list
     }
 
-    /** Gonzo mini-games turned on by the parent (default: Gonzo Match & Gonzo Hunt; the 5 queue games start OFF). */
+    /** Gonzo mini-games turned on by the parent (all 7 enabled by default). */
     fun enabledGonzoMiniGames(): List<ChallengeType> {
         val list = mutableListOf<ChallengeType>()
         if (matchEnabled) list.add(ChallengeType.MEMORY_MATCH)
@@ -85,11 +85,11 @@ data class QuestConfig(
                 val simon = et?.optBoolean("simonSays", true) ?: true
                 val match = et?.optBoolean("memoryMatch", true) ?: true
                 val hunt = et?.optBoolean("gonzoHunt", true) ?: true
-                val gonzoBattle = et?.optBoolean("gonzoBattle", false) ?: false
-                val gonzoImpostor = et?.optBoolean("gonzoImpostor", false) ?: false
-                val gonzoLineup = et?.optBoolean("gonzoLineup", false) ?: false
-                val gonzoFlash = et?.optBoolean("gonzoFlash", false) ?: false
-                val gonzoScramble = et?.optBoolean("gonzoScramble", false) ?: false
+                val gonzoBattle = et?.optBoolean("gonzoBattle", true) ?: true
+                val gonzoImpostor = et?.optBoolean("gonzoImpostor", true) ?: true
+                val gonzoLineup = et?.optBoolean("gonzoLineup", true) ?: true
+                val gonzoFlash = et?.optBoolean("gonzoFlash", true) ?: true
+                val gonzoScramble = et?.optBoolean("gonzoScramble", true) ?: true
                 if (!riddle && !trivia && !simon && !match && !hunt &&
                     !gonzoBattle && !gonzoImpostor && !gonzoLineup && !gonzoFlash && !gonzoScramble
                 ) {
