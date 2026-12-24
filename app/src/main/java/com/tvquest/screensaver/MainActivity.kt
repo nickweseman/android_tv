@@ -91,7 +91,7 @@ class MainActivity : AppCompatActivity() {
         mainLayout.addView(title)
 
         val tagline = TextView(this).apply {
-            text = "Daily Riddle, Trivia, Simon Says, Memory Match & Gonzo Hunt Screensaver"
+            text = "Daily Classic Quests (Riddles, Trivia, Simon Says) & Gonzo World"
             setTextColor(Color.parseColor("#94A3B8"))
             textSize = 18f
             layoutParams = LinearLayout.LayoutParams(
@@ -230,28 +230,33 @@ class MainActivity : AppCompatActivity() {
         }
         actionsCol.addView(playTodayButton)
 
+        // Dedicated Gonzo World section so all Gonzo games & gallery are clearly grouped
         val gonzoAccent = Color.parseColor("#F472B6")
-        actionsCol.addView(
-            buttonRow(
-                createMenuButton("🌟  Gonzo Quest", accentStroke = gonzoAccent) {
-                    startActivity(
-                        Intent(this, QuestPreviewActivity::class.java)
-                            .putExtra(QuestPreviewActivity.EXTRA_BONUS_TYPE, ChallengeType.GONZO.name)
-                    )
-                },
-                createMenuButton("🖼  All Gonzos", accentStroke = gonzoAccent) {
-                    startActivity(Intent(this, GonzoGalleryActivity::class.java))
-                }
+        val gonzoSection = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(12), dp(8), dp(12), dp(10))
+            background = UiHelpers.roundedBox(
+                this@MainActivity,
+                fillColor = Color.parseColor("#1A1330"),
+                strokeColor = gonzoAccent,
+                strokeWidthDp = 2,
+                radiusDp = 18
             )
-        )
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(8) }
+        }
+        gonzoSection.addView(TextView(this).apply {
+            text = "🌟  GONZO WORLD"
+            setTextColor(gonzoAccent)
+            textSize = 13f
+            setTypeface(null, Typeface.BOLD)
+            letterSpacing = 0.10f
+            setPadding(dp(4), 0, 0, dp(2))
+        })
 
-        actionsCol.addView(
-            createMenuButton("⚙  Open Shield Screensaver Settings", topMarginDp = 8) {
-                openDreamSettings()
-            }
-        )
-
-        gonzoMiniButton = createMenuButton("🔍  Gonzo Hunt", accentStroke = gonzoAccent) {
+        gonzoMiniButton = createMenuButton("🕹  Gonzo Games", accentStroke = gonzoAccent) {
             val enabledMini = remoteStore.loadCached().enabledGonzoMiniGames()
             when {
                 enabledMini.size == 1 -> startActivity(
@@ -261,9 +266,27 @@ class MainActivity : AppCompatActivity() {
                 enabledMini.size > 1 -> startActivity(Intent(this, GonzoGamesActivity::class.java))
             }
         }
-        actionsCol.addView(
+        gonzoSection.addView(
             buttonRow(
                 gonzoMiniButton,
+                createMenuButton("🌟  Gonzo Quest", accentStroke = gonzoAccent) {
+                    startActivity(
+                        Intent(this, QuestPreviewActivity::class.java)
+                            .putExtra(QuestPreviewActivity.EXTRA_BONUS_TYPE, ChallengeType.GONZO.name)
+                    )
+                },
+                topMarginDp = 6
+            )
+        )
+        gonzoSection.addView(
+            createMenuButton("🖼  All the Gonzos Gallery", topMarginDp = 6, accentStroke = gonzoAccent) {
+                startActivity(Intent(this, GonzoGalleryActivity::class.java))
+            }
+        )
+        actionsCol.addView(gonzoSection)
+
+        actionsCol.addView(
+            buttonRow(
                 createMenuButton("★  Bonus Game") {
                     val enabled = remoteStore.loadCached().enabledChallengeTypes()
                     val type = enabled[nextBonusIndex % enabled.size]
@@ -272,17 +295,14 @@ class MainActivity : AppCompatActivity() {
                         Intent(this, QuestPreviewActivity::class.java)
                             .putExtra(QuestPreviewActivity.EXTRA_BONUS_TYPE, type.name)
                     )
+                },
+                createMenuButton("🔒  Re-lock Today") {
+                    val today = LocalDate.now()
+                    tracker.relockToday(today)
+                    refreshStatus()
+                    Toast.makeText(this, "Re-locked for today (prior streak kept!)", Toast.LENGTH_SHORT).show()
                 }
             )
-        )
-
-        actionsCol.addView(
-            createMenuButton("🔒  Re-lock TV for Today (Reset Today)", topMarginDp = 8) {
-                val today = LocalDate.now()
-                tracker.relockToday(today)
-                refreshStatus()
-                Toast.makeText(this, "Re-locked for today (prior streak kept!)", Toast.LENGTH_SHORT).show()
-            }
         )
 
         soundButton = createMenuButton("🔊  Sound: ON") {
@@ -300,8 +320,13 @@ class MainActivity : AppCompatActivity() {
         }
         actionsCol.addView(buttonRow(soundButton, syncButton))
 
-        wakeButton = createMenuButton("", topMarginDp = 8) { openOverlaySettings() }
-        actionsCol.addView(wakeButton)
+        wakeButton = createMenuButton("") { openOverlaySettings() }
+        actionsCol.addView(
+            buttonRow(
+                createMenuButton("⚙  Screensaver") { openDreamSettings() },
+                wakeButton
+            )
+        )
 
         columns.addView(actionsCol)
         mainLayout.addView(columns)
@@ -358,7 +383,7 @@ class MainActivity : AppCompatActivity() {
             ChallengeType.RIDDLE -> "Riddle Vault"
             ChallengeType.TRIVIA -> "Brainy Trivia"
             ChallengeType.SIMON_SAYS -> "D-Pad Simon Says"
-            ChallengeType.MEMORY_MATCH -> "Memory Match"
+            ChallengeType.MEMORY_MATCH -> "Gonzo Match"
             ChallengeType.GONZO_HUNT -> "Gonzo Hunt"
             ChallengeType.GONZO_BATTLE -> "Gonzo Battle"
             ChallengeType.GONZO_IMPOSTOR -> "Gonzo Impostor"
@@ -374,6 +399,7 @@ class MainActivity : AppCompatActivity() {
             gonzoMiniButton.visibility = android.view.View.VISIBLE
             gonzoMiniButton.text = if (enabledMini.size == 1) {
                 when (enabledMini[0]) {
+                    ChallengeType.MEMORY_MATCH -> "🃏  Gonzo Match"
                     ChallengeType.GONZO_HUNT -> "🔍  Gonzo Hunt"
                     ChallengeType.GONZO_BATTLE -> "⚔️  Gonzo Battle"
                     ChallengeType.GONZO_IMPOSTOR -> "🕵️  Gonzo Impostor"
@@ -420,9 +446,9 @@ class MainActivity : AppCompatActivity() {
         }
 
         wakeButton.text = if (Settings.canDrawOverlays(this)) {
-            "⏰  Quest on TV Wake-up: ON"
+            "⏰  Wake-up: ON"
         } else {
-            "⏰  Turn On Quest at TV Wake-up"
+            "⏰  Wake-up: OFF"
         }
 
         soundButton.text = if (storage.isSoundEnabled) {
@@ -447,13 +473,13 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun buttonRow(left: Button, right: Button): LinearLayout {
+    private fun buttonRow(left: Button, right: Button, topMarginDp: Int = 8): LinearLayout {
         return LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { topMargin = dp(8) }
+            ).apply { topMargin = dp(topMarginDp) }
             addView(left, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
             addView(right, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
                 marginStart = dp(8)

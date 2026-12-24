@@ -5,7 +5,7 @@ const GAMES = {
   RIDDLE: { name: "Riddle Vault", icon: "🧩", color: "var(--cyan)" },
   TRIVIA: { name: "Brainy Trivia", icon: "🧠", color: "var(--purple)" },
   SIMON_SAYS: { name: "Simon Says", icon: "🎮", color: "var(--green)" },
-  MEMORY_MATCH: { name: "Memory Match", icon: "🃏", color: "var(--green)" },
+  MEMORY_MATCH: { name: "Gonzo Match", icon: "🃏", color: "var(--pink)" },
   GONZO_HUNT: { name: "Gonzo Hunt", icon: "🔍", color: "var(--pink)" },
   GONZO_BATTLE: { name: "Gonzo Battle", icon: "⚔️", color: "var(--gold)" },
   GONZO_IMPOSTOR: { name: "Gonzo Impostor", icon: "🕵️", color: "var(--pink)" },
@@ -14,7 +14,8 @@ const GAMES = {
   GONZO_SCRAMBLE: { name: "Gonzo Scramble", icon: "🔤", color: "var(--purple)" },
   GONZO: { name: "Gonzo Quest", icon: "🌟", color: "var(--pink)" },
 };
-const QUEUE_GAMES = ["GONZO_BATTLE", "GONZO_IMPOSTOR", "GONZO_LINEUP", "GONZO_FLASH", "GONZO_SCRAMBLE"];
+const CLASSIC_GAMES = ["RIDDLE", "TRIVIA", "SIMON_SAYS"];
+const GONZO_MINI_GAMES = ["MEMORY_MATCH", "GONZO_HUNT", "GONZO_BATTLE", "GONZO_IMPOSTOR", "GONZO_LINEUP", "GONZO_FLASH", "GONZO_SCRAMBLE"];
 const ARROWS = { ArrowUp: "UP", ArrowRight: "RIGHT", ArrowDown: "DOWN", ArrowLeft: "LEFT" };
 
 let content;
@@ -110,21 +111,36 @@ function home() {
     textContent: solved ? "✓ Today's quest is done! Play it again" : `▶ Play Today's Quest: ${GAMES[daily.type].name}`,
     onclick: () => start({ type: daily.type, pinnedId: daily.questionId, daily: true }),
   });
+  const soundBtn = el("button", {
+    className: "sound-btn",
+    textContent: progress.sound ? "🔊  Sound: On" : "🔇  Sound: Off",
+    onclick: (e) => {
+      save({ sound: !progress.sound });
+      e.target.textContent = progress.sound ? "🔊  Sound: On" : "🔇  Sound: Off";
+    },
+  });
+  const enabledGonzoGames = GONZO_MINI_GAMES.filter((t) => settings.types.includes(t));
   show("var(--green)",
-    el("div", { className: "bar" }, el("h1", { textContent: "★ TV QUEST" }),
-      el("span", { className: "pill streak", textContent: `🔥 ${streak}-day streak · ${progress.total} solved` })),
+    el("div", { className: "bar" },
+      el("h1", { textContent: "★ TV QUEST" }),
+      el("div", { className: "bar" },
+        el("span", { className: "pill streak", textContent: `🔥 ${streak}-day streak · ${progress.total} solved` }),
+        soundBtn)),
     offlineSettings ? el("p", { className: "banner", textContent: "Couldn't load the parent settings, so this is using the normal ones." }) : null,
-    el("div", { className: "menu" },
-      first,
-      ...["RIDDLE", "TRIVIA", "SIMON_SAYS", "MEMORY_MATCH", "GONZO_HUNT", ...QUEUE_GAMES.filter((t) => settings.types.includes(t)), "GONZO"].map(game),
-      el("button", { textContent: "🖼  All the Gonzos", onclick: gallery }),
-      el("button", {
-        textContent: progress.sound ? "🔊  Sound: On" : "🔇  Sound: Off",
-        onclick: (e) => {
-          save({ sound: !progress.sound });
-          e.target.textContent = progress.sound ? "🔊  Sound: On" : "🔇  Sound: Off";
-        },
-      }))
+    first,
+    el("section", { className: "section" },
+      el("div", { className: "section-head" },
+        el("h2", { textContent: "★ Classic Quests" }),
+        el("span", { textContent: "Riddles, trivia & arrow memory" })),
+      el("div", { className: "menu" }, ...CLASSIC_GAMES.map(game))),
+    el("section", { className: "section gonzo-section" },
+      el("div", { className: "section-head" },
+        el("h2", { textContent: "🌟 Gonzo World" }),
+        el("span", { textContent: "Games & collection starring the 29 Gonzos" })),
+      el("div", { className: "menu" },
+        ...enabledGonzoGames.map(game),
+        game("GONZO"),
+        el("button", { textContent: "🖼  All the Gonzos", onclick: gallery })))
   );
   first.focus();
 }
@@ -433,7 +449,7 @@ function memoryMatch() {
   board.style.setProperty("--cols", cols);
   board.style.setProperty("--cols-small", game.totalPairs === 9 ? 3 : 4);
   board.style.setProperty("--size", game.totalPairs === 4 ? "200px" : "150px");
-  show(GAMES.MEMORY_MATCH.color, header("Memory Match"), status, board);
+  show(GAMES.MEMORY_MATCH.color, header("🃏 Gonzo Match"), status, board);
   say("Find the matching Gonzos!");
   draw();
   cards[0].card.focus();

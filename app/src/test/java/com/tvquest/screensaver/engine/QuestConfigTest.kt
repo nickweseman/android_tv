@@ -143,7 +143,7 @@ class QuestConfigTest {
         assertFalse(defaults.gonzoLineupEnabled)
         assertFalse(defaults.gonzoFlashEnabled)
         assertFalse(defaults.gonzoScrambleEnabled)
-        assertEquals(listOf(ChallengeType.GONZO_HUNT), defaults.enabledGonzoMiniGames())
+        assertEquals(listOf(ChallengeType.MEMORY_MATCH, ChallengeType.GONZO_HUNT), defaults.enabledGonzoMiniGames())
         assertEquals(5, defaults.enabledChallengeTypes().size)
 
         val oneOn = QuestConfig.fromJson(
@@ -155,7 +155,7 @@ class QuestConfigTest {
         assertTrue(oneOn.gonzoFlashEnabled)
         assertFalse(oneOn.gonzoScrambleEnabled)
         assertEquals(
-            listOf(ChallengeType.GONZO_HUNT, ChallengeType.GONZO_BATTLE, ChallengeType.GONZO_FLASH),
+            listOf(ChallengeType.MEMORY_MATCH, ChallengeType.GONZO_HUNT, ChallengeType.GONZO_BATTLE, ChallengeType.GONZO_FLASH),
             oneOn.enabledGonzoMiniGames()
         )
         val forced = DailyChallengeSelector.selectForDate(LocalDate.of(2026, 12, 24), oneOn)

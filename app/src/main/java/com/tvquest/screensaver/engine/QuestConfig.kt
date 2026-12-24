@@ -55,9 +55,10 @@ data class QuestConfig(
         return if (list.isEmpty()) listOf(ChallengeType.RIDDLE) else list
     }
 
-    /** Gonzo mini-games turned on by the parent (default: only Gonzo Hunt; the 5 queue games start OFF). */
+    /** Gonzo mini-games turned on by the parent (default: Gonzo Match & Gonzo Hunt; the 5 queue games start OFF). */
     fun enabledGonzoMiniGames(): List<ChallengeType> {
         val list = mutableListOf<ChallengeType>()
+        if (matchEnabled) list.add(ChallengeType.MEMORY_MATCH)
         if (huntEnabled) list.add(ChallengeType.GONZO_HUNT)
         if (gonzoBattleEnabled) list.add(ChallengeType.GONZO_BATTLE)
         if (gonzoImpostorEnabled) list.add(ChallengeType.GONZO_IMPOSTOR)

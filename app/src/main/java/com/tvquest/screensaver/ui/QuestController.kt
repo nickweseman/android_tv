@@ -434,7 +434,7 @@ class QuestController(
             ChallengeType.TRIVIA -> "BRAINY TRIVIA · ${question.category.uppercase(Locale.US)}"
             ChallengeType.GONZO -> "EPIC GONZO QUEST · ${question.category.uppercase(Locale.US)}"
             ChallengeType.SIMON_SAYS -> "D-PAD SIMON SAYS"
-            ChallengeType.MEMORY_MATCH -> "MEMORY MATCH"
+            ChallengeType.MEMORY_MATCH -> "GONZO MATCH"
             ChallengeType.GONZO_HUNT -> "GONZO HUNT"
             ChallengeType.GONZO_BATTLE -> "GONZO BATTLE"
             ChallengeType.GONZO_IMPOSTOR -> "GONZO IMPOSTOR"
@@ -1409,7 +1409,7 @@ class QuestController(
     }
 
     // -------------------------------------------------------------------------
-    // Memory Match (find every Gonzo pair before running out of misses)
+    // Gonzo Match (find every Gonzo pair before running out of misses)
     // -------------------------------------------------------------------------
     private fun showMemoryMatch(challenge: DailyChallenge.MatchChallenge, today: LocalDate) {
         screenMode = ScreenMode.MATCH
@@ -1417,7 +1417,7 @@ class QuestController(
         contentContainer.removeAllViews()
         val engine = MemoryMatchEngine(MemoryMatchEngine.dealCards(challenge.seed, challenge.pairs))
         val columns = MemoryMatchEngine.columnsFor(engine.totalPairs)
-        val accent = Color.parseColor("#34D399")
+        val accent = Color.parseColor("#F472B6")
 
         val page = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
@@ -1430,7 +1430,7 @@ class QuestController(
                 FrameLayout.LayoutParams.MATCH_PARENT
             )
         }
-        page.addView(buildHeader("MEMORY MATCH", accent, today))
+        page.addView(buildHeader("GONZO MATCH", accent, today))
 
         val status = TextView(context).apply {
             setTextColor(Color.parseColor("#F8FAFC"))

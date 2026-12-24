@@ -22,8 +22,16 @@
   .pill { padding:6px 14px; border-radius:999px; font-weight:700; font-size:15px; background:var(--accent); color:#070b16; }
   .pill.streak { background:#2a2212; color:#fde68a; border:2px solid #f59e0b; }
   .card { background:#131d38; border:2px solid #2a3e70; border-radius:20px; padding:20px 24px; }
-  .menu { display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:12px; }
-  .menu .big { grid-column:1/-1; border-color:var(--green); font-size:24px; text-align:center; padding:22px; }
+  .big { width:100%; border-color:var(--green); font-size:24px; text-align:center; padding:20px; }
+  .sound-btn { padding:8px 14px; font-size:15px; border-radius:999px; }
+  .section { background:#101933; border:2px solid #273a69; border-radius:20px; padding:16px 18px; display:flex; flex-direction:column; gap:12px; }
+  .section-head { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:8px; }
+  .section-head h2 { margin:0; font-size:18px; letter-spacing:.04em; text-transform:uppercase; color:var(--cyan); }
+  .section-head span { font-size:14px; color:var(--muted); font-weight:600; }
+  .gonzo-section { background:linear-gradient(180deg,#1d1436 0%,#121833 100%); border-color:var(--pink); }
+  .gonzo-section .section-head h2 { color:var(--pink); }
+  .gonzo-section button { border-color:rgba(244,114,182,.45); }
+  .menu { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:12px; }
   .progress { color:var(--accent); font-weight:700; font-size:16px; }
   .prompt { display:flex; align-items:center; gap:24px; }
   .prompt img { width:min(200px,34vw); aspect-ratio:1; object-fit:cover; border-radius:16px; border:3px solid var(--gold); }

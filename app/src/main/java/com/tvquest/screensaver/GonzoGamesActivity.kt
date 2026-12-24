@@ -61,6 +61,7 @@ class GonzoGamesActivity : AppCompatActivity() {
         })
 
         val meta = mapOf(
+            ChallengeType.MEMORY_MATCH to GameCard(ChallengeType.MEMORY_MATCH, "🃏", "Gonzo Match", "Flip cards to find matching Gonzo pairs", "#F472B6"),
             ChallengeType.GONZO_HUNT to GameCard(ChallengeType.GONZO_HUNT, "🔍", "Gonzo Hunt", "Spot 10 named Gonzos on the board", "#F472B6"),
             ChallengeType.GONZO_BATTLE to GameCard(ChallengeType.GONZO_BATTLE, "⚔️", "Gonzo Battle", "2 Gonzos face off — pick who is rarer", "#FBBF24"),
             ChallengeType.GONZO_IMPOSTOR to GameCard(ChallengeType.GONZO_IMPOSTOR, "🕵️", "Gonzo Impostor", "3 share a tier — find the 1 odd one out", "#F472B6"),
