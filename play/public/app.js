@@ -161,8 +161,52 @@ function nextItem(session) {
   show("var(--gold)", header("So close!"),
     el("div", { className: "card center" }, el("h1", { textContent: `You got ${score} of ${session.items.length}` }),
       el("p", { textContent: `You need ${session.required} to win. Ready for another try?` })),
-    again);
+    el("div", { className: "row" },
+      el("button", { textContent: "◀ Look back at your answers", onclick: () => startLookBack(session, session.items.length, () => again) }),
+      again));
   again.focus();
+}
+
+// --- Looking back at finished challenges (view only) ---------------------------
+// The current screen's own elements are kept and put back, so a hint or explanation is still there.
+function startLookBack(session, end, focusOnReturn) {
+  const nodes = [...app.children];
+  const accent = app.style.getPropertyValue("--accent");
+  lookBack(session, end - 1, end, true, () => {
+    show(accent, ...nodes);
+    focusOnReturn().focus();
+  });
+}
+
+function lookBack(session, index, end, goingBack, restore) {
+  const item = session.items[index];
+  const last = index + 1 >= end;
+  const previous = index > 0
+    ? el("button", { className: "hint", textContent: "◀ Go back", onclick: () => lookBack(session, index - 1, end, true, restore) })
+    : null;
+  const next = el("button", {
+    className: "hint",
+    textContent: last ? "▶ Return to where you were" : "▶ Next",
+    onclick: () => (last ? restore() : lookBack(session, index + 1, end, false, restore)),
+  });
+  const title = el("p", { className: "progress", textContent: `Looking back at ${index + 1} of ${session.items.length}` });
+  const row = el("div", { className: "row" }, previous, next);
+  if (item.kind === "simon") {
+    const arrows = { UP: "▲", RIGHT: "▶", DOWN: "▼", LEFT: "◀" };
+    show(GAMES.SIMON_SAYS.color, header("Simon Says"),
+      el("div", { className: "card center" }, title,
+        el("h2", { textContent: `${session.results[index] ? "✓" : "✗"} You cleared ${session.answers[index]} of ${item.rounds.length} rounds` }),
+        ...item.rounds.map((r, i) => el("p", { textContent: `Round ${i + 1}: ${r.map((d) => arrows[d]).join(" ")}` }))),
+      row);
+  } else {
+    const q = item.question;
+    const banner = el("p", { className: "banner" });
+    const buttons = q.choices.map((choice, i) => el("button", { textContent: `${"ABCD"[i]}.  ${choice}`, disabled: true }));
+    markAnswers(q, session.answers[index], buttons, banner);
+    show(GAMES[q.type].color, header(`${GAMES[q.type].name} · ${q.category}`), promptCard(q, title), banner,
+      el("div", { className: "answers" }, ...buttons), row);
+  }
+  (goingBack && previous ? previous : next).focus();
 }
 
 function progressLine(session) {
@@ -189,7 +233,23 @@ function won(message) {
 }
 
 // --- Riddle / Trivia / Gonzo questions ---------------------------------------
+function promptCard(q, topLine) {
+  const art = imageUrl(q.imageKey);
+  return el("div", { className: "card prompt" },
+    art ? el("img", { src: art, alt: "Mystery Gonzo" }) : null,
+    el("div", {}, topLine, el("h2", { textContent: q.prompt })));
+}
+
+function markAnswers(q, picked, buttons, banner) {
+  const right = picked === q.correctIndex;
+  buttons[q.correctIndex].classList.add("right");
+  if (!right) buttons[picked].classList.add("wrong");
+  banner.classList.toggle("good", right);
+  banner.textContent = right ? `★ Correct! ${q.funFact || ""}` : `Good try! The answer was: ${q.choices[q.correctIndex]}`;
+}
+
 function question(q, session) {
+  const index = session.results.length;
   const banner = el("p", { className: "banner" });
   let answered = false;
   const buttons = q.choices.map((choice, i) => el("button", {
@@ -199,13 +259,12 @@ function question(q, session) {
       answered = true;
       hint.style.visibility = "hidden";
       hint.disabled = true;
+      if (back) back.disabled = true;
       const right = i === q.correctIndex;
       session.results.push(right);
+      session.answers.push(i);
       save({ seen: [...new Set([...progress.seen, q.id])] });
-      buttons[q.correctIndex].classList.add("right");
-      if (!right) buttons[i].classList.add("wrong");
-      banner.classList.toggle("good", right);
-      banner.textContent = right ? `★ Correct! ${q.funFact || ""}` : `Good try! The answer was: ${q.choices[q.correctIndex]}`;
+      markAnswers(q, i, buttons, banner);
       right ? sounds.good() : sounds.wrong();
       // The hint button becomes OK: nothing moves on until it is pressed.
       // The short pause stops a double press from skipping the explanation.
@@ -213,6 +272,7 @@ function question(q, session) {
         hint.textContent = session.results.length < session.items.length ? "▶ OK, next question" : "▶ OK, see how you did";
         hint.onclick = () => nextItem(session);
         hint.disabled = false;
+        if (back) back.disabled = false;
         hint.style.visibility = "";
         hint.focus();
       });
@@ -226,14 +286,15 @@ function question(q, session) {
       buttons[0].focus();
     },
   });
-  const art = imageUrl(q.imageKey);
+  // Looks back at earlier challenges. Nothing can be answered or played again there.
+  const back = index
+    ? el("button", { className: "hint", textContent: "◀ Go back", onclick: () => startLookBack(session, index, () => (answered ? hint : buttons[0])) })
+    : null;
   show(GAMES[q.type].color, header(`${GAMES[q.type].name} · ${q.category}`),
-    el("div", { className: "card prompt" },
-      art ? el("img", { src: art, alt: "Mystery Gonzo" }) : null,
-      el("div", {}, progressLine(session), el("h2", { textContent: q.prompt }))),
+    promptCard(q, progressLine(session)),
     banner,
     el("div", { className: "answers" }, ...buttons),
-    el("div", { className: "center" }, hint));
+    el("div", { className: "row" }, back, hint));
   buttons[0].focus();
 }
 
@@ -301,6 +362,7 @@ function simon(rounds, session) {
       later(1500, () => {
         if (!session) return won(`You nailed all ${rounds.length} rounds of Simon Says!`);
         session.results.push(passed);
+        session.answers.push(cleared);
         nextItem(session);
       });
     }

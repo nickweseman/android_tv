@@ -2,7 +2,7 @@
 
 Interactive Android TV screensaver ("TV Quest") for Nvidia Shield TV (Android 11) where kids (ages 7–10) solve a daily rotating riddle, trivia question, or D-pad Simon Says mini-game to unlock TV time for the day and build a daily streak.
 
-## Status (as of 2026-12-23)
+## Status (as of 2026-12-24)
 
 - **Phase 0 (Repo & Android Toolchain Setup):** Complete (`6f8ff3e`). Portable Temurin JDK 17 (`17.0.21.1`) and Android SDK (`platform-tools` / `adb` 37.0.3, `platforms;android-34`, `build-tools;34.0.0`) installed under `%LOCALAPPDATA%\Android\`; Shield TV ADB Wi-Fi connection verified (`SHIELD Android TV`, Android 11 / API 30).
 - **Phase 1 (Core Game Engine & Content Bank):** Complete (`476902c`). Gradle 8.7 / AGP 8.5.2 / Kotlin 1.9.24 Android project scaffolded (`minSdk = 26`, `compileSdk = 34`, `targetSdk = 34`), pure-Kotlin engine & unit tests.
@@ -43,7 +43,8 @@ Interactive Android TV screensaver ("TV Quest") for Nvidia Shield TV (Android 11
   - **Browser version** (`play/`): all four games plus Gonzo and the gallery. Reads parent settings, never writes them. Streaks live in that browser and are separate from the TV.
 - **Two new Gonzos (2026-12-23):** Prismarine Gonzo (Epic, `gonzo_prismarine`) and Fake Gonzo (Rare, `gonzo_fake`), hand-coded vector art. Roster is now **29 official Gonzos** (8 Epic, 6 Rare) and `GonzoBank.kt` has **47 questions** (g44-g47 are new). Gallery tiles shrank from 78dp to 71dp so the 12-tile bottom row fits; 12 per row is the limit. Browser gallery tiles went from 96px to 88px for the same reason. Committed as `2bc94c2`, pushed and deployed; the built APK is `Build 2bc94c2`. The browser gallery was checked at 1280x720; the TV gallery has not been seen on a real screen.
 - **Adding another Gonzo, everything to touch:** art in `drawable-nodpi/` and `web/public/gonzo/` (same file); `GonzoBank.kt` (image key in roster order, questions, and the g28 total and hint); `GonzoRoster.kt`; `GonzoArt.kt`; `web/public/_worker.js`; `web/public/mcp.js`; `web/public/index.html` (picker option and image URL); the Gonzo total in `play/build.mjs`; counts in `GonzoBankTest.kt` and `play/test/play.test.mjs`. Run `node web/build.mjs` to refresh `catalog.json`. Rare, Common and Origonzo share the full 12-tile gallery row, so one more there needs a new row layout.
-- **Tests:** 35/35 Android JUnit tests + 7/7 web/MCP Node tests + 7/7 browser-version Node tests passing.
+- **Go back button (2026-12-24):** From the second challenge of a quiz session on, "Go back" shows earlier questions with the choices, the player's pick and the explanation. View only: no re-answering, and Simon Says shows its result and patterns instead of replaying. The "So close" screen has it too. Hidden while Simon Says is being played. Going back never changes the score, and returning restores the exact screen left. The remote's Back key also returns from there. TV (`startLookBack` in `QuestController.kt`) and browser (`startLookBack` in `app.js`). The browser one was checked live; the TV one only compiles and has not been seen on a screen.
+- **Tests:** 36/36 Android JUnit tests + 7/7 web/MCP Node tests + 7/7 browser-version Node tests passing.
 
 ## Where work picks up next
 
@@ -51,7 +52,7 @@ Interactive Android TV screensaver ("TV Quest") for Nvidia Shield TV (Android 11
    - **Follow `SHIELD_SETUP.md`.** Do not run a plain `install -r`: the original signing key is gone, so the installed build must be uninstalled first, which erases the streak unless `tv_quest_prefs.xml` is saved and restored. Its commands are untested on the device.
    - Ask the user before uninstalling, and only after the saved file is confirmed to have content.
    - Let the TV sleep, wake it with the remote, and confirm the quest beats the home screen. Repeat after a reboot, and confirm it stays away once today is solved.
-   - Check the menu, gallery (tiles are smaller now; the bottom row holds 12), hint button, 3-round Simon Says and Memory Match from the couch.
+   - Check the menu, gallery (tiles are smaller now; the bottom row holds 12), hint button, Go back button, 3-round Simon Says and Memory Match from the couch.
    - Still unconfirmed from 2026-12-21: Simon chime consistency, and MCP over OAuth in Gemini.
 2. **Check the weekly generator** after its first run with the settings fix (Sunday 2026-12-27): `matchPairs` and `enabledTypes.memoryMatch` should be unchanged in `TV_QUEST_CONFIG`.
 3. **Future Gonzo art:** **God Gonzo** is intentionally text-only for now so the user's son can draw him; once a drawing is ready, add it as `gonzo_god` using the "Adding another Gonzo" list above (he is already in the roster and the total, so those counts stay the same).

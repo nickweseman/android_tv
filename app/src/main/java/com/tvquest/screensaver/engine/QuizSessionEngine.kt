@@ -15,6 +15,16 @@ sealed class SessionItem {
     data class SimonGame(val rounds: List<List<DpadDirection>>) : SessionItem()
 }
 
+/** A finished challenge, kept so the player can look back at it. */
+data class AnsweredItem(
+    val item: SessionItem,
+    val isCorrect: Boolean,
+    /** The choice the player picked, or -1 for a Simon Says game. */
+    val pickedIndex: Int = -1,
+    /** Simon Says rounds cleared, or 0 for a question. */
+    val roundsCleared: Int = 0
+)
+
 data class QuizAnswerOutcome(
     val isCorrect: Boolean,
     val correctIndex: Int,
@@ -48,10 +58,14 @@ class QuizSessionEngine private constructor(
     var correctCount: Int = 0
         private set
 
-    private val results = mutableListOf<Boolean>()
+    private val answered = mutableListOf<AnsweredItem>()
+
+    /** Every finished challenge so far, oldest first. */
+    val answeredItems: List<AnsweredItem>
+        get() = answered.toList()
 
     val answeredResults: List<Boolean>
-        get() = results.toList()
+        get() = answered.map { it.isCorrect }
 
     val totalQuestions: Int
         get() = items.size
@@ -61,7 +75,7 @@ class QuizSessionEngine private constructor(
 
     val state: QuizSessionState
         get() = when {
-            results.size < items.size -> QuizSessionState.IN_PROGRESS
+            answered.size < items.size -> QuizSessionState.IN_PROGRESS
             correctCount >= requiredCorrect -> QuizSessionState.PASSED
             else -> QuizSessionState.FAILED_RETRY
         }
@@ -77,26 +91,27 @@ class QuizSessionEngine private constructor(
         check(state == QuizSessionState.IN_PROGRESS) { "Session already finished ($state)" }
         val q = currentQuestion
         val isCorrect = choiceIndex == q.correctIndex
-        return recordOutcome(isCorrect = isCorrect, correctIndex = q.correctIndex)
+        return recordOutcome(AnsweredItem(currentItem, isCorrect, pickedIndex = choiceIndex), q.correctIndex)
     }
 
-    fun submitSimonResult(passed: Boolean): QuizAnswerOutcome {
+    fun submitSimonResult(roundsCleared: Int): QuizAnswerOutcome {
         check(state == QuizSessionState.IN_PROGRESS) { "Session already finished ($state)" }
         check(currentItem is SessionItem.SimonGame) {
             "Current session item at index $currentIndex is not a SimonGame"
         }
-        return recordOutcome(isCorrect = passed, correctIndex = -1)
+        val passed = roundsCleared >= SIMON_ROUNDS_TO_PASS
+        return recordOutcome(AnsweredItem(currentItem, passed, roundsCleared = roundsCleared), correctIndex = -1)
     }
 
-    private fun recordOutcome(isCorrect: Boolean, correctIndex: Int): QuizAnswerOutcome {
-        if (isCorrect) correctCount++
-        results.add(isCorrect)
+    private fun recordOutcome(entry: AnsweredItem, correctIndex: Int): QuizAnswerOutcome {
+        if (entry.isCorrect) correctCount++
+        answered.add(entry)
         val answeredIdx = currentIndex
         if (currentIndex < items.lastIndex) {
             currentIndex++
         }
         return QuizAnswerOutcome(
-            isCorrect = isCorrect,
+            isCorrect = entry.isCorrect,
             correctIndex = correctIndex,
             questionIndex = answeredIdx,
             correctCount = correctCount,

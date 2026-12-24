@@ -18,6 +18,7 @@ import android.widget.TextView
 import com.tvquest.screensaver.audio.SoundEffects
 import com.tvquest.screensaver.data.RemoteConfigStore
 import com.tvquest.screensaver.data.SharedPrefsUnlockStorage
+import com.tvquest.screensaver.engine.AnsweredItem
 import com.tvquest.screensaver.engine.ChallengeType
 import com.tvquest.screensaver.engine.DailyChallenge
 import com.tvquest.screensaver.engine.DailyChallengeSelector
@@ -49,6 +50,7 @@ class QuestController(
 
     private enum class ScreenMode {
         QUESTION,
+        LOOK_BACK,
         SIMON,
         MATCH,
         CELEBRATION,
@@ -65,6 +67,9 @@ class QuestController(
     private var activeQuizSession: QuizSessionEngine? = null
     private var activeSessionBaseType: ChallengeType = ChallengeType.RIDDLE
     private var destroyed = false
+
+    /** Set while looking back at finished challenges: returns to the screen the player left. */
+    private var leaveLookBack: (() -> Unit)? = null
 
     private lateinit var rootFrame: FrameLayout
     private lateinit var starfield: StarfieldConfettiView
@@ -117,6 +122,10 @@ class QuestController(
             return when (screenMode) {
                 ScreenMode.CHILL, ScreenMode.CELEBRATION -> {
                     onDismiss()
+                    true
+                }
+                ScreenMode.LOOK_BACK -> {
+                    leaveLookBack?.invoke()
                     true
                 }
                 else -> {
@@ -331,7 +340,7 @@ class QuestController(
                     correctCount = outcome.correctCount,
                     totalQuestions = outcome.totalQuestions,
                     requiredCorrect = outcome.requiredCorrect,
-                    hadSimon = session.hasSimonItems,
+                    session = session,
                     today = today
                 )
             }
@@ -398,9 +407,10 @@ class QuestController(
     private fun showMultipleChoice(
         session: QuizSessionEngine,
         question: MultipleChoiceQuestion,
-        today: LocalDate
+        today: LocalDate,
+        lookBack: LookBack? = null
     ) {
-        screenMode = ScreenMode.QUESTION
+        screenMode = if (lookBack == null) ScreenMode.QUESTION else ScreenMode.LOOK_BACK
         contentContainer.removeAllViews()
 
         val accentColor = when (question.type) {
@@ -464,7 +474,7 @@ class QuestController(
         }
 
         val subtitle = TextView(context).apply {
-            text = formatSessionProgressSubtitle(session)
+            text = lookBack?.title(session) ?: formatSessionProgressSubtitle(session)
             setTextColor(accentColor)
             textSize = 14f
             setTypeface(null, Typeface.BOLD)
@@ -575,41 +585,33 @@ class QuestController(
         }
 
         // Free hint: asking for it never costs a point
-        val hintButton = Button(context).apply {
-            id = View.generateViewId()
-            text = "💡  Hint (free)"
-            isAllCaps = false
-            textSize = 14f
-            setTypeface(null, Typeface.BOLD)
-            setTextColor(Color.parseColor("#FDE68A"))
-            setPadding(dp(18), dp(4), dp(18), dp(4))
-            minHeight = dp(34)
-            minimumHeight = dp(34)
-            isFocusable = true
-            isFocusableInTouchMode = false
-            background = UiHelpers.focusableButtonBackground(
-                context,
-                focusedStroke = Color.parseColor("#FBBF24"),
-                radiusDp = 12
-            )
-            setOnClickListener {
-                if (answered) {
-                    val next = goToNext
-                    goToNext = null
-                    next?.invoke()
-                    return@setOnClickListener
-                }
+        val hintButton = smallButton("💡  Hint (free)") {
+            if (answered) {
+                val next = goToNext
+                goToNext = null
+                next?.invoke()
+            } else {
                 feedbackBanner.text = "💡 ${question.hint}"
                 feedbackBanner.visibility = View.VISIBLE
                 buttons[0].requestFocus()
             }
         }
 
+        // Look back at earlier challenges. Nothing can be answered or played again there.
+        val itemIndex = session.answeredItems.size
+        val backButton = if (lookBack == null && itemIndex > 0) {
+            smallButton("◀  Go back") {
+                startLookBack(session, itemIndex, today) { if (answered) hintButton else buttons[0] }
+            }
+        } else {
+            null
+        }
+
         val footerHint = TextView(context).apply {
             text = "Pick an answer with the arrows and press OK. Stuck? Go down for a hint."
             setTextColor(Color.parseColor("#64748B"))
             textSize = 14f
-            setPadding(0, 0, dp(18), 0)
+            setPadding(dp(18), 0, dp(18), 0)
         }
 
         for (rowIdx in 0..1) {
@@ -654,56 +656,19 @@ class QuestController(
                     if (answered || !btn.isEnabled) return@setOnClickListener
                     answered = true
                     hintButton.visibility = View.INVISIBLE
+                    backButton?.visibility = View.INVISIBLE
                     historyTracker.markSeen(question.id)
                     val outcome = session.submitAnswer(choiceIndex)
 
-                    if (outcome.isCorrect) {
-                        btn.background = UiHelpers.roundedBox(
-                            context,
-                            fillColor = Color.parseColor("#065F46"),
-                            strokeColor = Color.parseColor("#34D399"),
-                            strokeWidthDp = 4,
-                            radiusDp = 18
-                        )
-                        btn.text = "✓   ${question.choices[choiceIndex]}"
-                        feedbackBanner.text = "★ Correct! ${question.funFact}"
-                        feedbackBanner.setTextColor(Color.parseColor("#D1FAE5"))
-                        feedbackBanner.background = UiHelpers.roundedBox(
-                            context,
-                            fillColor = Color.parseColor("#0C2A24"),
-                            strokeColor = Color.parseColor("#34D399"),
-                            strokeWidthDp = 2,
-                            radiusDp = 14
-                        )
-                        feedbackBanner.visibility = View.VISIBLE
-                        if (outcome.sessionState == QuizSessionState.PASSED) {
-                            sounds.playVictory()
-                            starfield.burstConfetti()
-                        } else {
-                            sounds.playRoundCleared()
-                        }
-                    } else {
+                    markAnswers(buttons, feedbackBanner, question, choiceIndex)
+                    if (!outcome.isCorrect) {
                         sounds.playWrong()
                         UiHelpers.shakeView(btn)
-                        btn.background = UiHelpers.roundedBox(
-                            context,
-                            fillColor = Color.parseColor("#4C0519"),
-                            strokeColor = Color.parseColor("#FB7185"),
-                            strokeWidthDp = 4,
-                            radiusDp = 18
-                        )
-                        btn.text = "✗   ${question.choices[choiceIndex]}"
-                        val rightBtn = buttons[outcome.correctIndex]
-                        rightBtn.background = UiHelpers.roundedBox(
-                            context,
-                            fillColor = Color.parseColor("#065F46"),
-                            strokeColor = Color.parseColor("#34D399"),
-                            strokeWidthDp = 4,
-                            radiusDp = 18
-                        )
-                        rightBtn.text = "✓   ${question.choices[outcome.correctIndex]}"
-                        feedbackBanner.text = "Good try! The answer was: ${question.choices[outcome.correctIndex]}"
-                        feedbackBanner.visibility = View.VISIBLE
+                    } else if (outcome.sessionState == QuizSessionState.PASSED) {
+                        sounds.playVictory()
+                        starfield.burstConfetti()
+                    } else {
+                        sounds.playRoundCleared()
                     }
 
                     footerHint.text = "Take your time. Press OK when you're ready."
@@ -723,6 +688,7 @@ class QuestController(
                             "▶  OK, see how you did"
                         }
                         hintButton.visibility = View.VISIBLE
+                        backButton?.visibility = View.VISIBLE
                         hintButton.requestFocus()
                     }, 600L)
                 }
@@ -745,8 +711,22 @@ class QuestController(
         buttons[2].nextFocusDownId = hintButton.id
         buttons[3].nextFocusDownId = hintButton.id
         hintButton.nextFocusUpId = ids[2]
+        backButton?.let {
+            it.nextFocusUpId = ids[2]
+            it.nextFocusRightId = hintButton.id
+            hintButton.nextFocusLeftId = it.id
+        }
 
         page.addView(gridContainer)
+
+        if (lookBack != null) {
+            markAnswers(buttons, feedbackBanner, question, lookBack.entry.pickedIndex)
+            buttons.forEach { it.isFocusable = false }
+            page.addView(lookBack.buttonRow)
+            contentContainer.addView(page)
+            lookBack.focusFirst()
+            return
+        }
 
         page.addView(LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -757,6 +737,9 @@ class QuestController(
             ).apply {
                 topMargin = dp(6)
             }
+            backButton?.let {
+                addView(it, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(34)))
+            }
             addView(footerHint)
             addView(hintButton, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(34)))
         })
@@ -765,16 +748,209 @@ class QuestController(
         buttons[0].post { buttons[0].requestFocus() }
     }
 
+    /** Colors the right answer green (and a wrong pick red) and shows the explanation. */
+    private fun markAnswers(
+        buttons: List<Button>,
+        banner: TextView,
+        question: MultipleChoiceQuestion,
+        pickedIndex: Int
+    ) {
+        fun mark(index: Int, symbol: String, fill: String, stroke: String) {
+            buttons[index].background = UiHelpers.roundedBox(
+                context,
+                fillColor = Color.parseColor(fill),
+                strokeColor = Color.parseColor(stroke),
+                strokeWidthDp = 4,
+                radiusDp = 18
+            )
+            buttons[index].text = "$symbol   ${question.choices[index]}"
+        }
+        mark(question.correctIndex, "✓", "#065F46", "#34D399")
+        if (pickedIndex == question.correctIndex) {
+            banner.text = "★ Correct! ${question.funFact}"
+            banner.setTextColor(Color.parseColor("#D1FAE5"))
+            banner.background = UiHelpers.roundedBox(
+                context,
+                fillColor = Color.parseColor("#0C2A24"),
+                strokeColor = Color.parseColor("#34D399"),
+                strokeWidthDp = 2,
+                radiusDp = 14
+            )
+        } else {
+            mark(pickedIndex, "✗", "#4C0519", "#FB7185")
+            banner.text = "Good try! The answer was: ${question.choices[question.correctIndex]}"
+        }
+        banner.visibility = View.VISIBLE
+    }
+
+    private fun smallButton(label: String, onClick: () -> Unit): Button = Button(context).apply {
+        id = View.generateViewId()
+        text = label
+        isAllCaps = false
+        textSize = 14f
+        setTypeface(null, Typeface.BOLD)
+        setTextColor(Color.parseColor("#FDE68A"))
+        setPadding(dp(18), dp(4), dp(18), dp(4))
+        minHeight = dp(34)
+        minimumHeight = dp(34)
+        isFocusable = true
+        isFocusableInTouchMode = false
+        background = UiHelpers.focusableButtonBackground(
+            context,
+            focusedStroke = Color.parseColor("#FBBF24"),
+            radiusDp = 12
+        )
+        setOnClickListener { onClick() }
+    }
+
+    // -------------------------------------------------------------------------
+    // Look back at finished challenges (view only: no new answers, no replaying games)
+    // -------------------------------------------------------------------------
+    private class LookBack(
+        val index: Int,
+        val entry: AnsweredItem,
+        val buttonRow: LinearLayout,
+        private val firstFocus: View
+    ) {
+        fun title(session: QuizSessionEngine) = "Looking back at ${index + 1} of ${session.totalQuestions}"
+
+        fun focusFirst() {
+            firstFocus.post { firstFocus.requestFocus() }
+        }
+    }
+
+    /**
+     * Opens the challenge before [endIndex]. The current page is kept as it is and put back when
+     * the player returns, so a hint or explanation that was showing is still there.
+     */
+    private fun startLookBack(
+        session: QuizSessionEngine,
+        endIndex: Int,
+        today: LocalDate,
+        focusOnReturn: () -> View
+    ) {
+        val page = contentContainer.getChildAt(0) ?: return
+        leaveLookBack = {
+            leaveLookBack = null
+            screenMode = ScreenMode.QUESTION
+            contentContainer.removeAllViews()
+            contentContainer.addView(page)
+            focusOnReturn().let { view -> view.post { view.requestFocus() } }
+        }
+        showLookBack(session, endIndex - 1, endIndex, today, goingBack = true)
+    }
+
+    private fun showLookBack(
+        session: QuizSessionEngine,
+        index: Int,
+        endIndex: Int,
+        today: LocalDate,
+        goingBack: Boolean
+    ) {
+        val entry = session.answeredItems[index]
+        val previous = if (index > 0) {
+            smallButton("◀  Go back") { showLookBack(session, index - 1, endIndex, today, goingBack = true) }
+        } else {
+            null
+        }
+        val isLast = index + 1 >= endIndex
+        val next = smallButton(if (isLast) "▶  Return to where you were" else "▶  Next") {
+            if (isLast) {
+                leaveLookBack?.invoke()
+            } else {
+                showLookBack(session, index + 1, endIndex, today, goingBack = false)
+            }
+        }
+        val row = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                topMargin = dp(6)
+            }
+            previous?.let { addView(it, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(34))) }
+            addView(next, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(34)).apply {
+                marginStart = dp(18)
+            })
+        }
+        val lookBack = LookBack(index, entry, row, firstFocus = if (goingBack && previous != null) previous else next)
+        when (val item = entry.item) {
+            is SessionItem.QuizQuestion -> showMultipleChoice(session, item.question, today, lookBack)
+            is SessionItem.SimonGame -> showSimonLookBack(session, item, today, lookBack)
+        }
+    }
+
+    private fun showSimonLookBack(
+        session: QuizSessionEngine,
+        game: SessionItem.SimonGame,
+        today: LocalDate,
+        lookBack: LookBack
+    ) {
+        screenMode = ScreenMode.LOOK_BACK
+        contentContainer.removeAllViews()
+        val accent = Color.parseColor("#34D399")
+        fun line(value: String, size: Float, color: Int) = TextView(context).apply {
+            text = value
+            textSize = size
+            setTextColor(color)
+            setTypeface(null, Typeface.BOLD)
+            gravity = Gravity.CENTER
+            setPadding(0, dp(8), 0, dp(8))
+        }
+
+        val page = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            setPadding(dp(48), dp(22), dp(48), dp(18))
+            layoutParams = FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT
+            )
+        }
+        page.addView(buildHeader("D-PAD SIMON SAYS", accent, today))
+        page.addView(LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f)
+            addView(line(lookBack.title(session), 14f, accent))
+            val mark = if (lookBack.entry.isCorrect) "✓" else "✗"
+            addView(
+                line(
+                    "$mark  You cleared ${lookBack.entry.roundsCleared} of ${game.rounds.size} rounds",
+                    28f,
+                    Color.parseColor("#F8FAFC")
+                )
+            )
+            game.rounds.forEachIndexed { i, round ->
+                val arrows = round.joinToString("  ") {
+                    when (it) {
+                        DpadDirection.UP -> "▲"
+                        DpadDirection.RIGHT -> "▶"
+                        DpadDirection.DOWN -> "▼"
+                        DpadDirection.LEFT -> "◀"
+                    }
+                }
+                addView(line("Round ${i + 1}:   $arrows", 22f, Color.parseColor("#FDE68A")))
+            }
+        })
+        page.addView(lookBack.buttonRow)
+        contentContainer.addView(page)
+        lookBack.focusFirst()
+    }
+
     private fun showQuizRetryScreen(
         type: ChallengeType,
         correctCount: Int,
         totalQuestions: Int,
         requiredCorrect: Int,
-        hadSimon: Boolean,
+        session: QuizSessionEngine,
         today: LocalDate
     ) {
         screenMode = ScreenMode.QUESTION
         contentContainer.removeAllViews()
+        val hadSimon = session.hasSimonItems
         val unitLabel = if (hadSimon) "challenges" else "questions"
         val unitTitle = if (hadSimon) "Challenges" else "Questions"
 
@@ -856,6 +1032,12 @@ class QuestController(
             }
         }
         card.addView(retryBtn)
+        card.addView(
+            smallButton("◀  Look back at your answers") {
+                startLookBack(session, session.totalQuestions, today) { retryBtn }
+            },
+            LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(38)).apply { topMargin = dp(16) }
+        )
 
         page.addView(card)
         contentContainer.addView(page)
@@ -1172,8 +1354,8 @@ class QuestController(
     /** Scores a finished 3-round game as one session challenge, then moves the session on. */
     private fun finishSessionSimonGame(session: QuizSessionEngine, engine: SimonSaysEngine, today: LocalDate) {
         val cleared = engine.roundsCleared
-        val passed = cleared >= QuizSessionEngine.SIMON_ROUNDS_TO_PASS
-        val outcome = session.submitSimonResult(passed)
+        val outcome = session.submitSimonResult(cleared)
+        val passed = outcome.isCorrect
         val won = outcome.sessionState == QuizSessionState.PASSED
         val score = "You cleared $cleared of ${engine.totalRounds} rounds"
         simonSubStatus?.text = if (passed) {

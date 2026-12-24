@@ -98,6 +98,7 @@ Today's quest must be unsolved. "Re-lock TV for Today" in the TV Quest menu rese
 - [ ] Open **All Gonzos**. Every Gonzo should be on one screen, grouped by tier.
 - [ ] Press **Hint (free)** on a question. It should be reachable with the arrows and cost nothing.
 - [ ] Answer a question. The explanation should stay up, with **OK, next question** highlighted, until you press OK.
+- [ ] On the second question or later, press **Go back**. You should see the earlier question and your answer, be unable to change it, and return to where you were.
 - [ ] Play Simon Says. It should run 3 rounds.
 - [ ] Play Memory Match.
 - [ ] Listen to the Simon Says tones. All four directions should sound right every time.

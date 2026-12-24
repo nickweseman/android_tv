@@ -119,7 +119,7 @@ export function buildSession(type, questions, settings, seen, pinnedId = "", rng
     const slot = first + Math.floor(rng() * (items.length + 1 - first));
     items.splice(slot, 0, { kind: "simon", rounds: simonRounds(settings.simonRoundLengths, rng) });
   }
-  return { type, items, required: Math.min(gonzo ? 4 : settings.requiredCorrect, items.length), results: [], seen: nextSeen };
+  return { type, items, required: Math.min(gonzo ? 4 : settings.requiredCorrect, items.length), results: [], answers: [], seen: nextSeen };
 }
 
 export function dealCards(pairs, keys, rng = Math.random) {

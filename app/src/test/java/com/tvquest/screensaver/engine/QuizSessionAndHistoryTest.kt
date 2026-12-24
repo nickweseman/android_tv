@@ -129,21 +129,41 @@ class QuizSessionAndHistoryTest {
         val passEngine = QuizSessionEngine.fromItems(items, requiredCorrect = 4)
         assertTrue(passEngine.hasSimonItems)
         assertEquals(QuizSessionState.IN_PROGRESS, passEngine.submitAnswer(questions[0].correctIndex).sessionState)
-        assertEquals(QuizSessionState.IN_PROGRESS, passEngine.submitSimonResult(passed = false).sessionState)
+        assertEquals(QuizSessionState.IN_PROGRESS, passEngine.submitSimonResult(roundsCleared = 1).sessionState)
         assertEquals(QuizSessionState.IN_PROGRESS, passEngine.submitAnswer(questions[1].correctIndex).sessionState)
         assertEquals(QuizSessionState.IN_PROGRESS, passEngine.submitAnswer(questions[2].correctIndex).sessionState)
-        val finalPass = passEngine.submitSimonResult(passed = true)
+        val finalPass = passEngine.submitSimonResult(roundsCleared = 2)
         assertEquals(4, finalPass.correctCount)
         assertEquals(QuizSessionState.PASSED, finalPass.sessionState)
 
         // Fail with 3/5 (miss one quiz + final Simon game)
         val failEngine = QuizSessionEngine.fromItems(items, requiredCorrect = 4)
         failEngine.submitAnswer((questions[0].correctIndex + 1) % 4)
-        failEngine.submitSimonResult(passed = true)
+        failEngine.submitSimonResult(roundsCleared = 2)
         failEngine.submitAnswer(questions[1].correctIndex)
         failEngine.submitAnswer(questions[2].correctIndex)
-        val finalFail = failEngine.submitSimonResult(passed = false)
+        val finalFail = failEngine.submitSimonResult(roundsCleared = 1)
         assertEquals(3, finalFail.correctCount)
         assertEquals(QuizSessionState.FAILED_RETRY, finalFail.sessionState)
+    }
+
+    @Test
+    fun finishedChallengesAreKeptForLookingBack() {
+        val question = SessionItem.QuizQuestion(ContentBank.riddles.first())
+        val simon = SessionItem.SimonGame(DailyChallengeSelector.generateSimonRounds(1L))
+        val session = QuizSessionEngine.fromItems(listOf(question, simon), requiredCorrect = 1)
+        assertTrue(session.answeredItems.isEmpty())
+
+        val wrong = (question.question.correctIndex + 1) % 4
+        session.submitAnswer(wrong)
+        session.submitSimonResult(roundsCleared = 2)
+
+        assertEquals(
+            listOf(
+                AnsweredItem(question, isCorrect = false, pickedIndex = wrong),
+                AnsweredItem(simon, isCorrect = true, roundsCleared = 2)
+            ),
+            session.answeredItems
+        )
     }
 }
