@@ -197,6 +197,7 @@ function question(q, session) {
     onclick: () => {
       if (answered) return;
       answered = true;
+      hint.style.visibility = "hidden";
       hint.disabled = true;
       const right = i === q.correctIndex;
       session.results.push(right);
@@ -206,7 +207,15 @@ function question(q, session) {
       banner.classList.toggle("good", right);
       banner.textContent = right ? `★ Correct! ${q.funFact || ""}` : `Good try! The answer was: ${q.choices[q.correctIndex]}`;
       right ? sounds.good() : sounds.wrong();
-      later(right ? 1900 : 2300, () => nextItem(session));
+      // The hint button becomes OK: nothing moves on until it is pressed.
+      // The short pause stops a double press from skipping the explanation.
+      later(600, () => {
+        hint.textContent = session.results.length < session.items.length ? "▶ OK, next question" : "▶ OK, see how you did";
+        hint.onclick = () => nextItem(session);
+        hint.disabled = false;
+        hint.style.visibility = "";
+        hint.focus();
+      });
     },
   }));
   const hint = el("button", {
@@ -376,6 +385,7 @@ function moveFocus(dir) {
   best?.b.focus();
 }
 document.addEventListener("keydown", (e) => {
+  if (e.repeat && (e.key === "Enter" || e.key === " ")) return e.preventDefault(); // Holding the key is one press
   if (e.key === "Escape" && settings) return home();
   const dir = ARROWS[e.key];
   if (!dir) return;

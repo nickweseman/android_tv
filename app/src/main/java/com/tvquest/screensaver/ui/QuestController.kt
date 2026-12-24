@@ -529,7 +529,7 @@ class QuestController(
         }
         page.addView(promptCard)
 
-        // Feedback / Hint Banner (shown briefly after answering)
+        // Feedback / Hint Banner (stays up until the player presses OK)
         val feedbackBanner = TextView(context).apply {
             text = ""
             setTextColor(Color.parseColor("#FEF3C7"))
@@ -559,6 +559,8 @@ class QuestController(
         val buttons = mutableListOf<Button>()
         val ids = List(4) { View.generateViewId() }
         var answered = false
+        // Set once an answer is in: the hint button then becomes the OK button
+        var goToNext: (() -> Unit)? = null
 
         val gridContainer = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
@@ -591,11 +593,23 @@ class QuestController(
                 radiusDp = 12
             )
             setOnClickListener {
-                if (answered) return@setOnClickListener
+                if (answered) {
+                    val next = goToNext
+                    goToNext = null
+                    next?.invoke()
+                    return@setOnClickListener
+                }
                 feedbackBanner.text = "💡 ${question.hint}"
                 feedbackBanner.visibility = View.VISIBLE
                 buttons[0].requestFocus()
             }
+        }
+
+        val footerHint = TextView(context).apply {
+            text = "Pick an answer with the arrows and press OK. Stuck? Go down for a hint."
+            setTextColor(Color.parseColor("#64748B"))
+            textSize = 14f
+            setPadding(0, 0, dp(18), 0)
         }
 
         for (rowIdx in 0..1) {
@@ -692,15 +706,25 @@ class QuestController(
                         feedbackBanner.visibility = View.VISIBLE
                     }
 
-                    val delayMs = if (outcome.isCorrect) 1150L else 1700L
+                    footerHint.text = "Take your time. Press OK when you're ready."
+                    // Short pause so a double press on the answer can't skip the explanation
                     handler.postDelayed({
-                        handleSessionOutcome(
-                            session = session,
-                            outcome = outcome,
-                            today = today,
-                            lastFunFact = question.funFact
-                        )
-                    }, delayMs)
+                        goToNext = {
+                            handleSessionOutcome(
+                                session = session,
+                                outcome = outcome,
+                                today = today,
+                                lastFunFact = question.funFact
+                            )
+                        }
+                        hintButton.text = if (outcome.sessionState == QuizSessionState.IN_PROGRESS) {
+                            "▶  OK, next question"
+                        } else {
+                            "▶  OK, see how you did"
+                        }
+                        hintButton.visibility = View.VISIBLE
+                        hintButton.requestFocus()
+                    }, 600L)
                 }
 
                 buttons.add(btn)
@@ -724,12 +748,6 @@ class QuestController(
 
         page.addView(gridContainer)
 
-        val footerHint = TextView(context).apply {
-            text = "Pick an answer with the arrows and press OK. Stuck? Go down for a hint."
-            setTextColor(Color.parseColor("#64748B"))
-            textSize = 14f
-            setPadding(0, 0, dp(18), 0)
-        }
         page.addView(LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER

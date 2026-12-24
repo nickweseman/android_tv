@@ -37,6 +37,7 @@ Interactive Android TV screensaver ("TV Quest") for Nvidia Shield TV (Android 11
   - **Harder Simon levels** in Parent Admin: Hard 5-6-7, Expert 6-7-8, Master 7-8-9, Legend 8-10-12 (2-12 steps allowed). TV builds before this one drop any round over 8 steps.
   - **Memory Match** is the fourth game and joins the daily rotation (`enabledTypes.memoryMatch`, `matchPairs` 4/6/9/12). Misses allowed are twice the pair count; running out deals a fresh board.
   - **Free hint button** on every riddle, trivia and Gonzo question. It never costs a point.
+  - **Questions wait for OK:** after an answer, the explanation stays up until the player presses OK (the hint button becomes "OK, next question"). Never auto-advance here. TV and browser.
   - **All Gonzos gallery** (`GonzoGalleryActivity`, data in `GonzoRoster.kt`): every Gonzo by tier on one screen.
   - **Quest at TV wake-up** (`WakeQuestService`, `BootReceiver`): opens the quest on `ACTION_SCREEN_ON` or boot if today isn't solved. Needs "Display over other apps". Home still leaves the quest.
   - **Browser version** (`play/`): all four games plus Gonzo and the gallery. Reads parent settings, never writes them. Streaks live in that browser and are separate from the TV.
