@@ -71,15 +71,19 @@ function build() {
   // Existing custom question key for the hand-made Pizza Gonzo (same mapping as the TV app)
   images.gen_mxxvxh2g0a76dc = images.gonzo_pizza;
 
+  const sha = buildSha();
   fs.mkdirSync(path.join(distDir, "gonzo"), { recursive: true });
-  for (const f of ["engine.js", "app.js", "_worker.js"]) {
+  for (const f of ["engine.js", "_worker.js"]) {
     fs.copyFileSync(path.join(publicDir, f), path.join(distDir, f));
   }
+  const appJs = fs.readFileSync(path.join(publicDir, "app.js"), "utf8")
+    .replace('"./engine.js"', `"./engine.js?v=${sha}"`)
+    .replace('"/content.json"', `"/content.json?v=${sha}"`);
+  fs.writeFileSync(path.join(distDir, "app.js"), appJs);
   for (const f of fs.readdirSync(gonzoSrc)) {
     fs.copyFileSync(path.join(gonzoSrc, f), path.join(distDir, "gonzo", f));
   }
   fs.writeFileSync(path.join(distDir, "content.json"), JSON.stringify({ questions, tiers: parseRoster(), images }));
-  const sha = buildSha();
   const html = fs.readFileSync(path.join(publicDir, "index.html"), "utf8").replaceAll("__BUILD_SHA__", sha);
   fs.writeFileSync(path.join(distDir, "index.html"), html);
   console.log(`Built play/dist (${questions.length} questions, Build ${sha})`);
