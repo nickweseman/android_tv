@@ -39,6 +39,9 @@ class GonzoMiniGameHost(
     val buildHeader: (badgeText: String, badgeColor: Int, today: LocalDate) -> LinearLayout,
     val onWin: (today: LocalDate, funFact: String) -> Unit
 ) {
+    /** Set while a game owns the arrow keys (Bop, Maze). The flag is true when the key is being held down. */
+    var onDirection: ((dir: DpadDirection, held: Boolean) -> Unit)? = null
+
     fun dp(value: Int): Int = UiHelpers.dp(context, value)
 
     fun newPage(): LinearLayout = LinearLayout(context).apply {
@@ -941,7 +944,7 @@ object GonzoMiniGamesUi {
     // -------------------------------------------------------------------------
     // Shared visual helpers
     // -------------------------------------------------------------------------
-    private fun text(
+    internal fun text(
         host: GonzoMiniGameHost,
         value: String,
         sizeSp: Float,
@@ -956,7 +959,7 @@ object GonzoMiniGamesUi {
         setPadding(0, host.dp(3), 0, host.dp(3))
     }
 
-    private fun banner(host: GonzoMiniGameHost, initial: String) = TextView(host.context).apply {
+    internal fun banner(host: GonzoMiniGameHost, initial: String) = TextView(host.context).apply {
         text = initial
         textSize = 15f
         setTypeface(null, Typeface.BOLD)
@@ -970,7 +973,7 @@ object GonzoMiniGamesUi {
         ).apply { topMargin = host.dp(8) }
     }
 
-    private fun setBanner(host: GonzoMiniGameHost, view: TextView, msg: String, good: Boolean) {
+    internal fun setBanner(host: GonzoMiniGameHost, view: TextView, msg: String, good: Boolean) {
         view.text = msg
         if (good) {
             view.setTextColor(Color.parseColor("#D1FAE5"))
@@ -981,5 +984,5 @@ object GonzoMiniGamesUi {
         }
     }
 
-    private fun pluralMiss(misses: Int) = if (misses == 1) "miss" else "misses"
+    internal fun pluralMiss(misses: Int) = if (misses == 1) "miss" else "misses"
 }

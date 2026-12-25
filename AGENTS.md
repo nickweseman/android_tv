@@ -53,7 +53,17 @@ Interactive Android TV screensaver ("TV Quest") for Nvidia Shield TV (Android 11
   5. **Gonzo Scramble** (`GONZO_SCRAMBLE` / `gonzoScramble`) — Pick scrambled letter tiles in order to spell the pictured Gonzo's name, with a free Next Letter Hint (5 words, 6 misses).
   - Unchecked games stay hidden from daily rotation, TV Bonus Game, the TV menu (`MainActivity.kt`), and the browser home menu (`play/public/app.js`). TV screens (`GonzoMiniGamesUi.kt`) compile and pass unit tests but have not yet been verified on a real TV display.
 - **Gonzo Match rename & Gonzo World section (2026-12-24):** Renamed "Memory Match" to **Gonzo Match** across TV, Parent Portal, and Browser UI (internal `MEMORY_MATCH` / `memoryMatch` / `matchPairs` keys unchanged for full backwards compatibility). Grouped all Gonzo games and content (**Gonzo Match**, **Gonzo Hunt**, **Gonzo Battle**, **Gonzo Impostor**, **Gonzo Lineup**, **Gonzo Flash**, **Gonzo Scramble**, **Gonzo Quest**, and **All the Gonzos**) into a dedicated **🌟 Gonzo World** section distinct from **Classic Quests** (Riddle Vault, Brainy Trivia, Simon Says) on the TV menu (`MainActivity.kt` → `GonzoGamesActivity`), Parent Portal (`web/public/index.html`, with no separate "Queued" sub-section), and Browser home page (`play/public/app.js`).
-- **Tests:** 45/45 Android JUnit tests + 8/8 web/MCP Node tests + 9/9 browser-version Node tests passing.
+- **5 more Gonzo games (all enabled by default, 2026-12-25):** Skill and action games rather than more rarity quizzes. Rules in `GonzoArcadeEngines.kt` and `play/public/engine.js`; TV screens in `GonzoArcadeUi.kt`.
+  1. **Gonzo Zoom** (`GONZO_ZOOM` / `gonzoZoom`): name the Gonzo from a close-up (6 pictures, 4 misses). Wrong picks and a free button zoom out.
+  2. **Gonzo Bop** (`GONZO_BOP` / `gonzoBop`): press the arrow where a Gonzo pops up before he ducks (15 bops, 5 misses, speeds up). Evil Gonzo is a trap: leave him alone.
+  3. **Gonzo Shuffle** (`GONZO_SHUFFLE` / `gonzoShuffle`): follow the box where a Gonzo hides through the swaps (5 rounds, 3-5 boxes, 3 misses).
+  4. **Gonzo Puzzle** (`GONZO_PUZZLE` / `gonzoPuzzle`): swap pieces to fix 2 pictures (3x3). Pieces in the right place lock; free numbers button; no way to lose.
+  5. **Gonzo Maze** (`GONZO_MAZE` / `gonzoMaze`): steer to the pizza through 3 growing mazes. Free "show the way"; no way to lose.
+  - The daily rotation is now 15 types, so TV builds before this one pick a different daily game than the browser.
+  - Bop and Maze own the arrow keys on TV through `GonzoMiniGameHost.onDirection` (set per game, cleared on a win).
+  - The TV Gonzo Games menu switches to 4 smaller columns above 6 games so all 12 fit.
+  - All five were played to a win in a real browser. The TV screens compile and the rules are unit tested, but none has been seen on a TV.
+- **Tests:** 52/52 Android JUnit tests + 8/8 web/MCP Node tests + 10/10 browser-version Node tests passing.
 
 ## Where work picks up next
 
@@ -61,7 +71,7 @@ Interactive Android TV screensaver ("TV Quest") for Nvidia Shield TV (Android 11
    - **Follow `SHIELD_SETUP.md`.** Do not run a plain `install -r`: the original signing key is gone, so the installed build must be uninstalled first, which erases the streak unless `tv_quest_prefs.xml` is saved and restored. Its commands are untested on the device.
    - Ask the user before uninstalling, and only after the saved file is confirmed to have content.
    - Let the TV sleep, wake it with the remote, and confirm the quest beats the home screen. Repeat after a reboot, and confirm it stays away once today is solved.
-   - Check the menu, gallery (tiles are smaller now; the bottom row holds 12), hint button, Go back button, 3-round Simon Says, Memory Match and Gonzo Hunt from the couch.
+   - Check the menu, gallery (tiles are smaller now; the bottom row holds 12), hint button, Go back button, 3-round Simon Says, Gonzo Match, Gonzo Hunt and the 10 other Gonzo games from the couch. For Bop, check the pop-up speed feels fair with the remote; for Shuffle, check the swaps are smooth.
    - Still unconfirmed from 2026-12-21: Simon chime consistency, and MCP over OAuth in Gemini.
 2. **Check the weekly generator** after its first run with the settings fix (Sunday 2026-12-27): `matchPairs` and `enabledTypes.memoryMatch` should be unchanged in `TV_QUEST_CONFIG`.
 3. **Future Gonzo art:** **God Gonzo** is intentionally text-only for now so the user's son can draw him; once a drawing is ready, add it as `gonzo_god` using the "Adding another Gonzo" list above (he is already in the roster and the total, so those counts stay the same).
@@ -87,6 +97,7 @@ Interactive Android TV screensaver ("TV Quest") for Nvidia Shield TV (Android 11
   - `ui/StarfieldConfettiView.kt` — Dark midnight twinkling starfield + confetti burst canvas.
   - `ui/UiHelpers.kt` — TV focusable drawables, scale animations, and shake animation.
   - `ui/QuestController.kt` — Shared interactive UI for 4-of-5 Riddle Vault & Brainy Trivia sessions, D-pad Simon Says, Celebration/Retry overlays, and burn-in-safe Chill Mode.
+  - `ui/GonzoArcadeUi.kt` — TV UIs for Gonzo Zoom, Bop, Shuffle, Puzzle and Maze.
   - `ui/GonzoMiniGamesUi.kt` — TV UIs for the 5 queueable Gonzo games (Battle, Impostor, Lineup, Flash, Scramble).
 - `app/src/main/java/com/tvquest/screensaver/engine/`:
   - `ChallengeModels.kt` — `ChallengeType`, `DpadDirection`, `MultipleChoiceQuestion`, `DailyChallenge`.
@@ -99,6 +110,7 @@ Interactive Android TV screensaver ("TV Quest") for Nvidia Shield TV (Android 11
   - `MemoryMatchEngine.kt` — Pure-Kotlin Memory Match rules and dealing.
   - `GonzoHuntEngine.kt` — Pure-Kotlin Gonzo Hunt rules and dealing.
   - `GonzoMiniGameEngines.kt` — Pure-Kotlin rules and dealing for Gonzo Battle, Impostor, Lineup, Flash, and Scramble.
+  - `GonzoArcadeEngines.kt` — Pure-Kotlin rules for Gonzo Zoom, Bop, Shuffle, Puzzle and Maze.
   - `GonzoRoster.kt` — Every Gonzo by tier, for the gallery and rarity games.
   - `SimonSaysEngine.kt` — Pure-Kotlin 3-round D-pad Simon Says state machine (configurable round lengths; current-round retry on mistake).
   - `UnlockStreakTracker.kt` — Pure-Kotlin daily unlock & streak tracker with `UnlockStorage` abstraction and streak-preserving `relockToday`.

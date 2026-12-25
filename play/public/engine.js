@@ -25,6 +25,11 @@ export function normalizeSettings(raw = {}) {
     ["GONZO_LINEUP", et.gonzoLineup],
     ["GONZO_FLASH", et.gonzoFlash],
     ["GONZO_SCRAMBLE", et.gonzoScramble],
+    ["GONZO_ZOOM", et.gonzoZoom],
+    ["GONZO_BOP", et.gonzoBop],
+    ["GONZO_SHUFFLE", et.gonzoShuffle],
+    ["GONZO_PUZZLE", et.gonzoPuzzle],
+    ["GONZO_MAZE", et.gonzoMaze],
   ].filter(([, on]) => on !== false).map(([type]) => type);
   const questionsPerSession = intIn(raw.questionsPerSession, 1, 10, 5);
   return {
@@ -517,6 +522,316 @@ export class GonzoScramble {
     this.roundResolved = false;
     this.progress = 0;
     this.usedTiles.clear();
+    return true;
+  }
+}
+
+/** Shared round flow for Zoom and Shuffle: right answers clear a round, wrong ones cross a choice out. */
+class RoundGame {
+  constructor(rounds, maxMisses) {
+    this.rounds = rounds;
+    this.maxMisses = maxMisses;
+    this.roundsCleared = 0;
+    this.misses = 0;
+    this.roundIndex = 0;
+    this.roundResolved = false;
+    this.eliminated = new Set();
+  }
+  get isOver() {
+    return this.roundsCleared >= this.rounds.length || this.misses >= this.maxMisses;
+  }
+  get currentRound() {
+    return this.rounds[this.roundIndex];
+  }
+  /** Returns "ignored" | "found" | "won" | "miss" | "lost". */
+  answer(i, correct, count) {
+    if (this.isOver || this.roundResolved || !(i >= 0 && i < count) || this.eliminated.has(i)) return "ignored";
+    if (i === correct) {
+      this.roundsCleared++;
+      this.roundResolved = true;
+      return this.isOver ? "won" : "found";
+    }
+    this.eliminated.add(i);
+    this.misses++;
+    this.roundResolved = this.isOver;
+    return this.isOver ? "lost" : "miss";
+  }
+  advance() {
+    if (this.isOver || !this.roundResolved) return false;
+    this.roundIndex++;
+    this.roundResolved = false;
+    this.eliminated.clear();
+    return true;
+  }
+}
+
+/** 6. Gonzo Zoom: name the Gonzo from a super close-up. Wrong picks (and the free button) zoom out. */
+export class GonzoZoom extends RoundGame {
+  static TARGET_ROUNDS = 6;
+  static MAX_MISSES = 4;
+  static ZOOMS = [3.6, 2.4, 1.6];
+  constructor(gonzos, rng = Math.random) {
+    const rounds = shuffle(gonzos, rng).slice(0, GonzoZoom.TARGET_ROUNDS).map((gonzo) => {
+      const decoys = shuffle(gonzos.filter((g) => g !== gonzo), rng).slice(0, 3);
+      const choices = shuffle([gonzo, ...decoys], rng);
+      // Aim near the middle of the picture, where the Gonzo is
+      return { gonzo, choices, correctIndex: choices.indexOf(gonzo), focusX: 0.42 + rng() * 0.16, focusY: 0.42 + rng() * 0.16 };
+    });
+    super(rounds, GonzoZoom.MAX_MISSES);
+    this.zoomLevel = 0;
+  }
+  get zoom() {
+    return this.roundResolved ? 1 : GonzoZoom.ZOOMS[this.zoomLevel];
+  }
+  zoomOut() {
+    if (this.roundResolved || this.zoomLevel >= GonzoZoom.ZOOMS.length - 1) return false;
+    this.zoomLevel++;
+    return true;
+  }
+  pick(i) {
+    const result = this.answer(i, this.currentRound.correctIndex, 4);
+    if (result === "miss") this.zoomOut();
+    return result;
+  }
+  advance() {
+    if (!super.advance()) return false;
+    this.zoomLevel = 0;
+    return true;
+  }
+}
+
+/** 7. Gonzo Bop: press the arrow a Gonzo pops up at before he ducks. Leave Evil Gonzo alone! */
+export class GonzoBop {
+  static TARGET_BOPS = 15;
+  static MAX_MISSES = 5;
+  static TRAP_KEY = "gonzo_evil";
+  constructor(gonzos, rng = Math.random) {
+    this.rng = rng;
+    this.trap = gonzos.find((g) => g.imageKey === GonzoBop.TRAP_KEY);
+    this.friends = gonzos.filter((g) => g !== this.trap);
+    this.bops = 0;
+    this.misses = 0;
+    this.pop = null; // { dir, gonzo, trap } while someone is up
+    this.last = null;
+  }
+  get isOver() {
+    return this.bops >= GonzoBop.TARGET_BOPS || this.misses >= GonzoBop.MAX_MISSES;
+  }
+  /** How long the next Gonzo stays up. Speeds up with every bop. */
+  get popMs() {
+    return Math.max(1200, 2200 - this.bops * 75);
+  }
+  nextPop() {
+    if (this.isOver || this.pop) return this.pop;
+    const dirs = DIRECTIONS.filter((d) => d !== this.last?.dir);
+    const dir = dirs[Math.floor(this.rng() * dirs.length)];
+    const trap = Boolean(this.trap && this.last && !this.last.trap && this.rng() < 0.25);
+    const gonzo = trap ? this.trap : this.friends[Math.floor(this.rng() * this.friends.length)];
+    this.pop = this.last = { dir, gonzo, trap };
+    return this.pop;
+  }
+  miss(result) {
+    this.misses++;
+    return this.isOver ? "lost" : result;
+  }
+  /** Returns "ignored" | "bopped" | "won" | "wrong_way" | "trapped" | "lost". */
+  press(dir) {
+    const pop = this.pop;
+    if (!pop) return "ignored";
+    this.pop = null;
+    if (pop.dir !== dir) return this.miss("wrong_way");
+    if (pop.trap) return this.miss("trapped");
+    this.bops++;
+    return this.isOver ? "won" : "bopped";
+  }
+  /** Time ran out. Returns "ignored" | "dodged" (Evil Gonzo left alone) | "escaped" | "lost". */
+  duck() {
+    const pop = this.pop;
+    if (!pop) return "ignored";
+    this.pop = null;
+    return pop.trap ? "dodged" : this.miss("escaped");
+  }
+}
+
+/** 8. Gonzo Shuffle: a Gonzo hides in a box, the boxes swap around, then pick his box. */
+export class GonzoShuffle extends RoundGame {
+  static MAX_MISSES = 3;
+  static LEVELS = [
+    { boxes: 3, swaps: 4, swapMs: 700 },
+    { boxes: 3, swaps: 5, swapMs: 600 },
+    { boxes: 4, swaps: 5, swapMs: 560 },
+    { boxes: 4, swaps: 6, swapMs: 500 },
+    { boxes: 5, swaps: 7, swapMs: 460 },
+  ];
+  constructor(gonzos, rng = Math.random) {
+    const hiders = shuffle(gonzos, rng);
+    super(GonzoShuffle.LEVELS.map(({ boxes, swaps: count, swapMs }, r) => {
+      const slots = Array.from({ length: boxes }, (_, i) => i);
+      const start = Math.floor(rng() * boxes);
+      const swaps = [];
+      let at = start;
+      for (let s = 0; s < count; s++) {
+        // Every other swap moves the hidden Gonzo, so watching always matters
+        let pair;
+        do {
+          pair = s % 2 === 0 ? [at, shuffle(slots.filter((x) => x !== at), rng)[0]] : shuffle(slots, rng).slice(0, 2);
+          pair.sort((a, b) => a - b);
+        } while (s > 0 && pair.join() === swaps[s - 1].join());
+        swaps.push(pair);
+        if (pair.includes(at)) at = pair[0] === at ? pair[1] : pair[0];
+      }
+      return { gonzo: hiders[r], boxes, start, swaps, end: at, swapMs };
+    }), GonzoShuffle.MAX_MISSES);
+    this.watching = true;
+  }
+  startGuessing() {
+    this.watching = false;
+  }
+  pick(slot) {
+    return this.watching ? "ignored" : this.answer(slot, this.currentRound.end, this.currentRound.boxes);
+  }
+  advance() {
+    if (!super.advance()) return false;
+    this.watching = true;
+    return true;
+  }
+}
+
+/** 9. Gonzo Puzzle: swap picture pieces until the Gonzo is whole. Pieces in the right place lock. No way to lose. */
+export class GonzoPuzzle {
+  static PUZZLES = 2;
+  static SIZE = 3;
+  constructor(gonzos, rng = Math.random) {
+    const count = GonzoPuzzle.SIZE ** 2;
+    const solved = Array.from({ length: count }, (_, i) => i);
+    this.puzzles = shuffle(gonzos, rng).slice(0, GonzoPuzzle.PUZZLES).map((gonzo) => {
+      // Start with every piece out of place
+      let pieces = shuffle(solved, rng);
+      for (let t = 0; t < 50 && pieces.some((p, i) => p === i); t++) pieces = shuffle(solved, rng);
+      if (pieces.some((p, i) => p === i)) pieces = solved.map((i) => (i + 1) % count);
+      return { gonzo, pieces };
+    });
+    this.puzzleIndex = 0;
+    this.swaps = 0;
+    this.selected = null;
+  }
+  get current() {
+    return this.puzzles[this.puzzleIndex];
+  }
+  isLocked(i) {
+    return this.current.pieces[i] === i;
+  }
+  get isSolved() {
+    return this.current.pieces.every((p, i) => p === i);
+  }
+  get isOver() {
+    return this.isSolved && this.puzzleIndex === this.puzzles.length - 1;
+  }
+  /** Returns "ignored" | "selected" | "unselected" | "swapped" | "locked" | "solved" | "won". */
+  pick(i) {
+    const { pieces } = this.current;
+    if (!(i >= 0 && i < pieces.length) || this.isLocked(i)) return "ignored";
+    if (this.selected === null) {
+      this.selected = i;
+      return "selected";
+    }
+    const first = this.selected;
+    this.selected = null;
+    if (first === i) return "unselected";
+    [pieces[first], pieces[i]] = [pieces[i], pieces[first]];
+    this.swaps++;
+    if (this.isSolved) return this.isOver ? "won" : "solved";
+    return this.isLocked(first) || this.isLocked(i) ? "locked" : "swapped";
+  }
+  advance() {
+    if (!this.isSolved || this.isOver) return false;
+    this.puzzleIndex++;
+    return true;
+  }
+}
+
+/** 10. Gonzo Maze: steer a hungry Gonzo to the pizza through 3 growing mazes. No way to lose. */
+export class GonzoMaze {
+  static SIZES = [[7, 4], [9, 5], [11, 6]];
+  static HINT_STEPS = 5;
+  static GOAL_KEY = "gonzo_pizza";
+  constructor(gonzos, rng = Math.random) {
+    const heroes = shuffle(gonzos.filter((g) => g.imageKey !== GonzoMaze.GOAL_KEY), rng);
+    this.mazes = GonzoMaze.SIZES.map(([cols, rows], i) => GonzoMaze.carve(heroes[i], cols, rows, rng));
+    this.mazeIndex = 0;
+    this.at = 0;
+    this.steps = 0;
+  }
+  static neighbor(cell, dir, cols, rows) {
+    const x = (cell % cols) + (dir === "RIGHT") - (dir === "LEFT");
+    const y = Math.floor(cell / cols) + (dir === "DOWN") - (dir === "UP");
+    return x >= 0 && x < cols && y >= 0 && y < rows ? y * cols + x : -1;
+  }
+  static carve(hero, cols, rows, rng) {
+    const open = Array.from({ length: cols * rows }, () => new Set());
+    const depth = new Map([[0, 0]]);
+    const stack = [0];
+    while (stack.length) {
+      const cell = stack.at(-1);
+      const dir = shuffle(DIRECTIONS, rng).find((d) => {
+        const n = GonzoMaze.neighbor(cell, d, cols, rows);
+        return n >= 0 && !depth.has(n);
+      });
+      if (!dir) {
+        stack.pop();
+        continue;
+      }
+      const next = GonzoMaze.neighbor(cell, dir, cols, rows);
+      open[cell].add(dir);
+      open[next].add(DIRECTIONS[(DIRECTIONS.indexOf(dir) + 2) % 4]);
+      depth.set(next, depth.get(cell) + 1);
+      stack.push(next);
+    }
+    // The pizza goes in the cell with the longest walk
+    const goal = [...depth.keys()].reduce((a, b) => (depth.get(b) > depth.get(a) ? b : a));
+    return { hero, cols, rows, open, goal };
+  }
+  get current() {
+    return this.mazes[this.mazeIndex];
+  }
+  get isSolved() {
+    return this.at === this.current.goal;
+  }
+  get isOver() {
+    return this.isSolved && this.mazeIndex === this.mazes.length - 1;
+  }
+  /** Returns "ignored" | "moved" | "wall" | "solved" | "won". */
+  move(dir) {
+    if (this.isSolved) return "ignored";
+    const { open, cols, rows } = this.current;
+    if (!open[this.at].has(dir)) return "wall";
+    this.at = GonzoMaze.neighbor(this.at, dir, cols, rows);
+    this.steps++;
+    if (!this.isSolved) return "moved";
+    return this.isOver ? "won" : "solved";
+  }
+  /** The next few cells on the way to the pizza. */
+  hint() {
+    const { open, cols, rows, goal } = this.current;
+    const cameFrom = new Map([[this.at, -1]]);
+    const queue = [this.at];
+    for (const cell of queue) {
+      for (const dir of open[cell]) {
+        const n = GonzoMaze.neighbor(cell, dir, cols, rows);
+        if (!cameFrom.has(n)) {
+          cameFrom.set(n, cell);
+          queue.push(n);
+        }
+      }
+    }
+    const path = [];
+    for (let c = goal; c !== this.at; c = cameFrom.get(c)) path.unshift(c);
+    return path.slice(0, GonzoMaze.HINT_STEPS);
+  }
+  advance() {
+    if (!this.isSolved || this.isOver) return false;
+    this.mazeIndex++;
+    this.at = 0;
     return true;
   }
 }

@@ -67,7 +67,12 @@ class GonzoGamesActivity : AppCompatActivity() {
             ChallengeType.GONZO_IMPOSTOR to GameCard(ChallengeType.GONZO_IMPOSTOR, "🕵️", "Gonzo Impostor", "3 share a tier — find the 1 odd one out", "#F472B6"),
             ChallengeType.GONZO_LINEUP to GameCard(ChallengeType.GONZO_LINEUP, "📶", "Gonzo Lineup", "Sort 4 Gonzos from rarest to common", "#38BDF8"),
             ChallengeType.GONZO_FLASH to GameCard(ChallengeType.GONZO_FLASH, "⚡", "Gonzo Flash", "Memorize the squad, catch who vanished", "#FBBF24"),
-            ChallengeType.GONZO_SCRAMBLE to GameCard(ChallengeType.GONZO_SCRAMBLE, "🔤", "Gonzo Scramble", "Pick scrambled letters to spell the Gonzo", "#A78BFA")
+            ChallengeType.GONZO_SCRAMBLE to GameCard(ChallengeType.GONZO_SCRAMBLE, "🔤", "Gonzo Scramble", "Pick scrambled letters to spell the Gonzo", "#A78BFA"),
+            ChallengeType.GONZO_ZOOM to GameCard(ChallengeType.GONZO_ZOOM, "🔬", "Gonzo Zoom", "Name the Gonzo from a close-up", "#38BDF8"),
+            ChallengeType.GONZO_BOP to GameCard(ChallengeType.GONZO_BOP, "🔨", "Gonzo Bop", "Bop Gonzos fast, but not Evil Gonzo", "#34D399"),
+            ChallengeType.GONZO_SHUFFLE to GameCard(ChallengeType.GONZO_SHUFFLE, "🎁", "Gonzo Shuffle", "Follow the box where Gonzo hides", "#FBBF24"),
+            ChallengeType.GONZO_PUZZLE to GameCard(ChallengeType.GONZO_PUZZLE, "🧱", "Gonzo Puzzle", "Swap the pieces to fix the picture", "#A78BFA"),
+            ChallengeType.GONZO_MAZE to GameCard(ChallengeType.GONZO_MAZE, "🍕", "Gonzo Maze", "Steer a hungry Gonzo to the pizza", "#F472B6")
         )
 
         val cards = enabled.mapNotNull { meta[it] }
@@ -78,7 +83,8 @@ class GonzoGamesActivity : AppCompatActivity() {
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
         }
 
-        val cols = if (cards.size <= 4) 2 else 3
+        val cols = if (cards.size <= 4) 2 else if (cards.size <= 6) 3 else 4
+        val small = cols == 4 // Up to 12 games: three rows of four must fit a 540dp-tall screen
         var firstCard: View? = null
         for (rowItems in cards.chunked(cols)) {
             val row = LinearLayout(this).apply {
@@ -95,7 +101,7 @@ class GonzoGamesActivity : AppCompatActivity() {
                 val tile = LinearLayout(this).apply {
                     orientation = LinearLayout.VERTICAL
                     gravity = Gravity.CENTER
-                    setPadding(dp(20), dp(18), dp(20), dp(18))
+                    setPadding(dp(if (small) 10 else 20), dp(10), dp(if (small) 10 else 20), dp(10))
                     isFocusable = true
                     isClickable = true
                     background = UiHelpers.focusableButtonBackground(
@@ -106,14 +112,14 @@ class GonzoGamesActivity : AppCompatActivity() {
                     UiHelpers.attachTvFocusScale(this, 1.05f)
                     addView(TextView(this@GonzoGamesActivity).apply {
                         text = "${item.icon}  ${item.title}"
-                        textSize = 21f
+                        textSize = if (small) 17f else 21f
                         setTypeface(null, Typeface.BOLD)
                         setTextColor(Color.parseColor("#F8FAFC"))
                         gravity = Gravity.CENTER
                     })
                     addView(TextView(this@GonzoGamesActivity).apply {
                         text = item.tagline
-                        textSize = 14f
+                        textSize = if (small) 13f else 14f
                         setTextColor(Color.parseColor("#CBD5E1"))
                         gravity = Gravity.CENTER
                         setPadding(0, dp(6), 0, 0)
@@ -126,7 +132,7 @@ class GonzoGamesActivity : AppCompatActivity() {
                     }
                 }
                 if (firstCard == null) firstCard = tile
-                row.addView(tile, LinearLayout.LayoutParams(0, dp(126), 1f).apply {
+                row.addView(tile, LinearLayout.LayoutParams(0, dp(if (small) 108 else 126), 1f).apply {
                     if (idx > 0) marginStart = dp(14)
                 })
             }

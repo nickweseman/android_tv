@@ -30,6 +30,11 @@ data class QuestConfig(
     val gonzoLineupEnabled: Boolean = true,
     val gonzoFlashEnabled: Boolean = true,
     val gonzoScrambleEnabled: Boolean = true,
+    val gonzoZoomEnabled: Boolean = true,
+    val gonzoBopEnabled: Boolean = true,
+    val gonzoShuffleEnabled: Boolean = true,
+    val gonzoPuzzleEnabled: Boolean = true,
+    val gonzoMazeEnabled: Boolean = true,
     val matchPairs: Int = MemoryMatchEngine.DEFAULT_PAIRS,
     val simonRoundLengths: List<Int> = DailyChallengeSelector.SIMON_ROUND_LENGTHS,
     val questionsPerSession: Int = 5,
@@ -52,10 +57,15 @@ data class QuestConfig(
         if (gonzoLineupEnabled) list.add(ChallengeType.GONZO_LINEUP)
         if (gonzoFlashEnabled) list.add(ChallengeType.GONZO_FLASH)
         if (gonzoScrambleEnabled) list.add(ChallengeType.GONZO_SCRAMBLE)
+        if (gonzoZoomEnabled) list.add(ChallengeType.GONZO_ZOOM)
+        if (gonzoBopEnabled) list.add(ChallengeType.GONZO_BOP)
+        if (gonzoShuffleEnabled) list.add(ChallengeType.GONZO_SHUFFLE)
+        if (gonzoPuzzleEnabled) list.add(ChallengeType.GONZO_PUZZLE)
+        if (gonzoMazeEnabled) list.add(ChallengeType.GONZO_MAZE)
         return if (list.isEmpty()) listOf(ChallengeType.RIDDLE) else list
     }
 
-    /** Gonzo mini-games turned on by the parent (all 7 enabled by default). */
+    /** Gonzo mini-games turned on by the parent (all 12 enabled by default). */
     fun enabledGonzoMiniGames(): List<ChallengeType> {
         val list = mutableListOf<ChallengeType>()
         if (matchEnabled) list.add(ChallengeType.MEMORY_MATCH)
@@ -65,6 +75,11 @@ data class QuestConfig(
         if (gonzoLineupEnabled) list.add(ChallengeType.GONZO_LINEUP)
         if (gonzoFlashEnabled) list.add(ChallengeType.GONZO_FLASH)
         if (gonzoScrambleEnabled) list.add(ChallengeType.GONZO_SCRAMBLE)
+        if (gonzoZoomEnabled) list.add(ChallengeType.GONZO_ZOOM)
+        if (gonzoBopEnabled) list.add(ChallengeType.GONZO_BOP)
+        if (gonzoShuffleEnabled) list.add(ChallengeType.GONZO_SHUFFLE)
+        if (gonzoPuzzleEnabled) list.add(ChallengeType.GONZO_PUZZLE)
+        if (gonzoMazeEnabled) list.add(ChallengeType.GONZO_MAZE)
         return list
     }
 
@@ -90,8 +105,14 @@ data class QuestConfig(
                 val gonzoLineup = et?.optBoolean("gonzoLineup", true) ?: true
                 val gonzoFlash = et?.optBoolean("gonzoFlash", true) ?: true
                 val gonzoScramble = et?.optBoolean("gonzoScramble", true) ?: true
+                val gonzoZoom = et?.optBoolean("gonzoZoom", true) ?: true
+                val gonzoBop = et?.optBoolean("gonzoBop", true) ?: true
+                val gonzoShuffle = et?.optBoolean("gonzoShuffle", true) ?: true
+                val gonzoPuzzle = et?.optBoolean("gonzoPuzzle", true) ?: true
+                val gonzoMaze = et?.optBoolean("gonzoMaze", true) ?: true
                 if (!riddle && !trivia && !simon && !match && !hunt &&
-                    !gonzoBattle && !gonzoImpostor && !gonzoLineup && !gonzoFlash && !gonzoScramble
+                    !gonzoBattle && !gonzoImpostor && !gonzoLineup && !gonzoFlash && !gonzoScramble &&
+                    !gonzoZoom && !gonzoBop && !gonzoShuffle && !gonzoPuzzle && !gonzoMaze
                 ) {
                     riddle = true
                 }
@@ -124,6 +145,11 @@ data class QuestConfig(
                     gonzoLineupEnabled = gonzoLineup,
                     gonzoFlashEnabled = gonzoFlash,
                     gonzoScrambleEnabled = gonzoScramble,
+                    gonzoZoomEnabled = gonzoZoom,
+                    gonzoBopEnabled = gonzoBop,
+                    gonzoShuffleEnabled = gonzoShuffle,
+                    gonzoPuzzleEnabled = gonzoPuzzle,
+                    gonzoMazeEnabled = gonzoMaze,
                     matchPairs = MemoryMatchEngine.normalizePairs(
                         root.optInt("matchPairs", MemoryMatchEngine.DEFAULT_PAIRS)
                     ),
@@ -209,6 +235,11 @@ data class QuestConfig(
                 "GONZO_LINEUP" -> ChallengeType.GONZO_LINEUP
                 "GONZO_FLASH" -> ChallengeType.GONZO_FLASH
                 "GONZO_SCRAMBLE" -> ChallengeType.GONZO_SCRAMBLE
+                "GONZO_ZOOM" -> ChallengeType.GONZO_ZOOM
+                "GONZO_BOP" -> ChallengeType.GONZO_BOP
+                "GONZO_SHUFFLE" -> ChallengeType.GONZO_SHUFFLE
+                "GONZO_PUZZLE" -> ChallengeType.GONZO_PUZZLE
+                "GONZO_MAZE" -> ChallengeType.GONZO_MAZE
                 "GONZO" -> ChallengeType.GONZO
                 else -> null
             }

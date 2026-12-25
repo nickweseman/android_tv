@@ -61,6 +61,11 @@ const TOOL_DEFINITIONS = [
             "GONZO_LINEUP",
             "GONZO_FLASH",
             "GONZO_SCRAMBLE",
+            "GONZO_ZOOM",
+            "GONZO_BOP",
+            "GONZO_SHUFFLE",
+            "GONZO_PUZZLE",
+            "GONZO_MAZE",
             "GONZO",
           ],
         },
@@ -87,6 +92,11 @@ const TOOL_DEFINITIONS = [
         gonzoLineup: { type: "boolean" },
         gonzoFlash: { type: "boolean" },
         gonzoScramble: { type: "boolean" },
+        gonzoZoom: { type: "boolean" },
+        gonzoBop: { type: "boolean" },
+        gonzoShuffle: { type: "boolean" },
+        gonzoPuzzle: { type: "boolean" },
+        gonzoMaze: { type: "boolean" },
         matchPairs: { type: "integer", enum: [4, 6, 9, 12] },
         questionsPerSession: { type: "integer", minimum: 1, maximum: 10 },
         requiredCorrect: { type: "integer", minimum: 1, maximum: 10 },
@@ -882,6 +892,11 @@ async function executeMcpTool(name, args, auth, deps) {
     if (typeof args?.gonzoLineup === "boolean") next.enabledTypes.gonzoLineup = args.gonzoLineup;
     if (typeof args?.gonzoFlash === "boolean") next.enabledTypes.gonzoFlash = args.gonzoFlash;
     if (typeof args?.gonzoScramble === "boolean") next.enabledTypes.gonzoScramble = args.gonzoScramble;
+    if (typeof args?.gonzoZoom === "boolean") next.enabledTypes.gonzoZoom = args.gonzoZoom;
+    if (typeof args?.gonzoBop === "boolean") next.enabledTypes.gonzoBop = args.gonzoBop;
+    if (typeof args?.gonzoShuffle === "boolean") next.enabledTypes.gonzoShuffle = args.gonzoShuffle;
+    if (typeof args?.gonzoPuzzle === "boolean") next.enabledTypes.gonzoPuzzle = args.gonzoPuzzle;
+    if (typeof args?.gonzoMaze === "boolean") next.enabledTypes.gonzoMaze = args.gonzoMaze;
     if (typeof args?.matchPairs === "number") next.matchPairs = args.matchPairs;
     if (typeof args?.questionsPerSession === "number") next.questionsPerSession = args.questionsPerSession;
     if (typeof args?.requiredCorrect === "number") next.requiredCorrect = args.requiredCorrect;

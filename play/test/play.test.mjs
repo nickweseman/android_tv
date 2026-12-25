@@ -14,12 +14,13 @@ test("content matches the TV app and every question has a hint", () => {
   assert.equal(official.flatMap((t) => t.gonzos).length, 29);
 });
 
-test("daily challenge rotates through all 10 games and obeys a forced one", () => {
+test("daily challenge rotates through all 15 games and obeys a forced one", () => {
   const days = [
     "2026-12-21", "2026-12-22", "2026-12-23", "2026-12-24", "2026-12-25",
     "2026-12-26", "2026-12-27", "2026-12-28", "2026-12-29", "2026-12-30",
+    "2026-12-31", "2027-01-01", "2027-01-02", "2027-01-03", "2027-01-04",
   ];
-  assert.equal(new Set(days.map((d) => G.dailyChallenge(d, settings()).type)).size, 10);
+  assert.equal(new Set(days.map((d) => G.dailyChallenge(d, settings()).type)).size, 15);
   const forced = settings({ override: { mode: "force_challenge", date: days[0], forceType: "GONZO", forceQuestionId: "g01" } });
   assert.deepEqual(G.dailyChallenge(days[0], forced), { type: "GONZO", questionId: "g01" });
   assert.notEqual(G.dailyChallenge(days[1], forced).type, "GONZO");
@@ -166,4 +167,80 @@ test("all 5 Gonzo mini-games default ON in browser settings, can be disabled, an
     if (w < scramble.words.length) assert.equal(scramble.advance(), true);
   }
   assert.ok(scramble.isOver);
+});
+
+test("Zoom, Bop, Shuffle, Puzzle and Maze default ON, turn off one by one, and play cleanly", () => {
+  const added = ["GONZO_ZOOM", "GONZO_BOP", "GONZO_SHUFFLE", "GONZO_PUZZLE", "GONZO_MAZE"];
+  assert.deepEqual(settings().types.slice(-5), added);
+  assert.deepEqual(settings({ enabledTypes: { gonzoBop: false, gonzoMaze: false } }).types.slice(-3), ["GONZO_ZOOM", "GONZO_SHUFFLE", "GONZO_PUZZLE"]);
+  const allArt = parseRoster().flatMap((t) => t.gonzos).filter((g) => g.imageKey);
+
+  // Random deals, so check many of each
+  for (let n = 0; n < 50; n++) {
+    const zoom = new G.GonzoZoom(allArt);
+    const wrong = (zoom.currentRound.correctIndex + 1) % 4;
+    assert.deepEqual([zoom.zoom, zoom.pick(wrong), zoom.pick(wrong), zoom.zoom], [3.6, "miss", "ignored", 2.4]);
+    for (let i = 1; i <= 6; i++) {
+      assert.equal(new Set(zoom.currentRound.choices).size, 4);
+      assert.equal(zoom.pick(zoom.currentRound.correctIndex), i === 6 ? "won" : "found");
+      assert.equal(zoom.zoom, 1);
+      assert.equal(zoom.advance(), i < 6);
+    }
+
+    const bop = new G.GonzoBop(allArt);
+    assert.equal(bop.press("UP"), "ignored"); // nobody is up yet
+    let last;
+    while (!bop.isOver) {
+      const pop = bop.nextPop();
+      assert.notEqual(pop.dir, last?.dir);
+      assert.equal(pop.trap, pop.gonzo.imageKey === G.GonzoBop.TRAP_KEY);
+      last = pop;
+      if (pop.trap) assert.equal(bop.duck(), "dodged");
+      else assert.equal(bop.press(pop.dir), bop.bops === 15 ? "won" : "bopped");
+    }
+    assert.deepEqual([bop.bops, bop.misses, bop.popMs], [15, 0, 1200]);
+    const slow = new G.GonzoBop(allArt.filter((g) => g.imageKey !== G.GonzoBop.TRAP_KEY));
+    const ducks = Array.from({ length: 6 }, () => (slow.nextPop(), slow.duck()));
+    assert.deepEqual(ducks, ["escaped", "escaped", "escaped", "escaped", "lost", "ignored"]);
+
+    const boxes = new G.GonzoShuffle(allArt);
+    assert.equal(boxes.pick(boxes.currentRound.end), "ignored"); // still watching
+    for (let i = 1; i <= 5; i++) {
+      const r = boxes.currentRound;
+      const slots = Array.from({ length: r.boxes }, (_, s) => s === r.start);
+      for (const [a, b] of r.swaps) [slots[a], slots[b]] = [slots[b], slots[a]];
+      assert.equal(slots.indexOf(true), r.end);
+      boxes.startGuessing();
+      assert.equal(boxes.pick(r.end), i === 5 ? "won" : "found");
+      assert.equal(boxes.advance(), i < 5);
+    }
+
+    const puzzle = new G.GonzoPuzzle(allArt);
+    for (let i = 1; i <= 2; i++) {
+      assert.ok(puzzle.current.pieces.every((p, at) => p !== at));
+      let res;
+      while (!puzzle.isSolved) {
+        const at = puzzle.current.pieces.findIndex((p, k) => p !== k);
+        assert.equal(puzzle.pick(at), "selected");
+        res = puzzle.pick(puzzle.current.pieces[at]); // send the piece home
+      }
+      assert.equal(res, i === 2 ? "won" : "solved");
+      assert.equal(puzzle.pick(0), "ignored");
+      assert.equal(puzzle.advance(), i < 2);
+    }
+
+    const maze = new G.GonzoMaze(allArt);
+    for (let i = 1; i <= 3; i++) {
+      const m = maze.current;
+      assert.equal(m.open.reduce((sum, o) => sum + o.size, 0), 2 * (m.cols * m.rows - 1)); // every cell joined, no loops
+      assert.equal(maze.move(G.DIRECTIONS.find((d) => !m.open[0].has(d))), "wall");
+      let res;
+      while (!maze.isSolved) {
+        const next = maze.hint()[0];
+        res = maze.move(G.DIRECTIONS.find((d) => G.GonzoMaze.neighbor(maze.at, d, m.cols, m.rows) === next));
+      }
+      assert.equal(res, i === 3 ? "won" : "solved");
+      assert.equal(maze.advance(), i < 3);
+    }
+  }
 });

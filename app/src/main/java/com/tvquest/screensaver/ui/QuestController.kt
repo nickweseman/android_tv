@@ -144,7 +144,8 @@ class QuestController(
             }
         }
 
-        if (screenMode == ScreenMode.SIMON) {
+        val miniGameArrows = miniGameHost?.onDirection.takeIf { screenMode == ScreenMode.GONZO_MINI }
+        if (screenMode == ScreenMode.SIMON || miniGameArrows != null) {
             val dir = when (event.keyCode) {
                 KeyEvent.KEYCODE_DPAD_UP -> DpadDirection.UP
                 KeyEvent.KEYCODE_DPAD_RIGHT -> DpadDirection.RIGHT
@@ -153,7 +154,7 @@ class QuestController(
                 else -> null
             }
             if (dir != null) {
-                onSimonDirectionPressed(dir)
+                if (miniGameArrows != null) miniGameArrows(dir, event.repeatCount > 0) else onSimonDirectionPressed(dir)
                 return true
             }
         }
@@ -239,6 +240,11 @@ class QuestController(
             is DailyChallenge.LineupChallenge -> showGonzoMiniGame { GonzoMiniGamesUi.showGonzoLineup(it, challenge.seed, today) }
             is DailyChallenge.FlashChallenge -> showGonzoMiniGame { GonzoMiniGamesUi.showGonzoFlash(it, challenge.seed, today) }
             is DailyChallenge.ScrambleChallenge -> showGonzoMiniGame { GonzoMiniGamesUi.showGonzoScramble(it, challenge.seed, today) }
+            is DailyChallenge.ZoomChallenge -> showGonzoMiniGame { GonzoArcadeUi.showGonzoZoom(it, challenge.seed, today) }
+            is DailyChallenge.BopChallenge -> showGonzoMiniGame { GonzoArcadeUi.showGonzoBop(it, challenge.seed, today) }
+            is DailyChallenge.ShuffleChallenge -> showGonzoMiniGame { GonzoArcadeUi.showGonzoShuffle(it, challenge.seed, today) }
+            is DailyChallenge.PuzzleChallenge -> showGonzoMiniGame { GonzoArcadeUi.showGonzoPuzzle(it, challenge.seed, today) }
+            is DailyChallenge.MazeChallenge -> showGonzoMiniGame { GonzoArcadeUi.showGonzoMaze(it, challenge.seed, today) }
             is DailyChallenge.GonzoChallenge -> startQuizSession(
                 type = ChallengeType.GONZO,
                 pinnedFirst = if (activeConfig.activeOverrideFor(today)?.forceQuestionId?.isNotEmpty() == true) {
@@ -441,6 +447,11 @@ class QuestController(
             ChallengeType.GONZO_LINEUP -> "GONZO LINEUP"
             ChallengeType.GONZO_FLASH -> "GONZO FLASH"
             ChallengeType.GONZO_SCRAMBLE -> "GONZO SCRAMBLE"
+            ChallengeType.GONZO_ZOOM -> "GONZO ZOOM"
+            ChallengeType.GONZO_BOP -> "GONZO BOP"
+            ChallengeType.GONZO_SHUFFLE -> "GONZO SHUFFLE"
+            ChallengeType.GONZO_PUZZLE -> "GONZO PUZZLE"
+            ChallengeType.GONZO_MAZE -> "GONZO MAZE"
         }
 
         val page = LinearLayout(context).apply {
@@ -1680,6 +1691,8 @@ class QuestController(
         }
     }
 
+    private var miniGameHost: GonzoMiniGameHost? = null
+
     private fun showGonzoMiniGame(render: (GonzoMiniGameHost) -> Unit) {
         screenMode = ScreenMode.GONZO_MINI
         activeQuizSession = null
@@ -1693,6 +1706,7 @@ class QuestController(
             buildHeader = { badge, color, d -> buildHeader(badge, color, d) },
             onWin = { d, fact -> onChallengeWon(d, fact) }
         )
+        miniGameHost = host
         render(host)
     }
 

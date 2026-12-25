@@ -9,10 +9,10 @@ import com.tvquest.screensaver.R
 object GonzoArt {
 
     /** The source art is about 1024px, so shrink it for small tiles. Call off the main thread. */
-    fun decodeTile(resources: Resources, imageKey: String): Bitmap? {
+    fun decodeTile(resources: Resources, imageKey: String, sampleSize: Int = 4): Bitmap? {
         val drawable = drawableFor(imageKey) ?: return null
         return BitmapFactory.decodeResource(
-            resources, drawable, BitmapFactory.Options().apply { inSampleSize = 4 }
+            resources, drawable, BitmapFactory.Options().apply { inSampleSize = sampleSize }
         )
     }
 

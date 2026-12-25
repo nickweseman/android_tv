@@ -390,6 +390,11 @@ class MainActivity : AppCompatActivity() {
             ChallengeType.GONZO_LINEUP -> "Gonzo Lineup"
             ChallengeType.GONZO_FLASH -> "Gonzo Flash"
             ChallengeType.GONZO_SCRAMBLE -> "Gonzo Scramble"
+            ChallengeType.GONZO_ZOOM -> "Gonzo Zoom"
+            ChallengeType.GONZO_BOP -> "Gonzo Bop"
+            ChallengeType.GONZO_SHUFFLE -> "Gonzo Shuffle"
+            ChallengeType.GONZO_PUZZLE -> "Gonzo Puzzle"
+            ChallengeType.GONZO_MAZE -> "Gonzo Maze"
             ChallengeType.GONZO -> "Gonzo TV Quest (Special)"
         }
         val enabledMini = cfg.enabledGonzoMiniGames()
@@ -406,6 +411,11 @@ class MainActivity : AppCompatActivity() {
                     ChallengeType.GONZO_LINEUP -> "📶  Gonzo Lineup"
                     ChallengeType.GONZO_FLASH -> "⚡  Gonzo Flash"
                     ChallengeType.GONZO_SCRAMBLE -> "🔤  Gonzo Scramble"
+                    ChallengeType.GONZO_ZOOM -> "🔬  Gonzo Zoom"
+                    ChallengeType.GONZO_BOP -> "🔨  Gonzo Bop"
+                    ChallengeType.GONZO_SHUFFLE -> "🎁  Gonzo Shuffle"
+                    ChallengeType.GONZO_PUZZLE -> "🧱  Gonzo Puzzle"
+                    ChallengeType.GONZO_MAZE -> "🍕  Gonzo Maze"
                     else -> "🕹  Gonzo Games"
                 }
             } else {

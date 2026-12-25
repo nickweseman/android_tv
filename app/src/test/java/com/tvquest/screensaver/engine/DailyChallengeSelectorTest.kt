@@ -17,9 +17,9 @@ class DailyChallengeSelectorTest {
     }
 
     @Test
-    fun cyclesAcrossAllTenChallengeTypesInTenConsecutiveDays() {
+    fun cyclesAcrossAllFifteenChallengeTypesInFifteenConsecutiveDays() {
         val start = LocalDate.of(2026, 12, 21)
-        val types = (0L..9L).map { offset ->
+        val types = (0L..14L).map { offset ->
             DailyChallengeSelector.selectForDate(start.plusDays(offset)).type
         }
         assertEquals(
@@ -33,7 +33,12 @@ class DailyChallengeSelectorTest {
                 ChallengeType.GONZO_IMPOSTOR,
                 ChallengeType.GONZO_LINEUP,
                 ChallengeType.GONZO_FLASH,
-                ChallengeType.GONZO_SCRAMBLE
+                ChallengeType.GONZO_SCRAMBLE,
+                ChallengeType.GONZO_ZOOM,
+                ChallengeType.GONZO_BOP,
+                ChallengeType.GONZO_SHUFFLE,
+                ChallengeType.GONZO_PUZZLE,
+                ChallengeType.GONZO_MAZE
             ),
             types.toSet()
         )
