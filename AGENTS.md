@@ -2,7 +2,7 @@
 
 Interactive Android TV screensaver ("TV Quest") for Nvidia Shield TV (Android 11) where kids (ages 7–10) solve a daily rotating riddle, trivia question, or D-pad Simon Says mini-game to unlock TV time for the day and build a daily streak.
 
-## Status (as of 2026-12-24)
+## Status (as of 2026-12-25)
 
 - **Phase 0 (Repo & Android Toolchain Setup):** Complete (`6f8ff3e`). Portable Temurin JDK 17 (`17.0.21.1`) and Android SDK (`platform-tools` / `adb` 37.0.3, `platforms;android-34`, `build-tools;34.0.0`) installed under `%LOCALAPPDATA%\Android\`; Shield TV ADB Wi-Fi connection verified (`SHIELD Android TV`, Android 11 / API 30).
 - **Phase 1 (Core Game Engine & Content Bank):** Complete (`476902c`). Gradle 8.7 / AGP 8.5.2 / Kotlin 1.9.24 Android project scaffolded (`minSdk = 26`, `compileSdk = 34`, `targetSdk = 34`), pure-Kotlin engine & unit tests.
@@ -63,11 +63,13 @@ Interactive Android TV screensaver ("TV Quest") for Nvidia Shield TV (Android 11
   - Bop and Maze own the arrow keys on TV through `GonzoMiniGameHost.onDirection` (set per game, cleared on a win).
   - The TV Gonzo Games menu switches to 4 smaller columns above 6 games so all 12 fit.
   - All five were played to a win in a real browser. The TV screens compile and the rules are unit tested, but none has been seen on a TV.
+  - Committed as `63b2392` and pushed. The browser version was confirmed live on that build. Parent Admin deploys from the same push but sits behind Access, so its update was not confirmed. The APK was rebuilt from that commit and is not installed.
+- **Adding another mini-game, everything to touch:** engine and TV screen (Kotlin); `ChallengeModels.kt`, `DailyChallengeSelector.kt` and `QuestConfig.kt`; the `when` branches in `QuestController.kt` and `MainActivity.kt` (the compiler flags most misses); the card in `GonzoGamesActivity.kt` (12 is the most its layout is sized for); `play/public/engine.js` and `app.js`; `web/public/_worker.js`, `mcp.js` and `index.html` (dropdown, checkbox, load, save); rotation counts in the Android and browser tests.
 - **Tests:** 52/52 Android JUnit tests + 8/8 web/MCP Node tests + 10/10 browser-version Node tests passing.
 
 ## Where work picks up next
 
-1. **Install on the Shield and verify live (nothing from 2026-12-23 has run on the real TV yet):**
+1. **Install on the Shield and verify live (nothing from 2026-12-23 onward has run on the real TV yet):**
    - **Follow `SHIELD_SETUP.md`.** Do not run a plain `install -r`: the original signing key is gone, so the installed build must be uninstalled first, which erases the streak unless `tv_quest_prefs.xml` is saved and restored. Its commands are untested on the device.
    - Ask the user before uninstalling, and only after the saved file is confirmed to have content.
    - Let the TV sleep, wake it with the remote, and confirm the quest beats the home screen. Repeat after a reboot, and confirm it stays away once today is solved.
@@ -114,7 +116,7 @@ Interactive Android TV screensaver ("TV Quest") for Nvidia Shield TV (Android 11
   - `GonzoRoster.kt` — Every Gonzo by tier, for the gallery and rarity games.
   - `SimonSaysEngine.kt` — Pure-Kotlin 3-round D-pad Simon Says state machine (configurable round lengths; current-round retry on mistake).
   - `UnlockStreakTracker.kt` — Pure-Kotlin daily unlock & streak tracker with `UnlockStorage` abstraction and streak-preserving `relockToday`.
-- `app/src/test/java/com/tvquest/screensaver/engine/` — JUnit test suite (`ContentBankTest`, `DailyChallengeSelectorTest`, `GonzoBankTest`, `QuestConfigTest`, `QuizSessionAndHistoryTest`, `SimonSaysEngineTest`, `UnlockStreakTrackerTest`).
+- `app/src/test/java/com/tvquest/screensaver/engine/` — JUnit test suite (`ContentBankTest`, `DailyChallengeSelectorTest`, `GonzoArcadeEnginesTest`, `GonzoBankTest`, `GonzoHuntEngineTest`, `GonzoMiniGameEnginesTest`, `MemoryMatchEngineTest`, `QuestConfigTest`, `QuizSessionAndHistoryTest`, `SimonSaysEngineTest`, `UnlockStreakTrackerTest`).
 - `play/` — Browser version (`build.mjs` reads the Kotlin question bank; `public/engine.js` rules, `public/app.js` UI, `public/_worker.js` read-only API, `test/play.test.mjs`).
 - `web/` — Cloudflare Pages Parent Admin web app + dual-auth MCP server (`web/build.mjs`, `web/mint-mcp-token.mjs`, `web/public/index.html`, `web/public/_worker.js`, `web/public/mcp.js`, `web/public/catalog.json`, `web/public/gonzo/`, `web/test/mcp.test.mjs`).
 - `workers/question-generator/` — Scheduled Cloudflare Worker (`tv-quest-question-generator`, weekly cron `0 9 * * 0`) using Workers AI (`@cf/meta/llama-3.1-8b-instruct`) to append deduplicated age 7–10 riddles & trivia into `TV_QUEST_CONFIG` KV.
@@ -176,3 +178,4 @@ Interactive Android TV screensaver ("TV Quest") for Nvidia Shield TV (Android 11
 
 - **2026-12-21:** Project initialized and plan approved (`6f8ff3e`). Completed Phases 1–4 (`476902c`, `56803b0`, `5ef5857`) plus dual-auth MCP/OAuth 2.1 endpoint and scheduled Workers AI question generator (`34c214c`). Verified Phase 3 live on Shield TV (fixed 540dp vertical clipping on long 3-line riddles).
 - **2026-12-23:** Four games, free hints, Gonzo gallery, wake-up quest and browser version (`ff3444b`) built, pushed and deployed to Cloudflare. Weekly generator updated so it keeps unknown settings. Parent Admin `pages.dev` address put behind Access. Questions now wait for OK (`6ef40b4`, deployed). Added Prismarine Gonzo and Fake Gonzo (`2bc94c2`, deployed; the built APK is from this commit). Shield install pending (`SHIELD_SETUP.md`).
+- **2026-12-25:** Added Gonzo Zoom, Bop, Shuffle, Puzzle and Maze (`63b2392`, pushed; browser version confirmed live). Shield install still pending.
