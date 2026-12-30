@@ -74,7 +74,7 @@ If that file is missing, rebuild it with the command in `AGENTS.md` under "Build
 & $adb shell am start -n "$pkg/.MainActivity"
 ```
 
-The menu should show the old streak and `Build 63b2392` at the bottom (a later number if the app was rebuilt since), and the last button should say **"⏰ Quest on TV Wake-up: ON"**.
+The menu should show the old streak and the latest `Build <sha>` at the bottom (from `1a32134` or later), and the last button should say **"⏰ Wake-up: ON"**.
 
 ## Turning on "Quest at TV Wake-up" with the remote
 
@@ -102,13 +102,19 @@ Today's quest must be unsolved. "Re-lock TV for Today" in the TV Quest menu rese
 - [ ] Play Simon Says. It should run 3 rounds.
 - [ ] Play Memory Match.
 - [ ] Play **Gonzo Hunt** from the TV Quest menu. All 29 pictures should fit on the screen, and the arrows should reach every one.
-- [ ] Open **Gonzo Games**. All 12 games should fit on the screen, and the arrows should reach every one.
+- [ ] Open **Gonzo Games**. By default all 12 enabled games should fit on the screen (Catch, Twin, Code, Trail and Spin should stay hidden until enabled in Parent Admin). Once more than 12 games are enabled, verify the grid scrolls smoothly with the D-pad.
 - [ ] Play **Gonzo Zoom**. The close-up should stay inside its frame, and "Zoom Out" should be free.
 - [ ] Play **Gonzo Bop**. The speed should feel fair with the remote, and leaving Evil Gonzo alone should cost nothing.
 - [ ] Play **Gonzo Shuffle**. The box swaps should look smooth enough to follow.
 - [ ] Play **Gonzo Puzzle**. The picked piece and the locked green pieces should be easy to tell apart.
 - [ ] Play **Gonzo Maze**. The arrows should steer, and OK should show the way.
 - [ ] Try Gonzo Battle, Impostor, Lineup, Flash and Scramble too. They haven't been seen on a TV either.
+- [ ] Enable (or force) **Gonzo Catch**, **Gonzo Twin**, **Gonzo Code**, **Gonzo Trail**, and **Gonzo Spin** in Parent Admin and try each on the TV:
+  - **Gonzo Catch**: Left/Right slides smoothly across all 5 lanes; falling speed feels fair; dodging Evil Gonzo costs nothing.
+  - **Gonzo Twin**: Board A and Board B fit cleanly side-by-side; picking the shared Gonzo on Board B highlights both copies.
+  - **Gonzo Code**: Picking 3 suspects, Check Code, Undo, and free Peek Spot #1 all navigate cleanly with D-pad + OK; clues appear on the right.
+  - **Gonzo Trail**: Glowing path previews clearly, "I'm Ready!" / OK works, arrows walk the path, and OK peeks the path for free.
+  - **Gonzo Spin**: 3×3 ring + center Target fit cleanly; pressing OK on STOP! registers hits and misses accurately.
 - [ ] Listen to the Simon Says tones. All four directions should sound right every time.
 
 The Home button still leaves the quest. That is by design.
