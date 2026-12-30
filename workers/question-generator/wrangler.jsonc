@@ -2,6 +2,8 @@
   "name": "tv-quest-question-generator",
   "main": "worker.js",
   "compatibility_date": "2026-12-21",
+  "workers_dev": false,
+  "preview_urls": false,
   "observability": {
     "enabled": true,
     "traces": {
@@ -9,7 +11,7 @@
     }
   },
   "triggers": {
-    "crons": ["0 9 * * 0"]
+    "crons": ["0 9 * * SUN"]
   },
   "ai": {
     "binding": "AI"
