@@ -245,6 +245,11 @@ class QuestController(
             is DailyChallenge.ShuffleChallenge -> showGonzoMiniGame { GonzoArcadeUi.showGonzoShuffle(it, challenge.seed, today) }
             is DailyChallenge.PuzzleChallenge -> showGonzoMiniGame { GonzoArcadeUi.showGonzoPuzzle(it, challenge.seed, today) }
             is DailyChallenge.MazeChallenge -> showGonzoMiniGame { GonzoArcadeUi.showGonzoMaze(it, challenge.seed, today) }
+            is DailyChallenge.CatchChallenge -> showGonzoMiniGame { GonzoPartyUi.showGonzoCatch(it, challenge.seed, today) }
+            is DailyChallenge.TwinChallenge -> showGonzoMiniGame { GonzoPartyUi.showGonzoTwin(it, challenge.seed, today) }
+            is DailyChallenge.CodeChallenge -> showGonzoMiniGame { GonzoPartyUi.showGonzoCode(it, challenge.seed, today) }
+            is DailyChallenge.TrailChallenge -> showGonzoMiniGame { GonzoPartyUi.showGonzoTrail(it, challenge.seed, today) }
+            is DailyChallenge.SpinChallenge -> showGonzoMiniGame { GonzoPartyUi.showGonzoSpin(it, challenge.seed, today) }
             is DailyChallenge.GonzoChallenge -> startQuizSession(
                 type = ChallengeType.GONZO,
                 pinnedFirst = if (activeConfig.activeOverrideFor(today)?.forceQuestionId?.isNotEmpty() == true) {
@@ -452,6 +457,11 @@ class QuestController(
             ChallengeType.GONZO_SHUFFLE -> "GONZO SHUFFLE"
             ChallengeType.GONZO_PUZZLE -> "GONZO PUZZLE"
             ChallengeType.GONZO_MAZE -> "GONZO MAZE"
+            ChallengeType.GONZO_CATCH -> "GONZO CATCH"
+            ChallengeType.GONZO_TWIN -> "GONZO TWIN"
+            ChallengeType.GONZO_CODE -> "GONZO CODE"
+            ChallengeType.GONZO_TRAIL -> "GONZO TRAIL"
+            ChallengeType.GONZO_SPIN -> "GONZO SPIN"
         }
 
         val page = LinearLayout(context).apply {

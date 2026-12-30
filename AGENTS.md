@@ -2,7 +2,7 @@
 
 Interactive Android TV screensaver ("TV Quest") for Nvidia Shield TV (Android 11) where kids (ages 7–10) solve a daily rotating riddle, trivia question, or D-pad Simon Says mini-game to unlock TV time for the day and build a daily streak.
 
-## Status (as of 2026-12-25)
+## Status (as of 2026-12-30)
 
 - **Phase 0 (Repo & Android Toolchain Setup):** Complete (`6f8ff3e`). Portable Temurin JDK 17 (`17.0.21.1`) and Android SDK (`platform-tools` / `adb` 37.0.3, `platforms;android-34`, `build-tools;34.0.0`) installed under `%LOCALAPPDATA%\Android\`; Shield TV ADB Wi-Fi connection verified (`SHIELD Android TV`, Android 11 / API 30).
 - **Phase 1 (Core Game Engine & Content Bank):** Complete (`476902c`). Gradle 8.7 / AGP 8.5.2 / Kotlin 1.9.24 Android project scaffolded (`minSdk = 26`, `compileSdk = 34`, `targetSdk = 34`), pure-Kotlin engine & unit tests.
@@ -64,8 +64,17 @@ Interactive Android TV screensaver ("TV Quest") for Nvidia Shield TV (Android 11
   - The TV Gonzo Games menu switches to 4 smaller columns above 6 games so all 12 fit.
   - All five were played to a win in a real browser. The TV screens compile and the rules are unit tested, but none has been seen on a TV.
   - Committed as `63b2392` and pushed. The browser version was confirmed live on that build. Parent Admin deploys from the same push but sits behind Access, so its update was not confirmed. The APK was rebuilt from that commit and is not installed.
-- **Adding another mini-game, everything to touch:** engine and TV screen (Kotlin); `ChallengeModels.kt`, `DailyChallengeSelector.kt` and `QuestConfig.kt`; the `when` branches in `QuestController.kt` and `MainActivity.kt` (the compiler flags most misses); the card in `GonzoGamesActivity.kt` (12 is the most its layout is sized for); `play/public/engine.js` and `app.js`; `web/public/_worker.js`, `mcp.js` and `index.html` (dropdown, checkbox, load, save); rotation counts in the Android and browser tests.
-- **Tests:** 52/52 Android JUnit tests + 8/8 web/MCP Node tests + 10/10 browser-version Node tests passing.
+- **5 more Gonzo games (all disabled by default, 2026-12-30):** Fresh arcade, perception, deduction, path-memory, and timing games — all default to `false` across Android (`QuestConfig.kt`), Parent Admin (`web/public/_worker.js`, `index.html`, `mcp.js`), and Browser (`play/public/engine.js`) so they stay hidden from the daily rotation, TV menu, and browser home page until turned on individually in Parent Admin or MCP (or tested via `Force Challenge Type Today`). Rules in `GonzoPartyEngines.kt` and `play/public/engine.js`; TV screens in `GonzoPartyUi.kt`.
+  1. **Gonzo Catch** (`GONZO_CATCH` / `gonzoCatch`): slide across 5 lanes to catch falling friendly Gonzos (12 catches, 5 misses); dodge Evil Gonzo.
+  2. **Gonzo Twin** (`GONZO_TWIN` / `gonzoTwin`): Spot-It style — two side-by-side boards of 6–9 Gonzos share exactly 1 Gonzo; spot the twin (6 rounds, 3 misses).
+  3. **Gonzo Code** (`GONZO_CODE` / `gonzoCode`): Mastermind deduction — crack a secret 3-Gonzo lineup from 5–6 suspects using 🟢/🟡/⚫ clues (2 codes, 6 guesses each, free 1-spot peek).
+  4. **Gonzo Trail** (`GONZO_TRAIL` / `gonzoTrail`): watch a glowing stepping-stone path across a grid to the pizza, then walk it from memory (3 growing grids, 4 misses, free peek).
+  5. **Gonzo Spin** (`GONZO_SPIN` / `gonzoSpin`): one-button arcade timing ring — press OK/STOP right when the spotlight lands on the target Gonzo (8 hits, 4 misses, speeds up gently).
+  - Updated `GonzoGamesActivity.kt` to wrap the 4-column grid in a D-pad-scrollable `ScrollView` when more than 12 games are enabled so 13–17+ games never clip on 540dp TV screens.
+  - Default rotation stays at 15 types until any of the 5 new games are enabled.
+  - All 5 engines and disabled-by-default config behavior are unit tested on Android, Web/MCP, and Browser, and the debug APK builds cleanly. Live browser UI check (Chrome DevTools unavailable on this PC) and real Shield TV check are pending.
+- **Adding another mini-game, everything to touch:** engine and TV screen (Kotlin); `ChallengeModels.kt`, `DailyChallengeSelector.kt` and `QuestConfig.kt`; the `when` branches in `QuestController.kt` and `MainActivity.kt` (the compiler flags most misses); the card in `GonzoGamesActivity.kt` (scrolls automatically above 12); `play/public/engine.js`, `app.js` and `index.html`; `web/public/_worker.js`, `mcp.js` and `index.html` (dropdown, checkbox, load, save); rotation/default tests in Android, web and browser suites.
+- **Tests:** 58/58 Android JUnit tests + 9/9 web/MCP Node tests + 11/11 browser-version Node tests passing.
 
 ## Where work picks up next
 
@@ -73,7 +82,8 @@ Interactive Android TV screensaver ("TV Quest") for Nvidia Shield TV (Android 11
    - **Follow `SHIELD_SETUP.md`.** Do not run a plain `install -r`: the original signing key is gone, so the installed build must be uninstalled first, which erases the streak unless `tv_quest_prefs.xml` is saved and restored. Its commands are untested on the device.
    - Ask the user before uninstalling, and only after the saved file is confirmed to have content.
    - Let the TV sleep, wake it with the remote, and confirm the quest beats the home screen. Repeat after a reboot, and confirm it stays away once today is solved.
-   - Check the menu, gallery (tiles are smaller now; the bottom row holds 12), hint button, Go back button, 3-round Simon Says, Gonzo Match, Gonzo Hunt and the 10 other Gonzo games from the couch. For Bop, check the pop-up speed feels fair with the remote; for Shuffle, check the swaps are smooth.
+   - Check the menu (including scrolling when >12 Gonzo games are enabled), gallery (tiles are smaller now; the bottom row holds 12), hint button, Go back button, 3-round Simon Says, Gonzo Match, Gonzo Hunt, the 10 default-on Gonzo games, and the 5 default-off games (Catch, Twin, Code, Trail, Spin) once enabled or forced. For Bop and Catch, check speed feels fair with the remote; for Shuffle, check the swaps are smooth.
+   - Verify the 5 new games in Microsoft Edge on the live browser app once enabled (or forced) in Parent Admin, and confirm all 5 stay unchecked/hidden by default before enabling.
    - Still unconfirmed from 2026-12-21: Simon chime consistency, and MCP over OAuth in Gemini.
 2. **Check the weekly generator** after its first run with the settings fix (Sunday 2026-12-27): `matchPairs` and `enabledTypes.memoryMatch` should be unchanged in `TV_QUEST_CONFIG`.
 3. **Future Gonzo art:** **God Gonzo** is intentionally text-only for now so the user's son can draw him; once a drawing is ready, add it as `gonzo_god` using the "Adding another Gonzo" list above (he is already in the roster and the total, so those counts stay the same).
@@ -100,6 +110,7 @@ Interactive Android TV screensaver ("TV Quest") for Nvidia Shield TV (Android 11
   - `ui/UiHelpers.kt` — TV focusable drawables, scale animations, and shake animation.
   - `ui/QuestController.kt` — Shared interactive UI for 4-of-5 Riddle Vault & Brainy Trivia sessions, D-pad Simon Says, Celebration/Retry overlays, and burn-in-safe Chill Mode.
   - `ui/GonzoArcadeUi.kt` — TV UIs for Gonzo Zoom, Bop, Shuffle, Puzzle and Maze.
+  - `ui/GonzoPartyUi.kt` — TV UIs for Gonzo Catch, Twin, Code, Trail and Spin.
   - `ui/GonzoMiniGamesUi.kt` — TV UIs for the 5 queueable Gonzo games (Battle, Impostor, Lineup, Flash, Scramble).
 - `app/src/main/java/com/tvquest/screensaver/engine/`:
   - `ChallengeModels.kt` — `ChallengeType`, `DpadDirection`, `MultipleChoiceQuestion`, `DailyChallenge`.
@@ -113,10 +124,11 @@ Interactive Android TV screensaver ("TV Quest") for Nvidia Shield TV (Android 11
   - `GonzoHuntEngine.kt` — Pure-Kotlin Gonzo Hunt rules and dealing.
   - `GonzoMiniGameEngines.kt` — Pure-Kotlin rules and dealing for Gonzo Battle, Impostor, Lineup, Flash, and Scramble.
   - `GonzoArcadeEngines.kt` — Pure-Kotlin rules for Gonzo Zoom, Bop, Shuffle, Puzzle and Maze.
+  - `GonzoPartyEngines.kt` — Pure-Kotlin rules for Gonzo Catch, Twin, Code, Trail and Spin.
   - `GonzoRoster.kt` — Every Gonzo by tier, for the gallery and rarity games.
   - `SimonSaysEngine.kt` — Pure-Kotlin 3-round D-pad Simon Says state machine (configurable round lengths; current-round retry on mistake).
   - `UnlockStreakTracker.kt` — Pure-Kotlin daily unlock & streak tracker with `UnlockStorage` abstraction and streak-preserving `relockToday`.
-- `app/src/test/java/com/tvquest/screensaver/engine/` — JUnit test suite (`ContentBankTest`, `DailyChallengeSelectorTest`, `GonzoArcadeEnginesTest`, `GonzoBankTest`, `GonzoHuntEngineTest`, `GonzoMiniGameEnginesTest`, `MemoryMatchEngineTest`, `QuestConfigTest`, `QuizSessionAndHistoryTest`, `SimonSaysEngineTest`, `UnlockStreakTrackerTest`).
+- `app/src/test/java/com/tvquest/screensaver/engine/` — JUnit test suite (`ContentBankTest`, `DailyChallengeSelectorTest`, `GonzoArcadeEnginesTest`, `GonzoBankTest`, `GonzoHuntEngineTest`, `GonzoMiniGameEnginesTest`, `GonzoPartyEnginesTest`, `MemoryMatchEngineTest`, `QuestConfigTest`, `QuizSessionAndHistoryTest`, `SimonSaysEngineTest`, `UnlockStreakTrackerTest`).
 - `play/` — Browser version (`build.mjs` reads the Kotlin question bank; `public/engine.js` rules, `public/app.js` UI, `public/_worker.js` read-only API, `test/play.test.mjs`).
 - `web/` — Cloudflare Pages Parent Admin web app + dual-auth MCP server (`web/build.mjs`, `web/mint-mcp-token.mjs`, `web/public/index.html`, `web/public/_worker.js`, `web/public/mcp.js`, `web/public/catalog.json`, `web/public/gonzo/`, `web/test/mcp.test.mjs`).
 - `workers/question-generator/` — Scheduled Cloudflare Worker (`tv-quest-question-generator`, weekly cron `0 9 * * 0`) using Workers AI (`@cf/meta/llama-3.1-8b-instruct`) to append deduplicated age 7–10 riddles & trivia into `TV_QUEST_CONFIG` KV.
@@ -180,3 +192,4 @@ Interactive Android TV screensaver ("TV Quest") for Nvidia Shield TV (Android 11
 - **2026-12-21:** Project initialized and plan approved (`6f8ff3e`). Completed Phases 1–4 (`476902c`, `56803b0`, `5ef5857`) plus dual-auth MCP/OAuth 2.1 endpoint and scheduled Workers AI question generator (`34c214c`). Verified Phase 3 live on Shield TV (fixed 540dp vertical clipping on long 3-line riddles).
 - **2026-12-23:** Four games, free hints, Gonzo gallery, wake-up quest and browser version (`ff3444b`) built, pushed and deployed to Cloudflare. Weekly generator updated so it keeps unknown settings. Parent Admin `pages.dev` address put behind Access. Questions now wait for OK (`6ef40b4`, deployed). Added Prismarine Gonzo and Fake Gonzo (`2bc94c2`, deployed; the built APK is from this commit). Shield install pending (`SHIELD_SETUP.md`).
 - **2026-12-25:** Added Gonzo Zoom, Bop, Shuffle, Puzzle and Maze (`63b2392`, pushed; browser version confirmed live). Shield install still pending.
+- **2026-12-30:** Added Gonzo Catch, Twin, Code, Trail and Spin (all disabled by default) across Android TV, browser app, Parent Admin, and MCP, plus D-pad scrolling in `GonzoGamesActivity` above 12 games. Shield install and Edge browser pass pending.

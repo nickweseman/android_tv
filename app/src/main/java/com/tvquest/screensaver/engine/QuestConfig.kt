@@ -35,6 +35,11 @@ data class QuestConfig(
     val gonzoShuffleEnabled: Boolean = true,
     val gonzoPuzzleEnabled: Boolean = true,
     val gonzoMazeEnabled: Boolean = true,
+    val gonzoCatchEnabled: Boolean = false,
+    val gonzoTwinEnabled: Boolean = false,
+    val gonzoCodeEnabled: Boolean = false,
+    val gonzoTrailEnabled: Boolean = false,
+    val gonzoSpinEnabled: Boolean = false,
     val matchPairs: Int = MemoryMatchEngine.DEFAULT_PAIRS,
     val simonRoundLengths: List<Int> = DailyChallengeSelector.SIMON_ROUND_LENGTHS,
     val questionsPerSession: Int = 5,
@@ -62,10 +67,15 @@ data class QuestConfig(
         if (gonzoShuffleEnabled) list.add(ChallengeType.GONZO_SHUFFLE)
         if (gonzoPuzzleEnabled) list.add(ChallengeType.GONZO_PUZZLE)
         if (gonzoMazeEnabled) list.add(ChallengeType.GONZO_MAZE)
+        if (gonzoCatchEnabled) list.add(ChallengeType.GONZO_CATCH)
+        if (gonzoTwinEnabled) list.add(ChallengeType.GONZO_TWIN)
+        if (gonzoCodeEnabled) list.add(ChallengeType.GONZO_CODE)
+        if (gonzoTrailEnabled) list.add(ChallengeType.GONZO_TRAIL)
+        if (gonzoSpinEnabled) list.add(ChallengeType.GONZO_SPIN)
         return if (list.isEmpty()) listOf(ChallengeType.RIDDLE) else list
     }
 
-    /** Gonzo mini-games turned on by the parent (all 12 enabled by default). */
+    /** Gonzo mini-games turned on by the parent (first 12 default ON; Catch/Twin/Code/Trail/Spin default OFF). */
     fun enabledGonzoMiniGames(): List<ChallengeType> {
         val list = mutableListOf<ChallengeType>()
         if (matchEnabled) list.add(ChallengeType.MEMORY_MATCH)
@@ -80,6 +90,11 @@ data class QuestConfig(
         if (gonzoShuffleEnabled) list.add(ChallengeType.GONZO_SHUFFLE)
         if (gonzoPuzzleEnabled) list.add(ChallengeType.GONZO_PUZZLE)
         if (gonzoMazeEnabled) list.add(ChallengeType.GONZO_MAZE)
+        if (gonzoCatchEnabled) list.add(ChallengeType.GONZO_CATCH)
+        if (gonzoTwinEnabled) list.add(ChallengeType.GONZO_TWIN)
+        if (gonzoCodeEnabled) list.add(ChallengeType.GONZO_CODE)
+        if (gonzoTrailEnabled) list.add(ChallengeType.GONZO_TRAIL)
+        if (gonzoSpinEnabled) list.add(ChallengeType.GONZO_SPIN)
         return list
     }
 
@@ -110,9 +125,15 @@ data class QuestConfig(
                 val gonzoShuffle = et?.optBoolean("gonzoShuffle", true) ?: true
                 val gonzoPuzzle = et?.optBoolean("gonzoPuzzle", true) ?: true
                 val gonzoMaze = et?.optBoolean("gonzoMaze", true) ?: true
+                val gonzoCatch = et?.optBoolean("gonzoCatch", false) ?: false
+                val gonzoTwin = et?.optBoolean("gonzoTwin", false) ?: false
+                val gonzoCode = et?.optBoolean("gonzoCode", false) ?: false
+                val gonzoTrail = et?.optBoolean("gonzoTrail", false) ?: false
+                val gonzoSpin = et?.optBoolean("gonzoSpin", false) ?: false
                 if (!riddle && !trivia && !simon && !match && !hunt &&
                     !gonzoBattle && !gonzoImpostor && !gonzoLineup && !gonzoFlash && !gonzoScramble &&
-                    !gonzoZoom && !gonzoBop && !gonzoShuffle && !gonzoPuzzle && !gonzoMaze
+                    !gonzoZoom && !gonzoBop && !gonzoShuffle && !gonzoPuzzle && !gonzoMaze &&
+                    !gonzoCatch && !gonzoTwin && !gonzoCode && !gonzoTrail && !gonzoSpin
                 ) {
                     riddle = true
                 }
@@ -150,6 +171,11 @@ data class QuestConfig(
                     gonzoShuffleEnabled = gonzoShuffle,
                     gonzoPuzzleEnabled = gonzoPuzzle,
                     gonzoMazeEnabled = gonzoMaze,
+                    gonzoCatchEnabled = gonzoCatch,
+                    gonzoTwinEnabled = gonzoTwin,
+                    gonzoCodeEnabled = gonzoCode,
+                    gonzoTrailEnabled = gonzoTrail,
+                    gonzoSpinEnabled = gonzoSpin,
                     matchPairs = MemoryMatchEngine.normalizePairs(
                         root.optInt("matchPairs", MemoryMatchEngine.DEFAULT_PAIRS)
                     ),
@@ -240,6 +266,11 @@ data class QuestConfig(
                 "GONZO_SHUFFLE" -> ChallengeType.GONZO_SHUFFLE
                 "GONZO_PUZZLE" -> ChallengeType.GONZO_PUZZLE
                 "GONZO_MAZE" -> ChallengeType.GONZO_MAZE
+                "GONZO_CATCH" -> ChallengeType.GONZO_CATCH
+                "GONZO_TWIN" -> ChallengeType.GONZO_TWIN
+                "GONZO_CODE" -> ChallengeType.GONZO_CODE
+                "GONZO_TRAIL" -> ChallengeType.GONZO_TRAIL
+                "GONZO_SPIN" -> ChallengeType.GONZO_SPIN
                 "GONZO" -> ChallengeType.GONZO
                 else -> null
             }

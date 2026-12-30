@@ -15,22 +15,27 @@ export function normalizeSimonLengths(raw) {
 export function normalizeSettings(raw = {}) {
   const et = raw.enabledTypes || {};
   const types = [
-    ["RIDDLE", et.riddle],
-    ["TRIVIA", et.trivia],
-    ["SIMON_SAYS", et.simonSays],
-    ["MEMORY_MATCH", et.memoryMatch],
-    ["GONZO_HUNT", et.gonzoHunt],
-    ["GONZO_BATTLE", et.gonzoBattle],
-    ["GONZO_IMPOSTOR", et.gonzoImpostor],
-    ["GONZO_LINEUP", et.gonzoLineup],
-    ["GONZO_FLASH", et.gonzoFlash],
-    ["GONZO_SCRAMBLE", et.gonzoScramble],
-    ["GONZO_ZOOM", et.gonzoZoom],
-    ["GONZO_BOP", et.gonzoBop],
-    ["GONZO_SHUFFLE", et.gonzoShuffle],
-    ["GONZO_PUZZLE", et.gonzoPuzzle],
-    ["GONZO_MAZE", et.gonzoMaze],
-  ].filter(([, on]) => on !== false).map(([type]) => type);
+    ["RIDDLE", et.riddle, true],
+    ["TRIVIA", et.trivia, true],
+    ["SIMON_SAYS", et.simonSays, true],
+    ["MEMORY_MATCH", et.memoryMatch, true],
+    ["GONZO_HUNT", et.gonzoHunt, true],
+    ["GONZO_BATTLE", et.gonzoBattle, true],
+    ["GONZO_IMPOSTOR", et.gonzoImpostor, true],
+    ["GONZO_LINEUP", et.gonzoLineup, true],
+    ["GONZO_FLASH", et.gonzoFlash, true],
+    ["GONZO_SCRAMBLE", et.gonzoScramble, true],
+    ["GONZO_ZOOM", et.gonzoZoom, true],
+    ["GONZO_BOP", et.gonzoBop, true],
+    ["GONZO_SHUFFLE", et.gonzoShuffle, true],
+    ["GONZO_PUZZLE", et.gonzoPuzzle, true],
+    ["GONZO_MAZE", et.gonzoMaze, true],
+    ["GONZO_CATCH", et.gonzoCatch, false],
+    ["GONZO_TWIN", et.gonzoTwin, false],
+    ["GONZO_CODE", et.gonzoCode, false],
+    ["GONZO_TRAIL", et.gonzoTrail, false],
+    ["GONZO_SPIN", et.gonzoSpin, false],
+  ].filter(([, on, def]) => (def ? on !== false : on === true)).map(([type]) => type);
   const questionsPerSession = intIn(raw.questionsPerSession, 1, 10, 5);
   return {
     types: types.length ? types : ["RIDDLE"],
@@ -832,6 +837,377 @@ export class GonzoMaze {
     if (!this.isSolved || this.isOver) return false;
     this.mazeIndex++;
     this.at = 0;
+    return true;
+  }
+}
+
+/** 11. Gonzo Catch: slide across 5 lanes to catch friendly Gonzos, dodge Evil Gonzo. */
+export class GonzoCatch {
+  static LANES = 5;
+  static CATCH_ROW = 4;
+  static TARGET_CATCHES = 12;
+  static MAX_MISSES = 5;
+  static SPAWN_EVERY = 2;
+  static MAX_ACTIVE = 3;
+  static TRAP_KEY = "gonzo_evil";
+  constructor(gonzos, rng = Math.random) {
+    this.rng = rng;
+    this.trap = gonzos.find((g) => g.imageKey === GonzoCatch.TRAP_KEY);
+    this.friends = gonzos.filter((g) => g !== this.trap);
+    this.catcherLane = Math.floor(GonzoCatch.LANES / 2);
+    this.catches = 0;
+    this.misses = 0;
+    this.items = [];
+    this.nextId = 1;
+    this.tickCount = 0;
+    this.lastSpawnLane = -1;
+    this.lastWasTrap = false;
+  }
+  get isOver() {
+    return this.catches >= GonzoCatch.TARGET_CATCHES || this.misses >= GonzoCatch.MAX_MISSES;
+  }
+  get tickMs() {
+    return Math.max(440, 640 - this.catches * 16);
+  }
+  move(dir) {
+    if (this.isOver) return false;
+    if (dir === "LEFT") return this.moveToLane(Math.max(0, this.catcherLane - 1));
+    if (dir === "RIGHT") return this.moveToLane(Math.min(GonzoCatch.LANES - 1, this.catcherLane + 1));
+    return false;
+  }
+  moveToLane(lane) {
+    if (this.isOver || lane < 0 || lane >= GonzoCatch.LANES || lane === this.catcherLane) return false;
+    this.catcherLane = lane;
+    return true;
+  }
+  step() {
+    if (this.isOver) return { events: [], spawned: null };
+    const events = [];
+    const remaining = [];
+    for (const item of this.items) {
+      const nextRow = item.row + 1;
+      if (nextRow >= GonzoCatch.CATCH_ROW) {
+        const landed = { ...item, row: GonzoCatch.CATCH_ROW };
+        const hit = landed.lane === this.catcherLane;
+        let kind;
+        if (hit && landed.trap) {
+          this.misses++;
+          kind = this.isOver ? "lost" : "trapped";
+        } else if (hit) {
+          this.catches++;
+          kind = this.isOver ? "won" : "caught";
+        } else if (landed.trap) {
+          kind = "dodged";
+        } else {
+          this.misses++;
+          kind = this.isOver ? "lost" : "dropped";
+        }
+        events.push({ item: landed, kind });
+      } else {
+        remaining.push({ ...item, row: nextRow });
+      }
+    }
+    this.items = this.isOver ? [] : remaining;
+    if (this.isOver) return { events, spawned: null };
+
+    let spawned = null;
+    if (this.tickCount % GonzoCatch.SPAWN_EVERY === 0 && this.items.length < GonzoCatch.MAX_ACTIVE) {
+      const lanes = Array.from({ length: GonzoCatch.LANES }, (_, i) => i).filter((l) => l !== this.lastSpawnLane);
+      const lane = lanes[Math.floor(this.rng() * lanes.length)];
+      const trap = Boolean(this.trap && this.tickCount > 0 && !this.lastWasTrap && this.rng() < 0.25);
+      const gonzo = trap ? this.trap : this.friends[Math.floor(this.rng() * this.friends.length)];
+      spawned = { id: this.nextId++, lane, row: 0, gonzo, trap };
+      this.items.push(spawned);
+      this.lastSpawnLane = lane;
+      this.lastWasTrap = trap;
+    }
+    this.tickCount++;
+    return { events, spawned };
+  }
+}
+
+/** 12. Gonzo Twin: Spot-It style — find the 1 Gonzo that appears on BOTH boards. */
+export class GonzoTwin {
+  static MAX_MISSES = 3;
+  static CARD_SIZES = [6, 6, 8, 8, 9, 9];
+  constructor(gonzos, rng = Math.random) {
+    this.rounds = GonzoTwin.CARD_SIZES.map((size) => {
+      const bag = shuffle(gonzos, rng);
+      const twin = bag[0];
+      const left = shuffle([twin, ...bag.slice(1, size)], rng);
+      const right = shuffle([twin, ...bag.slice(size, 2 * size - 1)], rng);
+      return { twin, left, right, leftTwinIndex: left.indexOf(twin), rightTwinIndex: right.indexOf(twin) };
+    });
+    this.roundsCleared = 0;
+    this.misses = 0;
+    this.roundIndex = 0;
+    this.roundResolved = false;
+    this.eliminated = new Set();
+  }
+  get maxMisses() {
+    return GonzoTwin.MAX_MISSES;
+  }
+  get isOver() {
+    return this.roundsCleared >= this.rounds.length || this.misses >= GonzoTwin.MAX_MISSES;
+  }
+  get currentRound() {
+    return this.rounds[this.roundIndex];
+  }
+  pickByKey(imageKey) {
+    if (this.isOver || this.roundResolved || this.eliminated.has(imageKey)) return "ignored";
+    const r = this.currentRound;
+    if (!r.left.some((g) => g.imageKey === imageKey) && !r.right.some((g) => g.imageKey === imageKey)) return "ignored";
+    if (imageKey === r.twin.imageKey) {
+      this.roundsCleared++;
+      this.roundResolved = true;
+      return this.isOver ? "won" : "found";
+    }
+    this.eliminated.add(imageKey);
+    this.misses++;
+    this.roundResolved = this.isOver;
+    return this.isOver ? "lost" : "miss";
+  }
+  advance() {
+    if (this.isOver || !this.roundResolved) return false;
+    this.roundIndex++;
+    this.roundResolved = false;
+    this.eliminated.clear();
+    return true;
+  }
+}
+
+/** 13. Gonzo Code: Mastermind deduction with 3-Gonzo secret lineup. */
+export class GonzoCode {
+  static CODE_LENGTH = 3;
+  static MAX_GUESSES = 6;
+  static POOL_SIZES = [5, 6];
+  constructor(gonzos, rng = Math.random) {
+    this.rounds = GonzoCode.POOL_SIZES.map((poolSize) => {
+      const pool = shuffle(gonzos, rng).slice(0, poolSize);
+      const secret = shuffle(Array.from({ length: poolSize }, (_, i) => i), rng).slice(0, GonzoCode.CODE_LENGTH);
+      return { pool, secret };
+    });
+    this.roundIndex = 0;
+    this.roundsCracked = 0;
+    this.roundResolved = false;
+    this.draft = [];
+    this.history = [];
+    this.revealed = new Map();
+  }
+  get currentRound() {
+    return this.rounds[this.roundIndex];
+  }
+  get guessesLeft() {
+    return Math.max(0, GonzoCode.MAX_GUESSES - this.history.length);
+  }
+  get canSubmit() {
+    return !this.isOver && !this.roundResolved && this.draft.length === GonzoCode.CODE_LENGTH;
+  }
+  get isLost() {
+    return this.roundResolved && this.history.at(-1)?.exact !== GonzoCode.CODE_LENGTH;
+  }
+  get isOver() {
+    return this.roundsCracked >= this.rounds.length || this.isLost;
+  }
+  canPeek() {
+    return !this.isOver && !this.roundResolved && this.revealed.size < 1;
+  }
+  peekHint() {
+    if (!this.canPeek()) return null;
+    for (let slot = 0; slot < GonzoCode.CODE_LENGTH; slot++) {
+      if (!this.revealed.has(slot)) {
+        const poolIndex = this.currentRound.secret[slot];
+        this.revealed.set(slot, poolIndex);
+        return { slot, poolIndex };
+      }
+    }
+    return null;
+  }
+  pickSuspect(poolIndex) {
+    if (this.isOver || this.roundResolved) return false;
+    if (poolIndex < 0 || poolIndex >= this.currentRound.pool.length) return false;
+    if (this.draft.length >= GonzoCode.CODE_LENGTH || this.draft.includes(poolIndex)) return false;
+    this.draft.push(poolIndex);
+    return true;
+  }
+  undo() {
+    if (this.isOver || this.roundResolved || !this.draft.length) return false;
+    this.draft.pop();
+    return true;
+  }
+  submit() {
+    if (!this.canSubmit) return "ignored";
+    const picks = [...this.draft];
+    this.draft = [];
+    const { secret } = this.currentRound;
+    let exact = 0;
+    let misplaced = 0;
+    picks.forEach((p, i) => {
+      if (p === secret[i]) exact++;
+      else if (secret.includes(p)) misplaced++;
+    });
+    this.history.push({ picks, exact, misplaced, misses: picks.length - exact - misplaced });
+    if (exact === GonzoCode.CODE_LENGTH) {
+      this.roundsCracked++;
+      this.roundResolved = true;
+      return this.roundsCracked >= this.rounds.length ? "won" : "cracked";
+    }
+    if (this.history.length >= GonzoCode.MAX_GUESSES) {
+      this.roundResolved = true;
+      return "lost";
+    }
+    return "clue";
+  }
+  advance() {
+    if (this.isOver || !this.roundResolved || this.isLost) return false;
+    this.roundIndex++;
+    this.roundResolved = false;
+    this.draft = [];
+    this.history = [];
+    this.revealed.clear();
+    return true;
+  }
+}
+
+/** 14. Gonzo Trail: remember the glowing stepping-stone path and walk to the pizza. */
+export class GonzoTrail {
+  static MAX_MISSES = 4;
+  static GOAL_KEY = "gonzo_pizza";
+  static LEVELS = [
+    { cols: 4, rows: 3, previewMs: 3200 },
+    { cols: 5, rows: 4, previewMs: 3800 },
+    { cols: 5, rows: 5, previewMs: 4400 },
+  ];
+  static generatePath(cols, rows, rng = Math.random) {
+    const path = [];
+    let y = Math.floor(rng() * rows);
+    path.push(y * cols);
+    for (let x = 0; x < cols - 1; x++) {
+      const nx = x + 1;
+      path.push(y * cols + nx);
+      const maxWiggle = nx === cols - 1 ? 1 : 2;
+      const targetY = Math.floor(rng() * rows);
+      const delta = Math.max(-maxWiggle, Math.min(maxWiggle, targetY - y));
+      const dir = delta >= 0 ? 1 : -1;
+      for (let s = 0; s < Math.abs(delta); s++) {
+        y += dir;
+        path.push(y * cols + nx);
+      }
+    }
+    return path;
+  }
+  constructor(gonzos, rng = Math.random) {
+    const heroes = shuffle(gonzos.filter((g) => g.imageKey !== GonzoTrail.GOAL_KEY), rng);
+    this.bridges = GonzoTrail.LEVELS.map(({ cols, rows, previewMs }, i) => {
+      const path = GonzoTrail.generatePath(cols, rows, rng);
+      return { hero: heroes[i], cols, rows, path, start: path[0], goal: path.at(-1), previewMs };
+    });
+    this.bridgeIndex = 0;
+    this.stepIndex = 0;
+    this.misses = 0;
+    this.watching = true;
+  }
+  get current() {
+    return this.bridges[this.bridgeIndex];
+  }
+  get position() {
+    return this.current.path[this.stepIndex];
+  }
+  get visited() {
+    return new Set(this.current.path.slice(0, this.stepIndex + 1));
+  }
+  get isBridgeCleared() {
+    return this.stepIndex === this.current.path.length - 1;
+  }
+  get isOver() {
+    return (this.isBridgeCleared && this.bridgeIndex === this.bridges.length - 1) || this.misses >= GonzoTrail.MAX_MISSES;
+  }
+  startWalking() {
+    this.watching = false;
+  }
+  move(dir) {
+    if (this.watching || this.isOver || this.isBridgeCleared) return "ignored";
+    const next = GonzoMaze.neighbor(this.position, dir, this.current.cols, this.current.rows);
+    return next < 0 ? "ignored" : this.stepTo(next);
+  }
+  stepTo(cell) {
+    if (this.watching || this.isOver || this.isBridgeCleared) return "ignored";
+    const { cols, rows, path } = this.current;
+    if (cell < 0 || cell >= cols * rows) return "ignored";
+    const cx = this.position % cols;
+    const cy = Math.floor(this.position / cols);
+    const nx = cell % cols;
+    const ny = Math.floor(cell / cols);
+    if (Math.abs(cx - nx) + Math.abs(cy - ny) !== 1) return "ignored";
+    if (this.visited.has(cell)) return "ignored";
+    if (cell === path[this.stepIndex + 1]) {
+      this.stepIndex++;
+      if (this.isBridgeCleared) return this.bridgeIndex === this.bridges.length - 1 ? "won" : "cleared";
+      return "safe";
+    }
+    this.misses++;
+    return this.misses >= GonzoTrail.MAX_MISSES ? "lost" : "wrong";
+  }
+  advance() {
+    if (!this.isBridgeCleared || this.isOver) return false;
+    this.bridgeIndex++;
+    this.stepIndex = 0;
+    this.watching = true;
+    return true;
+  }
+}
+
+/** 15. Gonzo Spin: stop the spotlight ring right on the target Gonzo. */
+export class GonzoSpin {
+  static RING_SIZE = 8;
+  static TARGET_HITS = 8;
+  static MAX_MISSES = 4;
+  constructor(gonzos, rng = Math.random) {
+    this.roster = gonzos;
+    this.rng = rng;
+    this.hits = 0;
+    this.misses = 0;
+    this.paused = false;
+    this.dealRing();
+  }
+  dealRing() {
+    this.ring = shuffle(this.roster, this.rng).slice(0, GonzoSpin.RING_SIZE);
+    this.targetIndex = Math.floor(this.rng() * GonzoSpin.RING_SIZE);
+    this.cursor = (this.targetIndex + GonzoSpin.RING_SIZE / 2) % GonzoSpin.RING_SIZE;
+  }
+  get target() {
+    return this.ring[this.targetIndex];
+  }
+  get isOver() {
+    return this.hits >= GonzoSpin.TARGET_HITS || this.misses >= GonzoSpin.MAX_MISSES;
+  }
+  get stepMs() {
+    return Math.max(250, 460 - this.hits * 28);
+  }
+  tick() {
+    if (this.isOver || this.paused) return this.cursor;
+    this.cursor = (this.cursor + 1) % GonzoSpin.RING_SIZE;
+    return this.cursor;
+  }
+  stop() {
+    if (this.isOver || this.paused) return "ignored";
+    this.paused = true;
+    if (this.cursor === this.targetIndex) {
+      this.hits++;
+      return this.hits >= GonzoSpin.TARGET_HITS ? "won" : "hit";
+    }
+    this.misses++;
+    return this.misses >= GonzoSpin.MAX_MISSES ? "lost" : "miss";
+  }
+  nextRound() {
+    if (this.isOver) return false;
+    this.dealRing();
+    this.paused = false;
+    return true;
+  }
+  resume() {
+    if (this.isOver) return false;
+    this.paused = false;
     return true;
   }
 }

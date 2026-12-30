@@ -244,3 +244,75 @@ test("Zoom, Bop, Shuffle, Puzzle and Maze default ON, turn off one by one, and p
     }
   }
 });
+
+test("Catch, Twin, Code, Trail and Spin default OFF, turn ON individually, and play cleanly", () => {
+  const party = ["GONZO_CATCH", "GONZO_TWIN", "GONZO_CODE", "GONZO_TRAIL", "GONZO_SPIN"];
+  for (const t of party) assert.ok(!settings().types.includes(t), `${t} must default OFF`);
+  const withTwoOn = settings({ enabledTypes: { gonzoCatch: true, gonzoSpin: true } }).types;
+  assert.ok(withTwoOn.includes("GONZO_CATCH") && withTwoOn.includes("GONZO_SPIN"));
+  assert.ok(!withTwoOn.includes("GONZO_TWIN") && !withTwoOn.includes("GONZO_CODE") && !withTwoOn.includes("GONZO_TRAIL"));
+
+  const allArt = parseRoster().flatMap((t) => t.gonzos).filter((g) => g.imageKey);
+
+  for (let n = 0; n < 30; n++) {
+    // 11. Gonzo Catch
+    const catcher = new G.GonzoCatch(allArt);
+    let guard = 0;
+    while (!catcher.isOver && guard++ < 250) {
+      const landing = catcher.items.find((it) => it.row === G.GonzoCatch.CATCH_ROW - 1);
+      if (landing) {
+        catcher.moveToLane(landing.trap ? (landing.lane + 1) % G.GonzoCatch.LANES : landing.lane);
+      }
+      catcher.step();
+    }
+    assert.deepEqual([catcher.isOver, catcher.catches, catcher.misses], [true, 12, 0]);
+
+    // 12. Gonzo Twin
+    const twin = new G.GonzoTwin(allArt);
+    for (let i = 1; i <= 6; i++) {
+      const r = twin.currentRound;
+      const leftSet = new Set(r.left.map((g) => g.imageKey));
+      const overlap = r.right.filter((g) => leftSet.has(g.imageKey));
+      assert.deepEqual(overlap.map((g) => g.imageKey), [r.twin.imageKey]);
+      assert.equal(twin.pickByKey(r.twin.imageKey), i === 6 ? "won" : "found");
+      assert.equal(twin.advance(), i < 6);
+    }
+
+    // 13. Gonzo Code
+    const code = new G.GonzoCode(allArt);
+    for (let i = 1; i <= 2; i++) {
+      const r = code.currentRound;
+      const peek = code.peekHint();
+      assert.deepEqual(peek, { slot: 0, poolIndex: r.secret[0] });
+      assert.equal(code.peekHint(), null);
+      const rot = [r.secret[1], r.secret[2], r.secret[0]];
+      rot.forEach((p) => assert.equal(code.pickSuspect(p), true));
+      assert.equal(code.submit(), "clue");
+      assert.deepEqual([code.history.at(-1).exact, code.history.at(-1).misplaced], [0, 3]);
+      r.secret.forEach((p) => assert.equal(code.pickSuspect(p), true));
+      assert.equal(code.submit(), i === 2 ? "won" : "cracked");
+      assert.equal(code.advance(), i < 2);
+    }
+
+    // 14. Gonzo Trail
+    const trail = new G.GonzoTrail(allArt);
+    assert.equal(trail.move("RIGHT"), "ignored");
+    for (let i = 1; i <= 3; i++) {
+      const b = trail.current;
+      trail.startWalking();
+      let res;
+      for (let k = 1; k < b.path.length; k++) res = trail.stepTo(b.path[k]);
+      assert.equal(res, i === 3 ? "won" : "cleared");
+      assert.equal(trail.advance(), i < 3);
+    }
+
+    // 15. Gonzo Spin
+    const spin = new G.GonzoSpin(allArt);
+    for (let i = 1; i <= 8; i++) {
+      while (spin.cursor !== spin.targetIndex) spin.tick();
+      assert.equal(spin.stop(), i === 8 ? "won" : "hit");
+      assert.equal(spin.nextRound(), i < 8);
+    }
+    assert.deepEqual([spin.hits, spin.misses], [8, 0]);
+  }
+});

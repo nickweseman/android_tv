@@ -310,6 +310,11 @@
               <option value="GONZO_SHUFFLE">🎁 Gonzo Shuffle</option>
               <option value="GONZO_PUZZLE">🧱 Gonzo Puzzle</option>
               <option value="GONZO_MAZE">🍕 Gonzo Maze</option>
+              <option value="GONZO_CATCH">🧺 Gonzo Catch</option>
+              <option value="GONZO_TWIN">👯 Gonzo Twin</option>
+              <option value="GONZO_CODE">🔐 Gonzo Code</option>
+              <option value="GONZO_TRAIL">🌉 Gonzo Trail</option>
+              <option value="GONZO_SPIN">🎯 Gonzo Spin</option>
               <option value="GONZO">🌟 Gonzo TV Quest (Special)</option>
             </optgroup>
           </select>
@@ -397,6 +402,26 @@
           <div class="toggle-row">
             <label class="switch"><input type="checkbox" id="chkGonzoMaze" /> <strong>🍕 Gonzo Maze</strong></label>
             <span class="subtitle">Steer a hungry Gonzo to the pizza</span>
+          </div>
+          <div class="toggle-row">
+            <label class="switch"><input type="checkbox" id="chkGonzoCatch" /> <strong>🧺 Gonzo Catch</strong></label>
+            <span class="subtitle">Catch falling Gonzos, dodge Evil Gonzo</span>
+          </div>
+          <div class="toggle-row">
+            <label class="switch"><input type="checkbox" id="chkGonzoTwin" /> <strong>👯 Gonzo Twin</strong></label>
+            <span class="subtitle">Spot the 1 Gonzo on both boards</span>
+          </div>
+          <div class="toggle-row">
+            <label class="switch"><input type="checkbox" id="chkGonzoCode" /> <strong>🔐 Gonzo Code</strong></label>
+            <span class="subtitle">Crack the secret 3-Gonzo lineup</span>
+          </div>
+          <div class="toggle-row">
+            <label class="switch"><input type="checkbox" id="chkGonzoTrail" /> <strong>🌉 Gonzo Trail</strong></label>
+            <span class="subtitle">Remember the glowing path to the pizza</span>
+          </div>
+          <div class="toggle-row">
+            <label class="switch"><input type="checkbox" id="chkGonzoSpin" /> <strong>🎯 Gonzo Spin</strong></label>
+            <span class="subtitle">Stop the light on the target Gonzo</span>
           </div>
         </div>
         <div class="btn-row">
@@ -771,6 +796,11 @@
       document.getElementById("chkGonzoShuffle").checked = Boolean(config.enabledTypes.gonzoShuffle);
       document.getElementById("chkGonzoPuzzle").checked = Boolean(config.enabledTypes.gonzoPuzzle);
       document.getElementById("chkGonzoMaze").checked = Boolean(config.enabledTypes.gonzoMaze);
+      document.getElementById("chkGonzoCatch").checked = Boolean(config.enabledTypes.gonzoCatch);
+      document.getElementById("chkGonzoTwin").checked = Boolean(config.enabledTypes.gonzoTwin);
+      document.getElementById("chkGonzoCode").checked = Boolean(config.enabledTypes.gonzoCode);
+      document.getElementById("chkGonzoTrail").checked = Boolean(config.enabledTypes.gonzoTrail);
+      document.getElementById("chkGonzoSpin").checked = Boolean(config.enabledTypes.gonzoSpin);
       document.getElementById("matchDifficulty").value = String(config.matchPairs || 6);
       document.getElementById("chkSound").checked = config.soundEnabled;
 
@@ -978,9 +1008,15 @@
       const gonzoShuffle = document.getElementById("chkGonzoShuffle").checked;
       const gonzoPuzzle = document.getElementById("chkGonzoPuzzle").checked;
       const gonzoMaze = document.getElementById("chkGonzoMaze").checked;
+      const gonzoCatch = document.getElementById("chkGonzoCatch").checked;
+      const gonzoTwin = document.getElementById("chkGonzoTwin").checked;
+      const gonzoCode = document.getElementById("chkGonzoCode").checked;
+      const gonzoTrail = document.getElementById("chkGonzoTrail").checked;
+      const gonzoSpin = document.getElementById("chkGonzoSpin").checked;
       const enabledTypes = {
         riddle, trivia, simonSays, memoryMatch, gonzoHunt, gonzoBattle, gonzoImpostor, gonzoLineup, gonzoFlash, gonzoScramble,
         gonzoZoom, gonzoBop, gonzoShuffle, gonzoPuzzle, gonzoMaze,
+        gonzoCatch, gonzoTwin, gonzoCode, gonzoTrail, gonzoSpin,
       };
       if (!Object.values(enabledTypes).some(Boolean)) {
         showToast("Keep at least one challenge type enabled!", true);

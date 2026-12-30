@@ -17,11 +17,17 @@ const GAMES = {
   GONZO_SHUFFLE: { name: "Gonzo Shuffle", icon: "🎁", color: "var(--gold)", desc: "Follow the box where Gonzo hides" },
   GONZO_PUZZLE: { name: "Gonzo Puzzle", icon: "🧱", color: "var(--purple)", desc: "Swap the pieces to fix the picture" },
   GONZO_MAZE: { name: "Gonzo Maze", icon: "🍕", color: "var(--pink)", desc: "Steer a hungry Gonzo to the pizza" },
+  GONZO_CATCH: { name: "Gonzo Catch", icon: "🧺", color: "var(--green)", desc: "Catch falling Gonzos, dodge Evil Gonzo" },
+  GONZO_TWIN: { name: "Gonzo Twin", icon: "👯", color: "var(--cyan)", desc: "Spot the 1 Gonzo on both boards" },
+  GONZO_CODE: { name: "Gonzo Code", icon: "🔐", color: "var(--purple)", desc: "Crack the secret 3-Gonzo lineup" },
+  GONZO_TRAIL: { name: "Gonzo Trail", icon: "🌉", color: "var(--gold)", desc: "Remember the glowing path to the pizza" },
+  GONZO_SPIN: { name: "Gonzo Spin", icon: "🎯", color: "var(--pink)", desc: "Stop the light on the target Gonzo" },
   GONZO: { name: "Gonzo Quest", icon: "🌟", color: "var(--pink)", desc: "6-question special Gonzo quiz" },
 };
 const CLASSIC_GAMES = ["RIDDLE", "TRIVIA", "SIMON_SAYS"];
 const GONZO_MINI_GAMES = ["MEMORY_MATCH", "GONZO_HUNT", "GONZO_BATTLE", "GONZO_IMPOSTOR", "GONZO_LINEUP", "GONZO_FLASH", "GONZO_SCRAMBLE",
-  "GONZO_ZOOM", "GONZO_BOP", "GONZO_SHUFFLE", "GONZO_PUZZLE", "GONZO_MAZE"];
+  "GONZO_ZOOM", "GONZO_BOP", "GONZO_SHUFFLE", "GONZO_PUZZLE", "GONZO_MAZE",
+  "GONZO_CATCH", "GONZO_TWIN", "GONZO_CODE", "GONZO_TRAIL", "GONZO_SPIN"];
 const ARROWS = { ArrowUp: "UP", ArrowRight: "RIGHT", ArrowDown: "DOWN", ArrowLeft: "LEFT" };
 
 // --- Subtle Starfield & Victory Confetti -------------------------------------
@@ -284,6 +290,11 @@ function start(next) {
   if (play.type === "GONZO_SHUFFLE") return gonzoShuffle();
   if (play.type === "GONZO_PUZZLE") return gonzoPuzzle();
   if (play.type === "GONZO_MAZE") return gonzoMaze();
+  if (play.type === "GONZO_CATCH") return gonzoCatch();
+  if (play.type === "GONZO_TWIN") return gonzoTwin();
+  if (play.type === "GONZO_CODE") return gonzoCode();
+  if (play.type === "GONZO_TRAIL") return gonzoTrail();
+  if (play.type === "GONZO_SPIN") return gonzoSpin();
   const session = G.buildSession(play.type, content.questions, settings, progress.seen, play.pinnedId);
   save({ seen: session.seen });
   nextItem(session);
@@ -1239,6 +1250,449 @@ function gonzoMaze() {
     onArrow = move;
     draw();
     hint.focus();
+  }
+  render();
+}
+
+// --- 11. Gonzo Catch ---------------------------------------------------------
+function gonzoCatch() {
+  const game = new G.GonzoCatch(artGonzos());
+  const status = el("p", { className: "center progress" });
+  const banner = el("p", { className: "banner", textContent: "Use ◀ and ▶ (or click a lane) to catch friendly Gonzos! Dodge Evil Gonzo!" });
+  const rows = G.GonzoCatch.CATCH_ROW + 1;
+  const lanes = G.GonzoCatch.LANES;
+  const cells = Array.from({ length: rows * lanes }, (_, idx) => {
+    const lane = idx % lanes;
+    const isCatchRow = Math.floor(idx / lanes) === G.GonzoCatch.CATCH_ROW;
+    return el("div", {
+      className: `catch-cell${isCatchRow ? " catch-lane" : ""}`,
+      onclick: () => {
+        if (game.moveToLane(lane)) draw();
+      },
+    });
+  });
+  const board = el("div", { className: "catch-board" }, ...cells);
+  board.style.setProperty("--lanes", lanes);
+
+  function draw() {
+    status.textContent = `Caught ${game.catches}/${G.GonzoCatch.TARGET_CATCHES} · Misses left: ${G.GonzoCatch.MAX_MISSES - game.misses}`;
+    cells.forEach((c) => {
+      c.classList.remove("catcher", "trap-cell");
+      c.replaceChildren();
+    });
+    for (const item of game.items) {
+      const idx = item.row * lanes + item.lane;
+      const c = cells[idx];
+      if (!c) continue;
+      if (item.trap) c.classList.add("trap-cell");
+      c.append(el("img", { src: imageUrl(item.gonzo.imageKey), alt: item.gonzo.name }));
+    }
+    const tray = cells[G.GonzoCatch.CATCH_ROW * lanes + game.catcherLane];
+    tray.classList.add("catcher");
+    tray.textContent = "🧺";
+  }
+
+  function move(dir) {
+    if (game.move(dir)) draw();
+  }
+
+  function tickLoop() {
+    later(game.tickMs, () => {
+      if (game.isOver) return;
+      const { events } = game.step();
+      draw();
+      for (const ev of events) {
+        if (ev.kind === "caught") {
+          sounds.step("UP");
+          sayIn(banner, `★ Caught ${ev.item.gonzo.name}!`, true);
+        } else if (ev.kind === "dodged") {
+          sounds.step("RIGHT");
+          sayIn(banner, "★ Nice dodge! Evil Gonzo missed you.", true);
+        } else if (ev.kind === "dropped") {
+          sounds.wrong();
+          sayIn(banner, `Missed ${ev.item.gonzo.name}! Slide over fast!`);
+        } else if (ev.kind === "trapped") {
+          sounds.wrong();
+          sayIn(banner, "Uh-oh! You caught Evil Gonzo! Dodge him!");
+        } else if (ev.kind === "won") {
+          sayIn(banner, "★ Awesome catch!", true);
+          return later(900, () => won(`Quick hands! You caught ${game.catches} Gonzos with ${missCount(game.misses)}!`));
+        } else if (ev.kind === "lost") {
+          sounds.wrong();
+          sayIn(banner, "Out of misses! Here comes a fresh drop...");
+          return later(2200, gonzoCatch);
+        }
+      }
+      if (!game.isOver) tickLoop();
+    });
+  }
+
+  show(GAMES.GONZO_CATCH.color, header("🧺 Gonzo Catch"), status, board, banner,
+    el("div", { className: "row maze-keys" },
+      el("button", { textContent: "◀ Left", onclick: () => move("LEFT") }),
+      el("button", { textContent: "Right ▶", onclick: () => move("RIGHT") })));
+  game.friends.concat(game.trap ?? []).forEach((g) => (new Image().src = imageUrl(g.imageKey)));
+  onArrow = move;
+  draw();
+  later(900, tickLoop);
+}
+
+// --- 12. Gonzo Twin ----------------------------------------------------------
+function gonzoTwin() {
+  const game = new G.GonzoTwin(artGonzos());
+  function render() {
+    const r = game.currentRound;
+    const status = el("p", { className: "center progress" });
+    const banner = el("p", { className: "banner", textContent: "Spot the 1 Gonzo that appears on BOTH boards!" });
+    const allButtons = new Map();
+
+    const updateStatus = () => {
+      status.textContent = `Round ${game.roundIndex + 1}/${game.rounds.length} · Misses left: ${game.maxMisses - game.misses}`;
+    };
+
+    function pick(g) {
+      const res = game.pickByKey(g.imageKey);
+      if (res === "ignored") return;
+      updateStatus();
+      const right = res === "found" || res === "won";
+      (allButtons.get(g.imageKey) || []).forEach((b) => b.classList.add(right ? "right" : "wrong"));
+      right ? sounds.good() : sounds.wrong();
+      if (right) {
+        sayIn(banner, `★ Twin spotted: ${r.twin.name}!`, true);
+        later(1400, () => (res === "won"
+          ? won(`Eagle eyes! You spotted all ${game.roundsCleared} Gonzo twins with ${missCount(game.misses)}!`)
+          : game.advance() && render()));
+      } else if (res === "lost") {
+        (allButtons.get(r.twin.imageKey) || []).forEach((b) => b.classList.add("right"));
+        sayIn(banner, `Out of misses! The twin was ${r.twin.name}. Fresh boards coming...`);
+        later(2200, gonzoTwin);
+      } else {
+        sayIn(banner, `Not ${g.name} — look closely for the Gonzo on BOTH boards!`);
+      }
+    }
+
+    const makeBoard = (label, list) => el("div", { className: "twin-card" },
+      el("div", { className: "twin-label", textContent: label }),
+      el("div", { className: "twin-grid" }, ...list.map((g) => {
+        const btn = el("button", { className: "twin-tile", ariaLabel: g.name, onclick: () => pick(g) },
+          el("img", { src: imageUrl(g.imageKey), alt: g.name }));
+        if (!allButtons.has(g.imageKey)) allButtons.set(g.imageKey, []);
+        allButtons.get(g.imageKey).push(btn);
+        return btn;
+      })));
+
+    show(GAMES.GONZO_TWIN.color, header("👯 Gonzo Twin"), status,
+      el("div", { className: "twin-row" }, makeBoard("Board A", r.left), makeBoard("Board B", r.right)),
+      banner);
+    updateStatus();
+    allButtons.get(r.right[0].imageKey)?.at(-1)?.focus();
+  }
+  render();
+}
+
+// --- 13. Gonzo Code ----------------------------------------------------------
+function gonzoCode() {
+  const game = new G.GonzoCode(artGonzos());
+  function render() {
+    const r = game.currentRound;
+    const status = el("p", { className: "center progress" });
+    const banner = el("p", { className: "banner", textContent: "Pick 3 Gonzos for your guess, then Check Code! 🟢 right spot · 🟡 wrong spot" });
+
+    const draftRow = el("div", { className: "code-draft" });
+    const historyBox = el("div", { className: "code-history" });
+    const suspectBtns = r.pool.map((g, idx) => el("button", {
+      className: "code-suspect",
+      ariaLabel: g.name,
+      onclick: () => {
+        if (game.pickSuspect(idx)) {
+          sounds.step("UP");
+          draw();
+          if (game.canSubmit) checkBtn.focus();
+        }
+      },
+    }, el("img", { src: imageUrl(g.imageKey), alt: g.name }), el("span", { textContent: g.name })));
+
+    const checkBtn = el("button", {
+      className: "code-check",
+      textContent: "✓ Check Code",
+      onclick: () => {
+        const res = game.submit();
+        if (res === "ignored") return;
+        draw();
+        if (res === "clue") {
+          const last = game.history.at(-1);
+          sounds.step("DOWN");
+          sayIn(banner, `Clue: ${last.exact} exact 🟢 · ${last.misplaced} right Gonzo, wrong spot 🟡`);
+          suspectBtns[0]?.focus();
+        } else if (res === "cracked") {
+          sounds.good();
+          sayIn(banner, "★ Code cracked! Get ready for the next secret code...", true);
+          later(1500, () => game.advance() && render());
+        } else if (res === "won") {
+          sounds.good();
+          sayIn(banner, "★ Code cracked!", true);
+          later(1400, () => won(`Master detective! You cracked all ${game.rounds.length} secret Gonzo codes!`));
+        } else if (res === "lost") {
+          sounds.wrong();
+          const ans = r.secret.map((i) => r.pool[i].name).join(" · ");
+          sayIn(banner, `Out of guesses! Secret was: ${ans}. Fresh code coming...`);
+          later(2500, gonzoCode);
+        }
+      },
+    });
+    const undoBtn = el("button", {
+      textContent: "⌫ Undo",
+      onclick: () => {
+        if (game.undo()) {
+          sounds.step("LEFT");
+          draw();
+        }
+      },
+    });
+    const peekBtn = el("button", {
+      className: "hint",
+      textContent: "💡 Peek Spot #1 (free)",
+      onclick: () => {
+        const h = game.peekHint();
+        if (h) {
+          sounds.step("RIGHT");
+          sayIn(banner, `💡 Secret Spot #${h.slot + 1} is ${r.pool[h.poolIndex].name}!`, true);
+          draw();
+        }
+      },
+    });
+
+    function draw() {
+      status.textContent = `Code ${game.roundIndex + 1}/${game.rounds.length} · Guesses left: ${game.guessesLeft}/${G.GonzoCode.MAX_GUESSES}`;
+      draftRow.replaceChildren(...Array.from({ length: G.GonzoCode.CODE_LENGTH }, (_, slot) => {
+        const pIdx = game.draft[slot];
+        const cell = el("div", { className: `code-slot${pIdx !== undefined ? " filled" : ""}${game.revealed.has(slot) ? " peeked" : ""}` });
+        if (pIdx !== undefined) cell.append(el("img", { src: imageUrl(r.pool[pIdx].imageKey), alt: r.pool[pIdx].name }));
+        else cell.textContent = `#${slot + 1}`;
+        return cell;
+      }));
+      suspectBtns.forEach((b, i) => (b.disabled = game.draft.includes(i) || game.roundResolved));
+      checkBtn.disabled = !game.canSubmit;
+      undoBtn.disabled = !game.draft.length || game.roundResolved;
+      peekBtn.disabled = !game.canPeek();
+
+      const rows = game.history.map((h) => el("div", { className: "code-hist-row" },
+        el("div", { className: "code-hist-pics" }, ...h.picks.map((i) => el("img", { src: imageUrl(r.pool[i].imageKey), alt: r.pool[i].name }))),
+        el("span", { className: "code-pegs", textContent: "🟢".repeat(h.exact) + "🟡".repeat(h.misplaced) + "⚫".repeat(h.misses) })));
+      historyBox.replaceChildren(
+        el("div", { className: "twin-label", textContent: `Clues (${game.history.length}/${G.GonzoCode.MAX_GUESSES})` }),
+        ...(rows.length ? rows : [el("p", { className: "code-empty", textContent: "Your guesses and clues appear here." })]));
+    }
+
+    show(GAMES.GONZO_CODE.color, header("🔐 Gonzo Code"), status,
+      el("div", { className: "code-layout" },
+        el("div", { className: "code-left" },
+          el("div", { className: "twin-label", textContent: "Your 3-Gonzo Guess" }),
+          draftRow,
+          el("div", { className: "twin-label", textContent: "Pick 3 Suspects" }),
+          el("div", { className: "code-pool" }, ...suspectBtns),
+          el("div", { className: "row" }, checkBtn, undoBtn, peekBtn)),
+        historyBox),
+      banner);
+    draw();
+    suspectBtns[0]?.focus();
+  }
+  render();
+}
+
+// --- 14. Gonzo Trail ---------------------------------------------------------
+function gonzoTrail() {
+  const game = new G.GonzoTrail(artGonzos());
+  function render() {
+    const b = game.current;
+    const status = el("p", { className: "center progress" });
+    const banner = el("p", { className: "banner", textContent: "Watch the glowing safe path to the pizza!" });
+    let showPath = true;
+    const pathSet = new Set(b.path);
+    const heroImg = el("img", { className: "trail-hero", src: imageUrl(b.hero.imageKey), alt: b.hero.name });
+    const goalImg = el("img", { src: imageUrl(G.GonzoTrail.GOAL_KEY), alt: "Pizza" });
+    const cells = Array.from({ length: b.cols * b.rows }, (_, i) =>
+      el("button", { className: "trail-cell", ariaLabel: `Tile ${i + 1}`, onclick: () => stepCell(i) }));
+    const board = el("div", { className: "trail-board" }, ...cells);
+    board.style.setProperty("--cols", b.cols);
+    board.style.setProperty("--rows", b.rows);
+
+    const actionBtn = el("button", {
+      className: "hint",
+      textContent: "⚡ I'm Ready!",
+      onclick: () => {
+        if (game.watching) beginWalking();
+        else if (!game.isOver && !game.isBridgeCleared) {
+          showPath = true;
+          draw();
+          later(1200, () => {
+            if (!game.isBridgeCleared) {
+              showPath = false;
+              draw();
+            }
+          });
+        }
+      },
+    });
+
+    function draw() {
+      status.textContent = `Bridge ${game.bridgeIndex + 1}/${game.bridges.length} · Misses left: ${G.GonzoTrail.MAX_MISSES - game.misses}`;
+      const vis = game.visited;
+      cells.forEach((cell, i) => {
+        cell.classList.toggle("visited", vis.has(i));
+        cell.classList.toggle("safe-glow", showPath && pathSet.has(i) && !vis.has(i));
+        cell.classList.toggle("current", i === game.position);
+        cell.replaceChildren();
+        if (i === b.goal) cell.append(goalImg);
+        if (i === game.position) cell.append(heroImg);
+      });
+    }
+
+    function handleMove(res, dir = "UP") {
+      if (res === "ignored") return;
+      if (res === "safe") {
+        sounds.step(dir);
+        draw();
+      } else if (res === "wrong") {
+        sounds.wrong();
+        showPath = true;
+        draw();
+        sayIn(banner, "Oops! Off the trail — look closely!");
+        later(1100, () => {
+          if (!game.watching && !game.isOver) {
+            showPath = false;
+            draw();
+          }
+        });
+      } else if (res === "cleared") {
+        onArrow = null;
+        showPath = true;
+        draw();
+        sounds.good();
+        sayIn(banner, "★ Safe crossing! Next bridge coming...", true);
+        later(1500, () => game.advance() && render());
+      } else if (res === "won") {
+        onArrow = null;
+        showPath = true;
+        draw();
+        sounds.good();
+        sayIn(banner, "★ You crossed every bridge to the pizza!", true);
+        later(1400, () => won(`Great memory! You crossed all ${game.bridges.length} Gonzo trails with ${missCount(game.misses)}!`));
+      } else if (res === "lost") {
+        onArrow = null;
+        showPath = true;
+        draw();
+        sounds.wrong();
+        sayIn(banner, "Out of misses! Fresh trail coming...");
+        later(2200, gonzoTrail);
+      }
+    }
+
+    const moveDir = (dir) => handleMove(game.move(dir), dir);
+    const stepCell = (i) => handleMove(game.stepTo(i), "UP");
+
+    function beginWalking() {
+      if (!game.watching) return;
+      game.startWalking();
+      showPath = false;
+      actionBtn.textContent = "💡 Peek Path (free)";
+      sayIn(banner, `Walk ${b.hero.name} along the safe path with the arrows or click adjacent tiles!`);
+      onArrow = moveDir;
+      draw();
+    }
+
+    const arrows = { LEFT: "◀", UP: "▲", DOWN: "▼", RIGHT: "▶" };
+    show(GAMES.GONZO_TRAIL.color, header("🌉 Gonzo Trail"), status, board, banner,
+      el("div", { className: "row maze-keys" },
+        ...Object.entries(arrows).map(([dir, icon]) => el("button", { textContent: icon, ariaLabel: dir.toLowerCase(), onclick: () => moveDir(dir) })),
+        actionBtn));
+    draw();
+    actionBtn.focus();
+    later(b.previewMs, beginWalking);
+  }
+  render();
+}
+
+// --- 15. Gonzo Spin ----------------------------------------------------------
+function gonzoSpin() {
+  const game = new G.GonzoSpin(artGonzos());
+  const ringOrder = [0, 1, 2, 7, -1, 3, 6, 5, 4];
+
+  function render() {
+    const status = el("p", { className: "center progress" });
+    const banner = el("p", { className: "banner", textContent: `Press STOP! right when the gold light lands on ${game.target.name}!` });
+    const ringTiles = new Array(G.GonzoSpin.RING_SIZE);
+
+    function doStop() {
+      const res = game.stop();
+      if (res === "ignored") return;
+      const good = res === "hit" || res === "won";
+      draw(good);
+      if (res === "hit") {
+        sounds.good();
+        sayIn(banner, `★ Bullseye! Caught ${game.target.name}!`, true);
+        later(950, () => game.nextRound() && render());
+      } else if (res === "won") {
+        sounds.good();
+        sayIn(banner, `★ Bullseye! Caught ${game.target.name}!`, true);
+        later(1200, () => won(`Perfect timing! You hit ${game.hits} Gonzo targets with ${missCount(game.misses)}!`));
+      } else if (res === "miss") {
+        sounds.wrong();
+        sayIn(banner, `Stopped on ${game.ring[game.cursor].name}! Wait for ${game.target.name}...`);
+        later(900, () => {
+          if (game.resume()) {
+            draw();
+            tickLoop();
+          }
+        });
+      } else if (res === "lost") {
+        sounds.wrong();
+        sayIn(banner, "Out of misses! Fresh spin coming...");
+        later(2200, gonzoSpin);
+      }
+    }
+
+    const cells = ringOrder.map((idx) => {
+      if (idx === -1) {
+        return el("div", { className: "spin-center", onclick: doStop },
+          el("span", { className: "spin-tag", textContent: "🎯 TARGET" }),
+          el("img", { src: imageUrl(game.target.imageKey), alt: game.target.name }));
+      }
+      const g = game.ring[idx];
+      const tile = el("div", { className: "spin-tile", onclick: doStop },
+        el("img", { src: imageUrl(g.imageKey), alt: g.name }));
+      ringTiles[idx] = tile;
+      return tile;
+    });
+
+    const stopBtn = el("button", { className: "spin-stop", textContent: "🎯  STOP!", onclick: doStop });
+
+    function draw(resultGood = null) {
+      status.textContent = `Hits ${game.hits}/${G.GonzoSpin.TARGET_HITS} · Misses left: ${G.GonzoSpin.MAX_MISSES - game.misses}`;
+      ringTiles.forEach((tile, i) => {
+        const active = i === game.cursor;
+        tile.classList.toggle("active", active && resultGood === null);
+        tile.classList.toggle("right", active && resultGood === true);
+        tile.classList.toggle("wrong", active && resultGood === false);
+      });
+    }
+
+    function tickLoop() {
+      later(game.stepMs, () => {
+        if (game.isOver || game.paused) return;
+        game.tick();
+        draw();
+        tickLoop();
+      });
+    }
+
+    show(GAMES.GONZO_SPIN.color, header("🎯 Gonzo Spin"), status,
+      el("div", { className: "spin-grid" }, ...cells),
+      el("div", { className: "row" }, stopBtn),
+      banner);
+    draw();
+    stopBtn.focus();
+    tickLoop();
   }
   render();
 }

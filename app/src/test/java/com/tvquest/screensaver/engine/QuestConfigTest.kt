@@ -201,4 +201,28 @@ class QuestConfigTest {
         val forcedMaze = QuestConfig.fromJson("""{"override":{"mode":"force_challenge","date":"2026-12-24","forceType":"GONZO_MAZE"}}""")
         assertTrue(DailyChallengeSelector.selectForDate(LocalDate.of(2026, 12, 24), forcedMaze) is DailyChallenge.MazeChallenge)
     }
+
+    @Test
+    fun newPartyGonzoGamesDefaultOffAndEnableIndividually() {
+        val defaults = QuestConfig.fromJson("{}")
+        assertFalse(defaults.gonzoCatchEnabled)
+        assertFalse(defaults.gonzoTwinEnabled)
+        assertFalse(defaults.gonzoCodeEnabled)
+        assertFalse(defaults.gonzoTrailEnabled)
+        assertFalse(defaults.gonzoSpinEnabled)
+        assertEquals(12, defaults.enabledGonzoMiniGames().size)
+        assertEquals(15, defaults.enabledChallengeTypes().size)
+
+        val enabledTwo = QuestConfig.fromJson(
+            """{"enabledTypes":{"gonzoCatch":true,"gonzoSpin":true},"override":{"mode":"force_challenge","date":"2026-12-30","forceType":"GONZO_CODE"}}"""
+        )
+        assertTrue(enabledTwo.gonzoCatchEnabled)
+        assertFalse(enabledTwo.gonzoTwinEnabled)
+        assertFalse(enabledTwo.gonzoCodeEnabled)
+        assertFalse(enabledTwo.gonzoTrailEnabled)
+        assertTrue(enabledTwo.gonzoSpinEnabled)
+        assertEquals(14, enabledTwo.enabledGonzoMiniGames().size)
+        assertEquals(17, enabledTwo.enabledChallengeTypes().size)
+        assertTrue(DailyChallengeSelector.selectForDate(LocalDate.of(2026, 12, 30), enabledTwo) is DailyChallenge.CodeChallenge)
+    }
 }

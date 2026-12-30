@@ -86,6 +86,11 @@ object DailyChallengeSelector {
             ChallengeType.GONZO_SHUFFLE -> DailyChallenge.ShuffleChallenge(seed = seed)
             ChallengeType.GONZO_PUZZLE -> DailyChallenge.PuzzleChallenge(seed = seed)
             ChallengeType.GONZO_MAZE -> DailyChallenge.MazeChallenge(seed = seed)
+            ChallengeType.GONZO_CATCH -> DailyChallenge.CatchChallenge(seed = seed)
+            ChallengeType.GONZO_TWIN -> DailyChallenge.TwinChallenge(seed = seed)
+            ChallengeType.GONZO_CODE -> DailyChallenge.CodeChallenge(seed = seed)
+            ChallengeType.GONZO_TRAIL -> DailyChallenge.TrailChallenge(seed = seed)
+            ChallengeType.GONZO_SPIN -> DailyChallenge.SpinChallenge(seed = seed)
         }
     }
 
@@ -129,7 +134,12 @@ object DailyChallengeSelector {
             ChallengeType.GONZO_BOP,
             ChallengeType.GONZO_SHUFFLE,
             ChallengeType.GONZO_PUZZLE,
-            ChallengeType.GONZO_MAZE -> emptyList()
+            ChallengeType.GONZO_MAZE,
+            ChallengeType.GONZO_CATCH,
+            ChallengeType.GONZO_TWIN,
+            ChallengeType.GONZO_CODE,
+            ChallengeType.GONZO_TRAIL,
+            ChallengeType.GONZO_SPIN -> emptyList()
         }
     }
 
@@ -195,6 +205,11 @@ object DailyChallengeSelector {
             ChallengeType.GONZO_SHUFFLE -> DailyChallenge.ShuffleChallenge(seed = epochDayForSeed * 31_337L + 24_036_583L)
             ChallengeType.GONZO_PUZZLE -> DailyChallenge.PuzzleChallenge(seed = epochDayForSeed * 31_337L + 25_964_951L)
             ChallengeType.GONZO_MAZE -> DailyChallenge.MazeChallenge(seed = epochDayForSeed * 31_337L + 30_402_457L)
+            ChallengeType.GONZO_CATCH -> DailyChallenge.CatchChallenge(seed = epochDayForSeed * 31_337L + 32_582_657L)
+            ChallengeType.GONZO_TWIN -> DailyChallenge.TwinChallenge(seed = epochDayForSeed * 31_337L + 37_156_667L)
+            ChallengeType.GONZO_CODE -> DailyChallenge.CodeChallenge(seed = epochDayForSeed * 31_337L + 42_643_801L)
+            ChallengeType.GONZO_TRAIL -> DailyChallenge.TrailChallenge(seed = epochDayForSeed * 31_337L + 43_112_609L)
+            ChallengeType.GONZO_SPIN -> DailyChallenge.SpinChallenge(seed = epochDayForSeed * 31_337L + 57_885_161L)
         }
     }
 }

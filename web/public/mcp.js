@@ -66,6 +66,11 @@ const TOOL_DEFINITIONS = [
             "GONZO_SHUFFLE",
             "GONZO_PUZZLE",
             "GONZO_MAZE",
+            "GONZO_CATCH",
+            "GONZO_TWIN",
+            "GONZO_CODE",
+            "GONZO_TRAIL",
+            "GONZO_SPIN",
             "GONZO",
           ],
         },
@@ -97,6 +102,11 @@ const TOOL_DEFINITIONS = [
         gonzoShuffle: { type: "boolean" },
         gonzoPuzzle: { type: "boolean" },
         gonzoMaze: { type: "boolean" },
+        gonzoCatch: { type: "boolean" },
+        gonzoTwin: { type: "boolean" },
+        gonzoCode: { type: "boolean" },
+        gonzoTrail: { type: "boolean" },
+        gonzoSpin: { type: "boolean" },
         matchPairs: { type: "integer", enum: [4, 6, 9, 12] },
         questionsPerSession: { type: "integer", minimum: 1, maximum: 10 },
         requiredCorrect: { type: "integer", minimum: 1, maximum: 10 },
@@ -897,6 +907,11 @@ async function executeMcpTool(name, args, auth, deps) {
     if (typeof args?.gonzoShuffle === "boolean") next.enabledTypes.gonzoShuffle = args.gonzoShuffle;
     if (typeof args?.gonzoPuzzle === "boolean") next.enabledTypes.gonzoPuzzle = args.gonzoPuzzle;
     if (typeof args?.gonzoMaze === "boolean") next.enabledTypes.gonzoMaze = args.gonzoMaze;
+    if (typeof args?.gonzoCatch === "boolean") next.enabledTypes.gonzoCatch = args.gonzoCatch;
+    if (typeof args?.gonzoTwin === "boolean") next.enabledTypes.gonzoTwin = args.gonzoTwin;
+    if (typeof args?.gonzoCode === "boolean") next.enabledTypes.gonzoCode = args.gonzoCode;
+    if (typeof args?.gonzoTrail === "boolean") next.enabledTypes.gonzoTrail = args.gonzoTrail;
+    if (typeof args?.gonzoSpin === "boolean") next.enabledTypes.gonzoSpin = args.gonzoSpin;
     if (typeof args?.matchPairs === "number") next.matchPairs = args.matchPairs;
     if (typeof args?.questionsPerSession === "number") next.questionsPerSession = args.questionsPerSession;
     if (typeof args?.requiredCorrect === "number") next.requiredCorrect = args.requiredCorrect;

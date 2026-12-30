@@ -433,3 +433,29 @@ test("all 10 Gonzo mini-games default ON and can be toggled individually or forc
   const forced = JSON.parse((await forceRes.json()).result.content[0].text).override;
   assert.equal(forced.forceType, "GONZO_FLASH");
 });
+
+test("Catch, Twin, Code, Trail and Spin default OFF and can be enabled individually or forced via override", async () => {
+  const env = makeEnv();
+  const initialRes = await worker.fetch(new Request(`${ORIGIN}/api/config`), env);
+  const initial = await initialRes.json();
+  const party = ["gonzoCatch", "gonzoTwin", "gonzoCode", "gonzoTrail", "gonzoSpin"];
+  for (const key of party) assert.equal(initial.enabledTypes[key], false);
+
+  const toggleRes = await callMcp(env, STATIC_BEARER, {
+    jsonrpc: "2.0",
+    id: 1,
+    method: "tools/call",
+    params: { name: "update_settings", arguments: { gonzoCatch: true, gonzoTrail: true } },
+  });
+  const updated = JSON.parse((await toggleRes.json()).result.content[0].text).config;
+  assert.deepEqual(party.filter((key) => updated.enabledTypes[key]), ["gonzoCatch", "gonzoTrail"]);
+
+  const forceRes = await callMcp(env, STATIC_BEARER, {
+    jsonrpc: "2.0",
+    id: 2,
+    method: "tools/call",
+    params: { name: "set_override", arguments: { mode: "force_challenge", date: "2026-12-30", forceType: "GONZO_SPIN" } },
+  });
+  const forced = JSON.parse((await forceRes.json()).result.content[0].text).override;
+  assert.equal(forced.forceType, "GONZO_SPIN");
+});

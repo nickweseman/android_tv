@@ -9,6 +9,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import com.tvquest.screensaver.data.RemoteConfigStore
@@ -72,19 +73,25 @@ class GonzoGamesActivity : AppCompatActivity() {
             ChallengeType.GONZO_BOP to GameCard(ChallengeType.GONZO_BOP, "🔨", "Gonzo Bop", "Bop Gonzos fast, but not Evil Gonzo", "#34D399"),
             ChallengeType.GONZO_SHUFFLE to GameCard(ChallengeType.GONZO_SHUFFLE, "🎁", "Gonzo Shuffle", "Follow the box where Gonzo hides", "#FBBF24"),
             ChallengeType.GONZO_PUZZLE to GameCard(ChallengeType.GONZO_PUZZLE, "🧱", "Gonzo Puzzle", "Swap the pieces to fix the picture", "#A78BFA"),
-            ChallengeType.GONZO_MAZE to GameCard(ChallengeType.GONZO_MAZE, "🍕", "Gonzo Maze", "Steer a hungry Gonzo to the pizza", "#F472B6")
+            ChallengeType.GONZO_MAZE to GameCard(ChallengeType.GONZO_MAZE, "🍕", "Gonzo Maze", "Steer a hungry Gonzo to the pizza", "#F472B6"),
+            ChallengeType.GONZO_CATCH to GameCard(ChallengeType.GONZO_CATCH, "🧺", "Gonzo Catch", "Catch falling Gonzos, dodge Evil Gonzo", "#34D399"),
+            ChallengeType.GONZO_TWIN to GameCard(ChallengeType.GONZO_TWIN, "👯", "Gonzo Twin", "Spot the 1 Gonzo on both boards", "#38BDF8"),
+            ChallengeType.GONZO_CODE to GameCard(ChallengeType.GONZO_CODE, "🔐", "Gonzo Code", "Crack the secret 3-Gonzo lineup", "#A78BFA"),
+            ChallengeType.GONZO_TRAIL to GameCard(ChallengeType.GONZO_TRAIL, "🌉", "Gonzo Trail", "Remember the glowing path to the pizza", "#FBBF24"),
+            ChallengeType.GONZO_SPIN to GameCard(ChallengeType.GONZO_SPIN, "🎯", "Gonzo Spin", "Stop the light on the target Gonzo", "#F472B6")
         )
 
         val cards = enabled.mapNotNull { meta[it] }
         val grid = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
+            gravity = if (cards.size > 12) Gravity.TOP else Gravity.CENTER
             clipChildren = false
-            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
+            clipToPadding = false
+            setPadding(dp(4), dp(4), dp(4), dp(12))
         }
 
         val cols = if (cards.size <= 4) 2 else if (cards.size <= 6) 3 else 4
-        val small = cols == 4 // Up to 12 games: three rows of four must fit a 540dp-tall screen
+        val small = cols == 4 // 4 columns with ScrollView support so 13-17+ games never clip on 540dp screens
         var firstCard: View? = null
         for (rowItems in cards.chunked(cols)) {
             val row = LinearLayout(this).apply {
@@ -139,7 +146,18 @@ class GonzoGamesActivity : AppCompatActivity() {
             grid.addView(row)
         }
 
-        page.addView(grid)
+        if (cards.size > 12) {
+            val scroller = ScrollView(this).apply {
+                isFillViewport = true
+                clipChildren = false
+                clipToPadding = false
+                isVerticalScrollBarEnabled = true
+                addView(grid, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+            }
+            page.addView(scroller, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        } else {
+            page.addView(grid, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        }
         root.addView(
             page,
             FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
