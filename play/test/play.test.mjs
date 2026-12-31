@@ -1,3 +1,6 @@
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import test from "node:test";
 import assert from "node:assert/strict";
 import * as G from "../public/engine.js";
@@ -315,4 +318,11 @@ test("Catch, Twin, Code, Trail and Spin default OFF, turn ON individually, and p
     }
     assert.deepEqual([spin.hits, spin.misses], [8, 0]);
   }
+});
+
+test("browser footer includes Chungie Games and Noah's Snowcones links", () => {
+  const htmlPath = path.join(path.dirname(fileURLToPath(import.meta.url)), "../public/index.html");
+  const html = fs.readFileSync(htmlPath, "utf8");
+  assert.match(html, /href="https:\/\/chungiegames\.com\/"[^>]*target="_blank"[^>]*rel="noopener noreferrer"/);
+  assert.match(html, /href="https:\/\/snowcones\.nickweseman\.com\/"[^>]*target="_blank"[^>]*rel="noopener noreferrer"[^>]*>Noah's Snowcones<\/a>/);
 });

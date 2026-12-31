@@ -66,6 +66,13 @@
     align-items:center;
     gap:10px;
   }
+  .footer-links {
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    justify-content:center;
+    gap:10px;
+  }
   .more-games {
     display:inline-flex;
     flex-wrap:wrap;
@@ -845,7 +852,10 @@
 <canvas id="sky" aria-hidden="true"></canvas>
 <main id="app" aria-live="polite"><p class="center">Loading TV Quest…</p></main>
 <footer>
-  <p class="more-games">🕹️ Looking for non-Gonzo games? Check out <a href="https://chungiegames.com/" target="_blank" rel="noopener noreferrer">Chungie Games: free games for kids</a>!</p>
+  <div class="footer-links">
+    <p class="more-games">🕹️ Looking for non-Gonzo games? Check out <a href="https://chungiegames.com/" target="_blank" rel="noopener noreferrer">Chungie Games: free games for kids</a>!</p>
+    <p class="more-games">🍧 Craving a snowcone? Visit <a href="https://snowcones.nickweseman.com/" target="_blank" rel="noopener noreferrer">Noah's Snowcones</a>!</p>
+  </div>
   <p>Build __BUILD_SHA__</p>
 </footer>
 <script type="module" src="/app.js?v=__BUILD_SHA__"></script>

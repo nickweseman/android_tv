@@ -2,7 +2,7 @@
 
 Interactive Android TV screensaver ("TV Quest") for Nvidia Shield TV (Android 11) where kids (ages 7–10) solve a daily rotating riddle, trivia question, or D-pad Simon Says mini-game to unlock TV time for the day and build a daily streak.
 
-## Status (as of 2026-12-30)
+## Status (as of 2026-12-31)
 
 - **Phase 0 (Repo & Android Toolchain Setup):** Complete (`6f8ff3e`). Portable Temurin JDK 17 (`17.0.21.1`) and Android SDK (`platform-tools` / `adb` 37.0.3, `platforms;android-34`, `build-tools;34.0.0`) installed under `%LOCALAPPDATA%\Android\`; Shield TV ADB Wi-Fi connection verified (`SHIELD Android TV`, Android 11 / API 30).
 - **Phase 1 (Core Game Engine & Content Bank):** Complete (`476902c`). Gradle 8.7 / AGP 8.5.2 / Kotlin 1.9.24 Android project scaffolded (`minSdk = 26`, `compileSdk = 34`, `targetSdk = 34`), pure-Kotlin engine & unit tests.
@@ -74,7 +74,8 @@ Interactive Android TV screensaver ("TV Quest") for Nvidia Shield TV (Android 11
   - Default rotation stays at 15 types until any of the 5 new games are enabled.
   - All 5 engines and disabled-by-default config behavior are unit tested on Android, Web/MCP, and Browser, and the debug APK builds cleanly. Committed as `1a32134` and pushed to `master` (auto-deploying `android-parent` and `tv-quest-play`). Live Edge browser UI check (Chrome DevTools unavailable on this PC) and real Shield TV check are pending.
 - **Adding another mini-game, everything to touch:** engine and TV screen (Kotlin); `ChallengeModels.kt`, `DailyChallengeSelector.kt` and `QuestConfig.kt`; the `when` branches in `QuestController.kt` and `MainActivity.kt` (the compiler flags most misses); the card in `GonzoGamesActivity.kt` (scrolls automatically above 12); `play/public/engine.js`, `app.js` and `index.html`; `web/public/_worker.js`, `mcp.js` and `index.html` (dropdown, checkbox, load, save); rotation/default tests in Android, web and browser suites.
-- **Tests:** 58/58 Android JUnit tests + 9/9 web/MCP Node tests + 11/11 browser-version Node tests passing.
+- **Browser footer link to Noah's Snowcones (2026-12-31):** Added a footer link pill in `play/public/index.html` to `https://snowcones.nickweseman.com/` (`Noah's Snowcones`) alongside the existing Chungie Games pill, wrapped in a responsive `.footer-links` flex row, plus a regression test in `play/test/play.test.mjs`.
+- **Tests:** 58/58 Android JUnit tests + 9/9 web/MCP Node tests + 12/12 browser-version Node tests passing.
 
 ## Where work picks up next
 
@@ -193,3 +194,4 @@ Interactive Android TV screensaver ("TV Quest") for Nvidia Shield TV (Android 11
 - **2026-12-23:** Four games, free hints, Gonzo gallery, wake-up quest and browser version (`ff3444b`) built, pushed and deployed to Cloudflare. Weekly generator updated so it keeps unknown settings. Parent Admin `pages.dev` address put behind Access. Questions now wait for OK (`6ef40b4`, deployed). Added Prismarine Gonzo and Fake Gonzo (`2bc94c2`, deployed; the built APK is from this commit). Shield install pending (`SHIELD_SETUP.md`).
 - **2026-12-25:** Added Gonzo Zoom, Bop, Shuffle, Puzzle and Maze (`63b2392`, pushed; browser version confirmed live). Shield install still pending.
 - **2026-12-30:** Added Gonzo Catch, Twin, Code, Trail and Spin (`1a32134`, pushed; all disabled by default) across Android TV, browser app, Parent Admin, and MCP, plus D-pad scrolling in `GonzoGamesActivity` above 12 games and updated `SHIELD_SETUP.md`. Shield install and Edge browser pass pending.
+- **2026-12-31:** Added a footer link to Noah's Snowcones (`https://snowcones.nickweseman.com/`) alongside Chungie Games in the TV Quest browser version (`play/public/index.html`) with a unit test in `play/test/play.test.mjs`.
